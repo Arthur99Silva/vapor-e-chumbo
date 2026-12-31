@@ -1,0 +1,281 @@
+
+/* ═════════ Cena, céu e luz ═════════ */
+const HX = 40, HZ = 26, SUN = V3(-.56, .52, .64).normalize(), FOGC = new THREE.Color(0x9c9384);
+{ // a névoa espalha a luz do sol: dourada olhando para ele, fria de costas
+  const C = THREE.ShaderChunk, V = '#ifdef USE_FOG\nvarying vec3 vFogDir;\n#endif\n'; C.fog_pars_vertex += '\n' + V; C.fog_pars_fragment += '\n' + V; C.fog_vertex += '\n#ifdef USE_FOG\nvFogDir=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif\n';
+  C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `float fs=max(dot(normalize(vFogDir),vec3(${SUN.x.toFixed(4)},${SUN.y.toFixed(4)},${SUN.z.toFixed(4)})),0.);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*mix(vec3(.84,.96,1.1),vec3(1.75,1.24,.72),smoothstep(-.1,1.,fs)*fs),fogFactor);`);
+}
+const renderer = new THREE.WebGLRenderer({canvas: $('c'), antialias: true, powerPreference: 'high-performance'});
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
+renderer.info.autoReset = false; const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, 1, .05, 420); scene.fog = new THREE.FogExp2(FOGC, .0105); camera.rotation.order = 'YXZ'; camera.layers.enable(1);
+const vmScene = new THREE.Scene(), vmCam = new THREE.PerspectiveCamera(52, 1, .01, 12);
+
+const skyMat = new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false, uniforms: {sun: {value: SUN}, t: {value: 0}, k: {value: 1}},
+  vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
+  fragmentShader: `varying vec3 d;uniform vec3 sun;uniform float t,k;${HASH}
+  float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+1.7;a*=.5;}return s;}
+  void main(){vec3 n=normalize(d);float y=max(n.y,0.);float sd=max(dot(n,sun),0.);
+   float ls=smoothstep(-.4,1.,dot(normalize(n.xz+1e-4),normalize(sun.xz)));vec3 hz=mix(vec3(.4,.4,.39),vec3(.92,.58,.27),ls),md=mix(vec3(.3,.35,.38),vec3(.52,.46,.36),ls),zn=vec3(.09,.17,.23);
+   vec3 c=mix(hz,md,smoothstep(0.,.2,y));c=mix(c,zn,smoothstep(.12,.72,y));
+   c+=vec3(1.,.6,.24)*pow(sd,5.)*.5+vec3(1.,.76,.42)*pow(sd,40.)*.8+vec3(1.,.88,.62)*smoothstep(.9978,.9993,sd)*9.*k;
+   vec2 q=n.xz/(y+.16);float f=fb(vec3(q*1.25+t*.006,t*.01)),f2=fb(vec3(q*1.25+sun.xz*.22+t*.006,t*.01));float cl=smoothstep(.4,.7,f)*smoothstep(.0,.2,y);
+   vec3 cc=mix(vec3(.17,.18,.21),vec3(1.06,.8,.52),clamp((f-f2)*4.4+.36,0.,1.))+vec3(1.,.66,.32)*pow(sd,7.)*.7;c=mix(c,cc,cl*.88);
+   if(n.y<0.)c=mix(hz,vec3(.07,.075,.08),smoothstep(0.,-.2,n.y));
+   gl_FragColor=vec4(c,1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 20), skyMat); sky.frustumCulled = false; sky.renderOrder = -10;
+const sun = new THREE.DirectionalLight(0xffbe74, 5.2); sun.position.copy(SUN).multiplyScalar(90); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05;
+Object.assign(sun.shadow.camera, {left: -50, right: 50, top: 38, bottom: -38, near: 20, far: 170}); scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0xb2c4d0, 0x86735c, 2.25); scene.add(hemi); let molL = null; // reserva, se a luz pré-calculada não carregar
+const flashL = new THREE.PointLight(0xffb35c, 0, 16, 1.8); scene.add(flashL);
+function makeEnv() {
+  const pm = new THREE.PMREMGenerator(renderer), s = new THREE.Scene(), m = skyMat.clone(); m.uniforms.k.value = .35; m.toneMapped = false; s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), m));
+  const b = new THREE.MeshBasicMaterial({color: 0x101213}); for (let i = 0; i < 14; i++) { const q = new THREE.Mesh(new THREE.BoxGeometry(6, sr(6, 17), 6), b), a = i / 14 * TAU; q.position.set(Math.cos(a) * 26, 2, Math.sin(a) * 26); q.lookAt(0, 2, 0); s.add(q); }
+  const e = pm.fromScene(s, .02).texture; scene.environment = e; scene.environmentIntensity = 1; vmScene.environment = e; vmScene.environmentIntensity = 1.7; pm.dispose();
+}
+
+/* ═════════ Colisores e consultas ═════════ */
+const COL = []; // {k:'b'|'c', y0,y1, x0,x1,z0,z1 | x,z,r, mat, ns:deixa bala passar, off}
+const addBox = (x0, y0, z0, x1, y1, z1, mat = 'stone', o) => { const c = {k: 'b', x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1), mat, ...o}; COL.push(c); return c; };
+const addCyl = (x, z, r, y0, y1, mat = 'metal', o) => { const c = {k: 'c', x, z, r, y0, y1, mat, x0: x - r, x1: x + r, z0: z - r, z1: z + r, ...o}; COL.push(c); return c; };
+const HIT = {t: 0, c: null, nx: 0, ny: 0, nz: 0};
+function ray(ox, oy, oz, dx, dy, dz, max) { // devolve a distância até a parede mais próxima (ou max) e preenche HIT
+  let best = max; HIT.c = null;
+  if (dy < 0) { const t = -oy / dy; if (t > 0 && t < best) { best = t; HIT.c = GROUND; HIT.nx = 0; HIT.ny = 1; HIT.nz = 0; } }
+  const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
+  for (let i = 0; i < COL.length; i++) {
+    const c = COL[i]; if (c.off || c.ns) continue;
+    let a = (c.x0 - ox) * ix, b = (c.x1 - ox) * ix, t0 = a < b ? a : b, t1 = a < b ? b : a, ax = 0;
+    a = (c.y0 - oy) * iy; b = (c.y1 - oy) * iy; let lo = a < b ? a : b, hi = a < b ? b : a; if (lo > t0) { t0 = lo; ax = 1; } if (hi < t1) t1 = hi; const ty0 = lo, ty1 = hi;
+    if (t0 > t1) continue;
+    a = (c.z0 - oz) * iz; b = (c.z1 - oz) * iz; lo = a < b ? a : b; hi = a < b ? b : a; if (lo > t0) { t0 = lo; ax = 2; } if (hi < t1) t1 = hi;
+    if (t0 > t1 || t1 < 0 || t0 >= best) continue;
+    if (c.k === 'c') {
+      const ex = ox - c.x, ez = oz - c.z, A = dx * dx + dz * dz, B = ex * dx + ez * dz, C = ex * ex + ez * ez - c.r * c.r, D = B * B - A * C; if (D < 0) continue;
+      const s = Math.sqrt(D), q0 = (-B - s) / (A || 1e-9), q1 = (-B + s) / (A || 1e-9), e0 = Math.max(q0, ty0), e1 = Math.min(q1, ty1); if (e0 > e1 || e0 < 0 || e0 >= best) continue;
+      best = e0; HIT.c = c; if (q0 > ty0) { HIT.nx = (ex + dx * e0) / c.r; HIT.ny = 0; HIT.nz = (ez + dz * e0) / c.r; } else { HIT.nx = 0; HIT.ny = dy < 0 ? 1 : -1; HIT.nz = 0; } continue;
+    }
+    if (t0 < 0) continue; best = t0; HIT.c = c; HIT.nx = ax ? 0 : -Math.sign(dx); HIT.ny = ax === 1 ? -Math.sign(dy) : 0; HIT.nz = ax === 2 ? -Math.sign(dz) : 0;
+  }
+  return HIT.t = best;
+}
+const GROUND = {mat: 'stone', ground: 1};
+function clear(a, b) { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz) || 1e-6; return ray(a.x, a.y, a.z, dx / l, dy / l, dz / l, l) >= l - .02; }
+function moveBody(b, dt) {
+  const st = b.ground ? .52 : .32; b.pos.x += b.vel.x * dt; b.pos.z += b.vel.z * dt;
+  for (let it = 0; it < 2; it++) for (let i = 0; i < COL.length; i++) {
+    const c = COL[i]; if (c.off || c.y1 <= b.pos.y + st || c.y0 >= b.pos.y + b.h) continue; const r = b.r;
+    if (b.pos.x < c.x0 - r || b.pos.x > c.x1 + r || b.pos.z < c.z0 - r || b.pos.z > c.z1 + r) continue;
+    if (c.k === 'c') { const dx = b.pos.x - c.x, dz = b.pos.z - c.z, d = Math.hypot(dx, dz) || 1e-5, m = c.r + r; if (d < m) { b.pos.x = c.x + dx / d * m; b.pos.z = c.z + dz / d * m; } continue; }
+    const px = clamp(b.pos.x, c.x0, c.x1), pz = clamp(b.pos.z, c.z0, c.z1), dx = b.pos.x - px, dz = b.pos.z - pz, d = Math.hypot(dx, dz);
+    if (d > r) continue;
+    if (d > 1e-5) { b.pos.x = px + dx / d * r; b.pos.z = pz + dz / d * r; }
+    else { const e = [b.pos.x - c.x0, c.x1 - b.pos.x, b.pos.z - c.z0, c.z1 - b.pos.z], k = e.indexOf(Math.min(...e)); if (k === 0) b.pos.x = c.x0 - r; else if (k === 1) b.pos.x = c.x1 + r; else if (k === 2) b.pos.z = c.z0 - r; else b.pos.z = c.z1 + r; }
+  }
+  b.pos.x = clamp(b.pos.x, -HX + b.r, HX - b.r); b.pos.z = clamp(b.pos.z, -HZ + b.r, HZ - b.r);
+  let g = 0, ce = 99; const f = b.r * .7; b.on = GROUND;
+  for (let i = 0; i < COL.length; i++) { const c = COL[i]; if (c.off || b.pos.x < c.x0 - f || b.pos.x > c.x1 + f || b.pos.z < c.z0 - f || b.pos.z > c.z1 + f) continue; if (c.k === 'c' && Math.hypot(b.pos.x - c.x, b.pos.z - c.z) > c.r + f) continue; if (c.y1 <= b.pos.y + st + .001) { if (c.y1 > g) { g = c.y1; b.on = c; } } else if (c.y0 >= b.pos.y + b.h - .4 && c.y0 < ce) ce = c.y0; }
+  b.vel.y -= 21 * dt; const ny = b.pos.y + b.vel.y * dt; b.land = 0;
+  if (ny <= g || (b.ground && b.vel.y <= 0 && b.pos.y - g < .56)) { if (!b.ground) b.land = -b.vel.y; b.pos.y = g; b.vel.y = 0; b.ground = true; }
+  else { b.pos.y = ny; b.ground = false; if (ny + b.h > ce) { b.pos.y = Math.max(g, ce - b.h); if (b.vel.y > 0) b.vel.y = 0; } }
+}
+
+/* ═════════ Pátio da Caldeira ═════════ */
+const TILE = {cobble: 3.4, brick: 2.6, iron: 2, wood: 1.6, roof: 2.4, fac1: 8, fac2: 8, stone: 3};
+const movers = [], WB = {}, prop = new Painter(), spinners = [], vents = [], glows = [], barrels = [], chimneys = [];
+function tb(m, x0, y0, z0, x1, y1, z1, col = 1, o) { // bloco texturizado em coordenadas do mundo
+  if (x0 > x1) [x0, x1] = [x1, x0]; if (z0 > z1) [z0, z1] = [z1, z0];
+  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, T = TILE[m];
+  for (let i = 0; i < p.count; i++) { if (Math.abs(n.getX(i)) > .5) u.setXY(i, p.getZ(i) / T, p.getY(i) / T); else if (Math.abs(n.getY(i)) > .5) u.setXY(i, p.getX(i) / T, p.getZ(i) / T); else u.setXY(i, p.getX(i) / T, p.getY(i) / T); }
+  (WB[m] || (WB[m] = [])).push(g);
+  return col ? addBox(x0, y0, z0, x1, y1, z1, m === 'iron' || m === 'roof' ? 'metal' : m === 'wood' ? 'wood' : 'stone', o) : null;
+}
+const mx = f => { f(1); f(-1); };
+function crate(x, z, s = 1.1, y = 0, m = 'wood') {
+  const h = s / 2; tb(m, x - h, y, z - h, x + h, y + s, z + h); const t = .07, k = m === 'wood' ? 'iron' : 'brassD';
+  for (const a of [-1, 1]) for (const b of [-1, 1]) { prop.box(t * 1.5, s + .02, t * 1.5, k, x + a * h, y + h, z + b * h); prop.box(s, t, t, k, x, y + h + a * h, z + b * h); prop.box(t, t, s, k, x + a * h, y + h + b * h, z); }
+}
+function pipe(pts, r = .12, s = 'copper', fl = 1) { const P = pts.map(p => V3(...p)); for (let i = 0; i < P.length - 1; i++) { prop.limb(pts[i], pts[i + 1], r, r, s, 10); if (fl) { const d = P[i + 1].clone().sub(P[i]), l = d.length(), n = Math.max(1, l / 2.4 | 0); d.normalize(); for (let k = 0; k <= n; k++) { const q = P[i].clone().addScaledVector(d, l * k / n); prop.limb(q.clone().addScaledVector(d, -.05).toArray(), q.clone().addScaledVector(d, .05).toArray(), r * 1.45, r * 1.45, 'brassD', 10); } } if (i) prop.sph(r * 1.15, s, ...pts[i]); } }
+function lamp(x, z, y = 0, h = 3.6) { luz(x, y + h - .12, z, 50);
+  prop.cyl(.05, .08, h, 'iron', x, y + h / 2, z).cyl(.14, .2, .35, 'iron', x, y + .17, z).tor(.1, .03, 'brassD', x, y + 1.2, z, 'y').cyl(.12, .07, .1, 'brass', x, y + h, z).cyl(.13, .1, .32, 'lamp', x, y + h + .2, z, 'y', 8).lathe([[.22, 0], [.14, .1], [.04, .16], [.02, .26]], 'brass', x, y + h + .34, z); for (let i = 0; i < 4; i++) prop.box(.02, .36, .02, 'brassD', x + Math.cos(i * 1.57 + .78) * .13, y + h + .2, z + Math.sin(i * 1.57 + .78) * .13);
+  addCyl(x, z, .1, y, y + h + .5); glows.push([x, y + h + .2, z, 1.4, 0xe8a45c]);
+}
+function wallLamp(x, y, z, nx, nz) { luz(x + nx * .42, y - .22, z + nz * .42, 26); prop.limb([x, y, z], [x + nx * .35, y + .12, z + nz * .35], .025, .025, 'brassD').cyl(.1, .1, .22, 'lamp', x + nx * .38, y - .02, z + nz * .38, 'y', 10).lathe([[.17, 0], [.1, .09], [.02, .14]], 'brass', x + nx * .38, y + .09, z + nz * .38).cyl(.11, .06, .06, 'brass', x + nx * .38, y - .15, z + nz * .38); glows.push([x + nx * .4, y, z + nz * .4, 1.25, 0xff9a3c]); }
+function spinGear(r, t, x, y, z, ax, sp, sty = 'brass', d = .22, spk = 5) { const p = new Painter(); p.gear(r, t, d, sty, 0, 0, 0, 'z', .3, spk).cyl(r * .2, r * .2, d * 1.5, 'gun', 0, 0, 0, 'z', 16); for (let i = 0; i < spk; i++) p.sph(r * .035, 'steel', Math.cos(i / spk * TAU) * r * .27, Math.sin(i / spk * TAU) * r * .27, d * .55, 1, 1, 1, 8); const m = p.mesh(), g = new THREE.Group(); g.position.set(x, y, z); if (ax === 'x') g.rotation.y = PI / 2; if (ax === 'y') g.rotation.x = PI / 2; g.add(m); scene.add(g); spinners.push([m, sp]); return g; }
+function stairs(x0, x1, z0, dz, n, y0, rise, run, m = 'iron') { for (let i = 0; i < n; i++) { const a = z0 + dz * run * i, b = z0 + dz * run * (i + 1); tb(m, x0, 0, a, x1, y0 + rise * (i + 1), b); prop.box(Math.abs(x1 - x0) + .04, .05, .07, 'brassD', (x0 + x1) / 2, y0 + rise * (i + 1) - .02, a + dz * .02); } }
+function stairsX(z0, z1, x0, dx, n, y0, rise, run, m = 'iron') { for (let i = 0; i < n; i++) { const a = x0 + dx * run * i, b = x0 + dx * run * (i + 1); tb(m, a, 0, z0, b, y0 + rise * (i + 1), z1); prop.box(.07, .05, Math.abs(z1 - z0) + .04, 'brassD', a + dx * .02, y0 + rise * (i + 1) - .02, (z0 + z1) / 2); } }
+function rail(x0, z0, x1, z1, y, y2 = y) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / 1.3)); for (let i = 0; i <= n; i++) { const t = i / n; prop.cyl(.025, .025, 1, 'iron', lerp(x0, x1, t), lerp(y, y2, t) + .5, lerp(z0, z1, t), 'y', 7).sph(.045, 'latao', lerp(x0, x1, t), lerp(y, y2, t) + 1.03, lerp(z0, z1, t), 1, 1, 1, 8); } for (const h of [.5, 1]) prop.limb([x0, y + h, z0], [x1, y2 + h, z1], h > .6 ? .035 : .018, h > .6 ? .035 : .018, h > .6 ? 'latao' : 'iron', 7); if (y === y2) addBox(x0 - .04, y, z0 - .04, x1 + .04, y + 1.02, z1 + .04, 'metal', {ns: 1}); }
+function barrel(x, z, y = 0) { const c = addCyl(x, z, .34, y, y + 1.02); c.barrel = barrels.length; barrels.push({x, y, z, c, hp: 45, alive: true}); }
+function tank(x, z, r, h, y = 0, s = 'copper') { prop.cyl(r, r, h, s, x, y + h / 2, z, 'y', 26).dome(r, s, x, y + h, z, .55); for (let k = 0; k <= 3; k++) prop.cyl(r + .04, r + .04, .12, 'brassD', x, y + .1 + (h - .2) * k / 3, z, 'y', 26); for (let i = 0; i < 16; i++) for (const k of [0, 1, 2, 3]) prop.sph(.04, 'brass', x + Math.cos(i / 16 * TAU) * (r + .05), y + .1 + (h - .2) * k / 3, z + Math.sin(i / 16 * TAU) * (r + .05), 1, 1, 1, 6); addCyl(x, z, r, y, y + h + r * .4); }
+function chimney(x, z, r, y, h, sm) { prop.lathe([[r * 1.25, 0], [r * 1.2, h * .05], [r, h * .08], [r * .78, h * .93], [r * .95, h * .95], [r * .95, h], [r * .7, h]], [0x4a3a34, 0, .92], x, y, z, 'y', 16); for (const k of [.3, .55, .8]) prop.cyl(r * (1.03 - k * .24), r * (1.03 - k * .24), .25, 'iron', x, y + h * k, z, 'y', 16); if (sm) chimneys.push([x, y + h, z, r]); }
+
+function buildMap() { comAlias(AL_MAPA, true, montaPatio); }
+function montaPatio() {
+  _s = 4242;
+  // Praça central: a Grande Caldeira
+  tb('iron', -6, 0, -5, 6, 1, 5); mx(s => { stairsX(-2.4, 2.4, s * 7.2, -s, 2, 0, .34, .6); stairs(-1.8, 1.8, s * 6.2, -s, 2, 0, .34, .6); for (const q of [-1, 1]) { tb('brick', s * 4.2, 1, q * 4.6, s * 6, 2.05, q * 5); tb('brick', s * 5.6, 1, q * 3.2, s * 6, 2.05, q * 4.6); tb('stone', s * 4.1, 2.05, q * 4.5, s * 6.1, 2.15, q * 5.1); tb('stone', s * 5.5, 2.05, q * 3.1, s * 6.1, 2.15, q * 4.5); } });
+  prop.cyl(2.35, 2.6, .7, 'iron', 0, 1.35, 0, 'y', 8).cyl(2, 2, 5.4, 'cobre', 0, 4.2, 0, 'y', 32).dome(2, 'cobre', 0, 6.9, 0, .7); addCyl(0, 0, 2.5, 1, 1.75); addCyl(0, 0, 2.05, 1.7, 8);
+  for (const y of [1.8, 3, 4.6, 6.1, 6.9]) { prop.cyl(2.07, 2.07, .2, 'latao', 0, y, 0, 'y', 32); for (let i = 0; i < 16; i++) prop.sph(.045, 'brassD', Math.cos(i / 16 * TAU) * 2.09, y, Math.sin(i / 16 * TAU) * 2.09, 1, 1, 1, 6); }
+  prop.cyl(.5, .6, 2.6, 'iron', 0, 9.2, 0, 'y', 16).lathe([[.5, 0], [.62, .3], [1, .8], [.95, .9], [.4, .5]], 'latao', 0, 10.3, 0); chimneys.push([0, 11, 0, .6]);
+  mx(s => { spinGear(1.7, 22, s * .55, 4.1, s * 2.42, 'z', s * .5, 'latao', .3, 6).rotation.y = s < 0 ? PI : 0; spinGear(.95, 12, s * -1.75, 5.5, s * 2.4, 'z', -s * .917, 'steel', .26, 5); prop.dial(.55, s * 1.42, 2.45, s * 1.62, 0, s > 0 ? .72 : .72 + PI); pipe([[s * 1.9, 6.4, 0], [s * 3.3, 6.4, 0], [s * 3.3, 1.1, 0]], .17, 'copper'); addCyl(s * 3.3, 0, .2, 1, 6.5); prop.tor(.28, .04, 'iron', s * 3.3, 2.5, .3, 'z').box(.5, .04, .04, 'iron', s * 3.3, 2.5, .3); prop.cyl(.62, .62, .9, 'lit', s * 1.55, 2.35, 0, 'x', 14).cyl(.75, .75, .3, 'iron', s * 1.98, 2.35, 0, 'x', 14); for (let i = -2; i < 3; i++) prop.box(.06, 1.1, .05, 'gun', s * 2.14, 2.35, i * .2); glows.push([s * 2.4, 2.35, 0, 2.2, 0xff7a28]); luz(s * 2.6, 2.3, 0, 34, 0xff7228); vents.push([s * 3.3, 6.7, 0, 1.2, .9]); });
+
+  // Fundição (norte)
+  const FZ = -12, FH = 5.6; // parede sul com duas portas e um janelão
+  mx(s => { tb('brick', s * 2.6, 0, FZ - .5, s * 6.4, FH, FZ); tb('brick', s * 9.2, 0, FZ - .5, s * 16, FH, FZ); tb('brick', s * 6.4, 3, FZ - .5, s * 9.2, FH, FZ); prop.box(3.2, .22, .7, 'iron', s * 7.8, 3.05, FZ - .25); tb('stone', s * 6.1, 0, FZ - .6, s * 6.4, 3, FZ + .1, 0); tb('stone', s * 9.2, 0, FZ - .6, s * 9.5, 3, FZ + .1, 0);
+    tb('brick', s * 15.5, 0, -16.8, s * 16, FH, FZ - .5); tb('brick', s * 15.5, 0, -HZ, s * 16, FH, -21.4); tb('brick', s * 15.5, 3.4, -21.4, s * 16, FH, -16.8); prop.box(.7, .22, 4.9, 'iron', s * 15.75, 3.45, -19.1); });
+  tb('brick', -2.6, 0, FZ - .5, 2.6, 1.15, FZ); tb('brick', -2.6, 3.5, FZ - .5, 2.6, FH, FZ); tb('stone', -2.7, 1.15, FZ - .6, 2.7, 1.25, FZ + .1, 0); prop.box(5.4, .2, .7, 'iron', 0, 3.5, FZ - .25);
+  for (const [a, b] of [[-26, -22.6], [-19.4, -16.4], [-13.6, -11.7]]) tb('roof', -16.2, FH, a, 16.2, FH + .25, b); for (let x = -14; x <= 14; x += 4) { prop.box(.16, .3, 14, 'iron', x, FH - .1, -19); } for (const x of [-16.1, -8, 0, 8, 16.1]) tb('iron', x - .15, FH, -26, x + .15, FH + .3, -11.7, 0);
+  tb('stone', -16.3, FH + .25, -12.1, 16.3, FH + .7, -11.6, 0);
+  // cadinho com metal derretido
+  prop.lathe([[1.5, 0], [1.9, .4], [2, 1.3], [2.12, 1.45], [2.05, 1.6], [1.8, 1.55], [1.75, 1.3]], 'iron', 0, 0, -18, 'y', 26).cyl(1.78, 1.78, .06, [0xff6a1c, 0, .5, 7], 0, 1.36, -18, 'y', 24); addCyl(0, -18, 2.05, 0, 1.55); glows.push([0, 1.7, -18, 5, 0xff6a20]); vents.push([0, 1.7, -18, .7, .5]);
+  const mol = new THREE.PointLight(0xff7a2c, 46, 17, 1.7); mol.position.set(0, 2.6, -18); scene.add(mol); molL = mol; for (const [x, z] of [[0, 1.2], [1.1, -.6], [-1.1, -.6]]) luz(x, 2.3, -18 + z, 70, 0xff7426); luz(0, 3.35, -17.8, 190, 0xff6e22);
+  prop.lathe([[2.2, 0], [1.4, 1.1], [.5, 1.5], [.45, 2]], 'copper', 0, 3.7, -18, 'y', 30).lathe([[.42, 2], [.47, 1.48], [1.36, 1.07], [2.16, 0], [2.2, 0]], 'brassD', 0, 3.7, -18, 'y', 30).tor(2.2, .06, 'brass', 0, 3.7, -18, 'y', TAU, 36); mx(s => { prop.tube([[s * 2, .4, -18], [s * 3.4, .5, -18.4], [s * 3.8, .3, -19.6], [s * 3.6, .2, -23]], .16, 'copper'); });
+  mx(s => { for (const z of [-15.4, -22.6]) for (const x of [5, 11]) { prop.cyl(.24, .24, FH, 'iron', s * x, FH / 2, z, 'y', 12).cyl(.4, .4, .3, 'brassD', s * x, .15, z).cyl(.4, .26, .4, 'brassD', s * x, FH - .3, z); addCyl(s * x, z, .3, 0, FH); }
+    stairsX(-HZ, -23.4, s * 15.5, -s, 7, 0, .44, .5); tb('iron', s * 12, 2.95, -HZ, 0, 3.08, -23.4); rail(Math.min(0, s * 12), -23.4, Math.max(0, s * 12), -23.4, 3.08); prop.limb([s * 15.5, .5, -23.4], [s * 12, 4.05, -23.4], .035, .035, 'brass'); for (const x of [4, 8, 11.8]) prop.cyl(.08, .08, 2.95, 'iron', s * x, 1.48, -23.5);
+    tb('iron', s * 7.2, 0, -20.6, s * 9.6, 1.15, -18.2); prop.cyl(.9, .9, 2, 'copper', s * 8.4, 2, -19.4, 'z', 20).tor(.93, .06, 'brass', s * 8.4, 2, -18.8, 'z').tor(.93, .06, 'brass', s * 8.4, 2, -20, 'z').dome(.9, 'copper', s * 8.4, 2, -18.4, .4, PI / 2); addBox(s * 7.5, 1.15, -20.4, s * 9.3, 2.9, -18.2, 'metal'); prop.dial(.3, s * 8.4, 2.1, -17.98); pipe([[s * 8.4, 2.9, -19.4], [s * 8.4, 5, -19.4], [s * 8.4, 5, -25.8]], .13); crate(s * 13.6, -14, 1.2); crate(s * 13.4, -14.1, .8, 1.2); crate(s * 3.6, -13.6, 1); spinGear(.8, 14, s * 8.4, 1.9, -20.75, 'z', s * .9, 'brass', .16); wallLamp(s * 10, 3.1, FZ + .02, 0, 1); wallLamp(s * 4.4, 3.1, FZ + .02, 0, 1); wallLamp(s * 16.02, 2.8, -15.9, s, 0); wallLamp(s * 12, 2.6, FZ - .52, 0, -1); for (const [x, z] of [[3.5, -14.1], [8, -15.4], [13.4, -19]]) { prop.cyl(.1, .1, .22, 'lamp', s * x, 4.1, z).lathe([[.34, 0], [.12, .14], [.03, FH - 4.2]], 'brassD', s * x, 4.2, z); glows.push([s * x, 4.1, z, 1.3, 0xff9a3c]); luz(s * x, 3.9, z, 46); } });
+  for (const x of [-11, 11]) chimney(x, -22, 1, FH, 11, 1);
+
+  // Passarelas leste e oeste
+  mx(s => { const a = s * 12, b = s * 14.2; tb('iron', a, 3.08, -5, b, 3.22, 5); for (const q of [-1, 1]) { stairs(Math.min(a, b), Math.max(a, b), q * 8.6, -q, 8, 0, .4, .45); for (const x of [a, b]) prop.limb([x, 1.2, q * 8.5], [x, 4.2, q * 5.1], .035, .035, 'brass'); }
+    rail(a, -5, a, 5, 3.22); rail(b, -5, b, 5, 3.22); for (const z of [-4.4, 0, 4.4]) for (const x of [a, b]) { prop.cyl(.1, .1, 3.1, 'iron', x, 1.55, z, 'y', 10).cyl(.18, .18, .2, 'brassD', x, .1, z); addCyl(x, z, .11, 0, 3.08); } for (const z of [-2.2, 2.2]) prop.box(2.2, .16, .12, 'brassD', (a + b) / 2, 3, z); pipe([[s * 13.1, 2.9, -5], [s * 13.1, 2.9, 5]], .1); tb('iron', a + s * .1, 3.22, -1.1, a + s * .2, 4.25, 1.1); });
+
+  // Casas das bombas
+  mx(s => { const X = 20, Y = 28, H = 4, t = .45, d = s * t; const w = (x0, z0, x1, z1, y0 = 0, y1 = H) => tb('brick', s * x0, y0, z0, s * x1, y1, z1);
+    w(X, -6, X + t, -1.3); w(X, 1.3, X + t, 6); w(X, -1.3, X + t, 1.3, 2.7); w(Y - t, -6, Y, 1.8); w(Y - t, 4.4, Y, 6); w(Y - t, 1.8, Y, 4.4, 2.7);
+    for (const q of [-1, 1]) { const z0 = q > 0 ? 6 - t : -6, z1 = z0 + t; w(X + t, z0, 22.6, z1); w(25.4, z0, Y - t, z1); w(22.6, z0, 25.4, z1, 0, 1.1); w(22.6, z0, 25.4, z1, 2.6); tb('stone', s * 22.4, 1.1, z0 - .08, s * 25.6, 1.18, z1 + .08, 0); }
+    tb('roof', s * (X - .3), H, -6.3, s * (Y + .3), H + .25, 1.4); tb('roof', s * (X - .3), H, 5, s * (Y + .3), H + .25, 6.3); tb('roof', s * (X - .3), H, 1.4, s * 22.6, H + .25, 5); tb('roof', s * 25.6, H, 1.4, s * (Y + .3), H + .25, 5); addBox(s * 22.6, H, 1.4, s * 25.6, H + .25, 5, 'metal'); for (const z of [1.45, 2.6, 3.8, 4.95]) prop.box(3.1, .16, .08, 'iron', s * 24.1, H + .2, z); for (const x of [22.65, 24.1, 25.55]) prop.box(.08, .16, 3.6, 'iron', s * x, H + .2, 3.2); prop.box(.6, .18, 2.9, 'iron', s * (X + .2), 2.75, 0).box(.6, .18, 2.9, 'iron', s * (Y - .2), 2.75, 3.1); tank(s * 24, -1.6, .95, 2.1, 0, 'cobre'); prop.cyl(.3, .3, 3, 'iron', s * 24, 1, .6, 'x', 12); addBox(s * 22.7, 0, .3, s * 25.3, 1.25, .95, 'metal'); prop.rb(2.6, .7, .7, 'iron', s * 24, .35, .62); spinGear(.75, 14, s * 22.55, 1.3, .62, 'x', s * 1.1, 'brass', .14); pipe([[s * 24, 2.6, -1.6], [s * 24, 3.7, -1.6], [s * 27.4, 3.7, -1.6], [s * 27.4, .1, -1.6]], .1); chimney(s * 26, -4, .5, H, 4.4, 0); vents.push([s * 26, 8.6, -4, .8, .8]); glows.push([s * 24, 3.3, 3, 1.3, 0xff9a3c]); prop.cyl(.09, .09, .2, 'lamp', s * 24, 3.3, 3).lathe([[.3, 0], [.1, .12], [.03, .6]], 'brassD', s * 24, 3.4, 3); wallLamp(s * (X - .02), 3, 1.9, -s, 0); wallLamp(s * (Y + .02), 3, .8, s, 0); luz(s * 24, 3.1, 3, 32); luz(s * 26.4, 2.7, -4.6, 22); glows.push([s * 26.4, 2.9, -4.6, 1, 0xff9a3c]); prop.cyl(.08, .08, .18, 'lamp', s * 26.4, 2.9, -4.6).lathe([[.26, 0], [.1, .1], [.02, 1.05]], 'brassD', s * 26.4, 2.98, -4.6); });
+
+  // Ferrovia (sul)
+  for (const z of [17.75, 19.25]) prop.box(80, .09, .1, 'steel', 0, .1, z).box(80, .05, .2, 'iron', 0, .04, z); for (let x = -39.5; x < 40; x += 1.05) prop.box(.32, .09, 2.5, [0x3b2517, 0, .9], x, .03, 18.5);
+  const wheels = (xs, y = .55, r = .5) => { for (const x of xs) for (const z of [17.7, 19.3]) prop.cyl(r, r, .14, 'iron', x, y, z, 'z', 18).tor(r, .05, 'steel', x, y, z, 'z', TAU, 18).cyl(.12, .12, .2, 'brass', x, y, z, 'z', 10); };
+  // locomotiva
+  wheels([2.1, 3.7, 5.3], .75, .72); wheels([.6, 7.1, 8.4], .5, .45); prop.rb(10.4, .42, 2.5, 'iron', 4.7, 1.16, 18.5).cyl(1.02, 1.02, 6.2, 'verdi', 3.5, 2.35, 18.5, 'x', 28).cyl(1.1, 1.1, .9, 'gun', .1, 2.35, 18.5, 'x', 28).cyl(.95, 1.05, .12, 'brass', -.4, 2.35, 18.5, 'x', 28).cyl(.3, .3, .1, 'brassD', -.48, 2.35, 18.5, 'x', 16);
+  for (const x of [.6, 2.2, 3.8, 5.4, 6.5]) prop.cyl(1.05, 1.05, .07, 'latao', x, 2.35, 18.5, 'x', 28); prop.lathe([[.3, 0], [.26, .9], [.5, 1.3], [.52, 1.5], [.34, 1.42]], 'latao', .6, 3.2, 18.5).dome(.42, 'latao', 2.8, 3.25, 18.5, 1.1).dome(.36, 'loco', 4.6, 3.25, 18.5, 1.1).cyl(.24, .24, .4, 'lamp', -.6, 3.3, 18.5, 'x', 14).cyl(.28, .28, .34, 'latao', -.38, 3.3, 18.5, 'x', 14); glows.push([-.9, 3.3, 18.5, 2, 0xffc070]); vents.push([.6, 4.7, 18.5, .9, 1.1], [1, .5, 16.8, .8, .4]);
+  prop.lathe([[1.2, 0], [.8, .3], [.1, 1.1]], 'gun', -1.4, .1, 18.5, 'y', 4, .6, 1).tube([[1, 3, 17.4], [3, 3.05, 17.35], [6.6, 3.05, 17.35]], .05, 'brass').tube([[1, 3, 19.6], [3, 3.05, 19.65], [6.6, 3.05, 19.65]], .05, 'brass'); for (const z of [17.45, 19.55]) prop.box(4.6, .14, .1, 'steel', 3.6, .72, z).rb(1.1, .55, .5, 'brass', .6, .9, z);
+  prop.box(2.4, .12, 2.7, 'verdi', 8.3, 1.4, 18.5); for (const z of [17.25, 19.75]) prop.box(2.3, 1.1, .1, 'verdi', 8.3, 2, z).box(.14, 1.3, .12, 'brass', 7.2, 3.1, z).box(.14, 1.3, .12, 'brass', 9.4, 3.1, z); prop.lathe([[1.8, 0], [1.6, .2], [.9, .34], [0, .4]], 'verdi', 8.3, 3.7, 18.5, 'y', 20, .85, .95).box(.1, 2.2, 2.6, 'verdi', 7.15, 2.4, 18.5).dial(.2, 7.25, 2.7, 18.2, 0, PI / 2).dial(.15, 7.25, 2.75, 18.75, 0, PI / 2);
+  addBox(-1.2, 0, 17.2, 9.6, 1.4, 19.8, 'metal'); addBox(-.5, 1.4, 17.45, 7.2, 3.35, 19.55, 'metal'); addBox(7.1, 1.4, 17.2, 9.5, 2.55, 19.8, 'metal'); addBox(7, 3.7, 17, 9.8, 4, 20, 'metal');
+  // tênder de carvão, vagão fechado e vagões-prancha
+  wheels([11, 13.4]); tb('iron', 10.3, .95, 17.2, 14, 2.3, 19.8); addBox(10.3, 0, 17.3, 14, .95, 19.7, 'metal'); for (let i = 0; i < 46; i++) prop.add(new THREE.IcosahedronGeometry(sr(.14, .3), 0), 'soot', sr(10.6, 13.7), 2.3 + sr(.16), sr(17.5, 19.5), sr(3), sr(3), 0);
+  wheels([-13.2, -6.2]); tb('wood', -14.2, .8, 17.1, -5.2, 1, 19.9); addBox(-14.2, 0, 17.4, -5.2, .8, 19.6, 'metal'); for (const z of [[17.1, 17.25], [19.75, 19.9]]) { tb('wood', -14.2, 1, z[0], -11, 3.6, z[1]); tb('wood', -8.4, 1, z[0], -5.2, 3.6, z[1]); tb('wood', -11, 3.2, z[0], -8.4, 3.6, z[1]); } for (const x of [-14.2, -5.35]) tb('wood', x, 1, 17.1, x + .15, 3.6, 19.9); { const f = new THREE.Shape(); f.moveTo(-1.53, 3.58); f.absarc(0, 1.62, 2.5, PI / 2 + .66, PI / 2 - .66, true); f.lineTo(1.53, 3.58); f.closePath(); const g = new THREE.ExtrudeGeometry(f, {depth: 9.3, bevelEnabled: false, curveSegments: 20}); g.rotateY(PI / 2); prop.add(g, 'verdi', -14.35, 0, 18.5); for (let i = 0; i < 9; i++) { const x = -14.1 + i * 1.1; prop.add(new THREE.TorusGeometry(2.51, .035, 5, 20, 1.26).rotateZ(PI / 2 - .63).rotateY(PI / 2), 'brassD', x, 1.62, 18.5); } for (const x of [-12.4, -9.7, -7]) prop.cyl(.17, .2, .34, 'gun', x, 4.22, 18.5, 'y', 14).lathe([[.32, 0], [.22, .12], [.05, .2]], 'gun', x, 4.36, 18.5, 'y', 14); for (const z of [17.05, 19.95]) prop.box(9.4, .14, .1, 'brass', -9.7, 3.6, z); } addBox(-14.3, 3.6, 17, -5.1, 4.1, 20, 'metal'); crate(-12.9, 19, .9, 1); prop.cyl(.09, .09, .2, 'lamp', -9.7, 3.16, 18.5).lathe([[.2, 0], [.12, .1], [.03, .5]], 'brassD', -9.7, 3.25, 18.5); glows.push([-9.7, 3.16, 18.5, 1.1, 0xff9a3c]); luz(-9.7, 3, 18.5, 17); crate(-6.4, 17.9, .9, 1);
+  tb('wood', -11, 0, 16.4, -8.4, .5, 17.1); tb('wood', -11, 0, 19.9, -8.4, .5, 20.6);
+  mx(s => { const f = s > 0 ? 0 : -1; wheels([s * 21, s * 27]); tb('wood', s * 20, .8, 17.1, s * 28, 1, 19.9); addBox(s * 20, 0, 17.4, s * 28, .8, 19.6, 'metal'); crate(s * 21.2, 18.4, 1.3, 1); crate(s * 26.6, 18.7, 1.4, 1); crate(s * 25, 17.9, .8, 1); tb('wood', s * 23, 0, 16.5, s * 24.4, .5, 17.1); tb('wood', s * 23, 0, 19.9, s * 24.4, .5, 20.5); });
+  // plataforma da estação
+  tb('stone', -22, 0, 22.4, 22, .94, HZ); tb('brick', -22, .94, HZ - .3, 22, 1.4, HZ, 0); mx(s => { stairsX(22.4, HZ, s * 23.2, -s, 2, 0, .33, .6, 'stone'); stairs(s > 0 ? 12.5 : -15.5, s > 0 ? 15.5 : -12.5, 21.2, 1, 2, 0, .33, .6, 'stone'); }); stairs(-1.5, 1.5, 21.2, 1, 2, 0, .33, .6, 'stone');
+  tb('roof', -20.5, 4.4, 22, 20.5, 4.6, HZ); for (let x = -18; x <= 18; x += 6) { prop.cyl(.09, .11, 3.5, 'verdi', x, 2.68, 22.9, 'y', 10).cyl(.2, .2, .25, 'brass', x, 1.06, 22.9).limb([x, 3.6, 22.9], [x - .8, 4.38, 22.9], .035, .035, 'verdi', 6).limb([x, 3.6, 22.9], [x + .8, 4.38, 22.9], .035, .035, 'verdi', 6); addCyl(x, 22.9, .13, .94, 4.4); if (x % 12) glows.push([x, 3.9, 24, 1.2, 0xff9a3c]), luz(x, 3.7, 24, 42), prop.cyl(.09, .09, .22, 'lamp', x, 3.9, 24).lathe([[.26, 0], [.1, .1], [.02, .4]], 'brassD', x, 4, 24); }
+  prop.box(41, .3, .06, 'loco', 0, 4.3, 21.97).box(41.1, .05, .1, 'iron', 0, 4.13, 21.97); mx(s => { crate(s * 8, 24.9, 1.1, .94); crate(s * 9.2, 25, .9, .94); crate(s * 18.6, 24.4, 1.2, .94); prop.box(2, .08, .5, 'woodL', s * 4, 1.4, 25.3).box(2, .5, .06, 'woodL', s * 4, 1.75, 25.6).box(.08, .5, .5, 'iron', s * 3.1, 1.16, 25.3).box(.08, .5, .5, 'iron', s * 4.9, 1.16, 25.3); addBox(s * 3, .94, 25, s * 5, 1.44, 25.6, 'wood'); });
+
+  // Coberturas do pátio
+  mx(s => { tb('brick', s * 8.4, 0, 9.4, s * 11.6, 1.15, 9.85); tb('stone', s * 8.3, 1.15, 9.3, s * 11.7, 1.27, 9.95, 0); tb('brick', s * 2.4, 0, 10.8, s * 4.9, 1.1, 11.2); tb('stone', s * 2.3, 1.1, 10.7, s * 5, 1.22, 11.3, 0); crate(s * 17.2, 11.6, 1.3); crate(s * 17.1, 13, 1.1); crate(s * 17.2, 11.6, .9, 1.3); crate(s * 10, -8.6, 1.2); crate(s * 3.6, -8.2, 1.1); crate(s * 18.2, -9.6, 1.3); crate(s * 18.4, -9.6, .8, 1.3); crate(s * 19.5, -10, .9);
+    // tubulação deitada como barricada
+    prop.cyl(.62, .62, 5, 'copper', s * 23.6, .62, -11.4, 'x', 22); for (const x of [21.2, 23.6, 26]) prop.cyl(.72, .72, .22, 'brassD', s * x, .62, -11.4, 'x', 22); prop.tor(.34, .045, 'iron', s * 23, 1.5, -11.4, 'y').cyl(.05, .05, .4, 'iron', s * 23, 1.35, -11.4); addBox(s * 21, 0, -12, s * 26.2, 1.24, -10.8, 'metal');
+    // carruagem a vapor
+    prop.rb(3, .5, 1.5, 'coatB', s * 24, .85, 11.4).rb(1.4, .9, 1.45, s > 0 ? 'loco' : [0x6a2119, .2, .42], s * 23.4, 1.45, 11.4, 0, 0, 0, .12).cyl(.45, .45, 1.1, 'cobre', s * 25.1, 1.35, 11.4, 'x', 18).cyl(.12, .1, .9, 'brass', s * 25.3, 2.1, 11.4).box(1.5, .06, 1.6, 'black', s * 23.4, 1.95, 11.4).cyl(.13, .13, .16, 'lamp', s * 25.75, 1.2, 11, 'x').cyl(.13, .13, .16, 'lamp', s * 25.75, 1.2, 11.8, 'x'); for (const x of [23, 25.2]) for (const z of [10.6, 12.2]) { prop.tor(.48, .06, 'black', s * x, .54, z, 'z').cyl(.1, .1, .16, 'brass', s * x, .54, z, 'z'); for (let i = 0; i < 6; i++) prop.box(.035, .94, .035, 'woodL', s * x, .54, z, 0, 0, i * PI / 6); } addBox(s * 22.5, 0, 10.6, s * 25.7, 1.95, 12.2, 'metal'); glows.push([s * 26, 1.2, 11.4, 1.5, 0xffb060]);
+    // muros e tanques dos acampamentos
+    tb('brick', s * 31, 0, -15, s * 31.6, 3, -7); tb('brick', s * 31, 0, 7, s * 31.6, 3, 14.6); tb('stone', s * 30.9, 3, -15.1, s * 31.7, 3.15, -6.9, 0); tb('stone', s * 30.9, 3, 6.9, s * 31.7, 3.15, 14.7, 0); tb('iron', s * 32, 0, -2.6, s * 32.5, 1.4, 2.6); tank(s * 36.6, -22.4, 2, 4.4, 0, 'cobre'); tank(s * 31.6, -23.4, 1.3, 3, 0, 'verdi'); pipe([[s * 36.6, 3.2, -22.4], [s * 31.6, 3.2, -23.4]], .15); pipe([[s * 31.3, 2.2, -15.2], [s * 31.3, 2.2, -21.6]], .1); crate(s * 36, 10, 1.4); crate(s * 37.4, 10.4, 1.1); crate(s * 36.6, 23.6, 1.3); crate(s * 30, 24, 1.3); crate(s * 28.8, 24.4, 1); vents.push([s * 31.6, 4.2, -23.4, .8, .7]);
+    lamp(s * 8.5, 7.2); lamp(s * 18.4, -7); lamp(s * 29.6, 15.6); lamp(s * 29.6, -8.6); if (s < 0) lamp(s * 18.6, 8);
+    for (const [x, z] of [[7.9, -9.2], [19.6, 10.4], [29.6, -4.6], [16.8, 15.4], [12.6, -11.2], [35, -8]]) barrel(s * x, z); barrel(s * 12.2, -24.6, 3.08);
+    vents.push([s * 20, .1, 14.6, .7, .5], [s * 10.6, .1, -6.4, .7, .5]); prop.cyl(.5, .5, .04, 'iron', s * 20, .02, 14.6).cyl(.5, .5, .04, 'iron', s * 10.6, .02, -6.4); });
+
+  // Muralha de prédios em volta e horizonte
+  const fac = (x0, z0, x1, z1, h, k) => { tb(k, x0, 0, z0, x1, h, z1, 0); tb('stone', Math.min(x0, x1) - .35, h, Math.min(z0, z1) - .35, Math.max(x0, x1) + .35, h + .6, Math.max(z0, z1) + .35, 0); tb('roof', Math.min(x0, x1) + .4, h + .6, Math.min(z0, z1) + .4, Math.max(x0, x1) - .4, h + 1.5, Math.max(z0, z1) - .4, 0); };
+  let x = -48; while (x < 48) { const w = 8; fac(x, -HZ - 9, x + w, -HZ, spick([8, 8, 16]), spick(['fac1', 'fac2'])); if (sr() < .6) chimney(x + 4, -HZ - 5, sr(.7, 1.1), 9, sr(9, 14), sr() < .5); x += w; }
+  x = -48; while (x < 48) { fac(x, HZ, x + 8, HZ + 9, spick([8, 8, 8, 16]), spick(['fac1', 'fac2'])); if (sr() < .5) chimney(x + 4, HZ + 5, sr(.7, 1), 9, sr(7, 12), sr() < .4); x += 8; }
+  mx(s => { for (let z = -24; z < 24; z += 8) fac(s * HX, z, s * (HX + 9), z + 8, spick([8, 16, 8]), spick(['fac1', 'fac2'])); });
+  for (let i = 0; i < 24; i++) { const q = sr(-34, 34), s = sr() < .5 ? 1 : -1; if (sr() < .5) pipe([[q, 1, -HZ + .2], [q, sr(5, 7), -HZ + .2], [q + s * sr(3, 7), sr(5, 7), -HZ + .2]], sr(.07, .16)); else pipe([[s * (HX - .2), .5, sr(-20, 20)], [s * (HX - .2), 7, sr(-20, 20)]], sr(.08, .16)); }
+  addBox(-HX - 3, 0, -HZ - 3, HX + 3, 30, -HZ, 'stone'); addBox(-HX - 3, 0, HZ, HX + 3, 30, HZ + 3, 'stone'); addBox(-HX - 3, 0, -HZ, -HX, 30, HZ, 'stone'); addBox(HX, 0, -HZ, HX + 3, 30, HZ, 'stone');
+  _s = 777; for (let i = 0; i < 46; i++) { const a = i / 46 * TAU + sr(-.05, .05), d = sr(66, 125), X = Math.cos(a) * d * 1.15, Z = Math.sin(a) * d, w = sr(8, 18), h = sr(9, 27); if (Math.abs(X) < 14 && Z < -30 && Z > -80) continue; prop.box(w, h, w * sr(.6, 1.2), spick([[0x453b37, 0, .9], [0x3c3a39, 0, .9], [0x4a4c4c, .1, .9]]), X, h / 2, Z); if (sr() < .35) prop.dome(w * .42, 'patina', X, h, Z, 1.1); else if (sr() < .75) chimney(X + sr(-3, 3), Z, sr(1, 1.9), h - 1, sr(9, 20), sr() < .45); }
+  clockTower(); maquinas(); detalhes();
+}
+function maquinas() {
+  // pistões ao lado da Grande Caldeira
+  for (const [x, z, f] of [[2.7, -2.7, 0], [-2.7, -2.7, 1.6], [2.7, 2.7, 3.1], [-2.7, 2.7, 4.7]]) { prop.cyl(.3, .34, 1.5, 'brass', x, 1.75, z, 'y', 18).cyl(.37, .37, .14, 'brassD', x, 1.08, z, 'y', 18).cyl(.35, .35, .14, 'copper', x, 2.48, z, 'y', 18).tube([[x, 1.5, z], [x * .8, 1.9, z * .8], [x * .62, 2, z * .62]], .06, 'copper'); for (let i = 0; i < 8; i++) prop.sph(.03, 'steel', x + Math.cos(i * .785) * .33, 2.55, z + Math.sin(i * .785) * .33, 1, 1, 1, 6); addCyl(x, z, .36, 1, 2.55); const p = new Painter(); p.cyl(.1, .1, 1.5, 'steel', 0, 0, 0, 'y', 14).cyl(.2, .2, .16, 'brass', 0, .78, 0, 'y', 16).sph(.09, 'copper', 0, .9, 0); const m = p.mesh(); scene.add(m); movers.push(t => { const s = Math.sin(t * 2.6 + f); m.position.set(x, 2.55 + s * .55, z); if (s > .985 && Math.random() < .3) steam(x, 2.7, z, 1, .35, 0xf0e8da, .4); }); }
+  // gancho com caçamba correndo sob o telhado da fundição
+  const g = new THREE.Group(), p = new Painter(); p.rb(.7, .3, .5, 'gun', 0, 0, 0).cyl(.12, .12, .6, 'brass', -.25, .16, 0, 'z').cyl(.12, .12, .6, 'brass', .25, .16, 0, 'z'); const car = p.mesh(), q = new Painter(); for (let i = 0; i < 9; i++) q.tor(.045, .014, 'iron', 0, -.1 - i * .1, 0, i % 2 ? 'x' : 'z', TAU, 10); q.lathe([[.1, 0], [.34, .08], [.4, .5], [.44, .52], [.38, .54], [.3, .5]], 'iron', 0, -1.65, 0, 'y', 18).cyl(.36, .36, .03, [0xff6a1c, 0, .5, 5], 0, -1.16, 0, 'y', 16).tube([[-.4, -1.2, 0], [-.3, -.98, 0], [0, -.92, 0], [.3, -.98, 0], [.4, -1.2, 0]], .025, 'steel'); const cor = q.mesh(); g.add(car, cor); scene.add(g); let vx = 0; movers.push((t, dt) => { const x = Math.sin(t * .22) * 10; const v = Math.cos(t * .22) * 2.2; vx = damp(vx, v, 1.5, dt || .016); g.position.set(x, 5.1, -15.2); cor.rotation.z = (vx - v) * .22 + Math.sin(t * 1.7) * .03; cor.rotation.x = Math.sin(t * 1.3) * .03; });
+  // estandartes dos times, com tecido ao vento
+  for (const k of [0, 1]) {
+    const c = cv(256, 560), col = k ? '#2a2322' : '#24423f', lat = k ? '#c0482c' : '#d2a24a'; _s = 60 + k; c.fillStyle = col; c.fillRect(0, 0, 256, 560); blot(c, 560, 26, ['#0c0c0c', '#6b6a66', '#1a1a1a'], 30, 170, '30'); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 26, 256, 3); c.fillRect(0, 528, 256, 3); c.save(); c.translate(128, 230); c.fillStyle = lat; for (let i = 0; i < 12; i++) { c.rotate(TAU / 12); c.fillRect(-11, -86, 22, 26); } c.beginPath(); c.arc(0, 0, 68, 0, TAU); c.arc(0, 0, 44, 0, TAU, true); c.fill(); c.restore(); c.fillStyle = lat; c.beginPath(); if (k) { c.moveTo(128, 180); c.bezierCurveTo(176, 226, 164, 268, 128, 274); c.bezierCurveTo(92, 268, 84, 232, 112, 214); c.bezierCurveTo(112, 232, 128, 232, 128, 180); } else { c.moveTo(118, 188); c.lineTo(156, 188); c.lineTo(136, 222); c.lineTo(160, 222); c.lineTo(108, 280); c.lineTo(122, 238); c.lineTo(100, 238); } c.fill(); c.font = '400 92px "League Gothic","Arial Narrow",sans-serif'; c.textAlign = 'center'; c.fillText(k ? 'Fuligem' : 'Guilda', 128, 420); c.globalCompositeOperation = 'source-atop'; escorre(c, 560, 7, '10,10,10', .5); c.globalCompositeOperation = 'source-over';
+    const m = new THREE.MeshStandardMaterial({map: toTex(c.c, true), roughness: .85, side: THREE.DoubleSide}); m.onBeforeCompile = s => { s.uniforms.vt = skyMat.uniforms.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float vt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat q=clamp((2.6-position.y)/5.2,0.,1.);float wv=sin(position.y*1.7+vt*2.3+position.x)*.16+sin(position.y*3.1-vt*3.4)*.06;transformed.z+=wv*q+q*.12;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=normalize(vec3(0.,cos(position.y*1.7+vt*2.3+position.x)*.3*clamp((2.6-position.y)/5.2,0.,1.),1.));'); };
+    { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); ligaLuz(s, 0); }; } const g2 = new THREE.PlaneGeometry(2.4, 5.2, 8, 24), s = k ? 1 : -1; for (const [x, y, z, ry] of [[s * 39.82, 6.4, 8, -s * PI / 2], [s * 34, 6.6, -25.82, 0]]) { const b = new THREE.Mesh(g2, m); b.position.set(x, y, z); b.rotation.y = ry; b.castShadow = b.receiveShadow = true; scene.add(b); const nx = Math.sin(ry), nz = Math.cos(ry); prop.push(x + nx * .06, y + 2.66, z + nz * .06, 0, ry, 0).cyl(.05, .05, 2.8, 'brass', 0, 0, 0, 'x', 10).sph(.09, 'brass', -1.42, 0, 0).sph(.09, 'brass', 1.42, 0, 0).pop(); }
+  }
+}
+let clockHands = null, bellMesh = null;
+function clockTower() {
+  const X = 0, Z = -43; tb('brick', X - 5, 0, Z - 5, X + 5, 30, Z + 5, 0); for (const y of [9, 18, 21.4]) tb('stone', X - 5.4, y, Z - 5.4, X + 5.4, y + .7, Z + 5.4, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) { tb('stone', X + a * 5.2 - .5, 0, Z + b * 5.2 - .5, X + a * 5.2 + .5, 31, Z + b * 5.2 + .5, 0); prop.lathe([[.9, 0], [.7, .4], [.5, 1.6], [.1, 3.6], [.06, 4.6]], 'patina', X + a * 5.2, 31, Z + b * 5.2, 'y', 10); }
+  tb('stone', X - 6, 30, Z - 6, X + 6, 31, Z + 6, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) tb('stone', X + a * 4 - .6, 31, Z + b * 4 - .6, X + a * 4 + .6, 36, Z + b * 4 + .6, 0); tb('stone', X - 5, 36, Z - 5, X + 5, 36.8, Z + 5, 0); prop.lathe([[6.2, 0], [5, 1.4], [3, 4.6], [1.5, 7.4], [1.2, 8], [1.4, 8.4], [.5, 10], [.12, 13], [.06, 16]], 'patina', X, 36.8, Z, 'y', 4);
+  const b = new Painter(); b.lathe([[0, 2.6], [.7, 2.5], [1, 1.9], [1.2, .8], [1.7, .1], [1.75, 0], [1.6, 0], [1, .9]], 'brass', 0, -2.6, 0, 'y', 24).sph(.34, 'iron', 0, -2.6, 0); bellMesh = b.mesh(); bellMesh.position.set(X, 35.6, Z); scene.add(bellMesh);
+  const S = 512, c = cv(S), g = c.createRadialGradient(256, 256, 30, 256, 256, 256); g.addColorStop(0, '#fbeecb'); g.addColorStop(1, '#e2bd78'); c.fillStyle = g; c.arc(256, 256, 256, 0, TAU); c.fill(); c.strokeStyle = '#2a1a0c'; c.lineWidth = 7; for (const r of [246, 176]) { c.beginPath(); c.arc(256, 256, r, 0, TAU); c.stroke(); } c.fillStyle = '#2a1a0c'; c.font = '700 50px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { c.save(); c.translate(256, 256); c.rotate(i / 12 * TAU); c.fillText(t, 0, -210); c.restore(); }); for (let i = 0; i < 60; i++) { c.save(); c.translate(256, 256); c.rotate(i / 60 * TAU); c.fillRect(-2, -176, 4, 12); c.restore(); }
+  const t = toTex(c.c, true), face = new THREE.Mesh(new THREE.CircleGeometry(3.7, 40), new THREE.MeshBasicMaterial({map: t, color: new THREE.Color(1.35, 1.16, .84), fog: false})); face.position.set(X, 25.8, Z + 5.12); scene.add(face); prop.tor(3.85, .28, 'latao', X, 25.8, Z + 5.15, 'z', TAU, 40);
+  clockHands = [2.1, 3].map((l, i) => { const p = new Painter(); p.box(i ? .2 : .32, l, .08, 'black', 0, l / 2 - .3, 0).sph(.3, 'brass', 0, 0, .05); const m = p.mesh(matProp, false); m.position.set(X, 25.8, Z + 5.3 + i * .08); scene.add(m); return m; }); glows.push([X, 25.8, Z + 6, 10, 0x7a5424]);
+}
+
+// Camada única sobre o piso: poças, óleo, sombras de contato e brita dos trilhos.
+function groundLayer() {
+  const K = 24, w = HX * 2 * K, h = HZ * 2 * K, a = cv(w, h), r = cv(w, h); r.fillStyle = '#fff'; r.fillRect(0, 0, w, h); const T = (x, z) => [(x + HX) * K, (z + HZ) * K]; _s = 88;
+  a.filter = 'blur(10px)'; a.fillStyle = 'rgba(24,24,25,.85)'; a.fillRect(0, T(0, 16.6)[1], w, 3.8 * K); a.fillStyle = 'rgba(18,18,19,.8)'; a.fillRect(...T(-15.6, -26), 31.2 * K, 13.7 * K); a.filter = 'none';
+  for (let i = 0; i < 3600; i++) { const [x, y] = T(sr(-HX, HX), sr(16.4, 20.6)), v = sr(50, 120) | 0; a.fillStyle = `rgba(${v * .8 | 0},${v * .8 | 0},${v * .8 | 0},.8)`; a.fillRect(x, y, sr(2, 5), sr(2, 5)); }
+  blot(a, w, 60, ['#0b0b0c', '#23201c'], 20, 90, '66');
+  for (let i = 0; i < 52; i++) { const [x, y] = T(sr(-38, 38), sr(-11, 15)); a.save(); r.save(); for (const c of [a, r]) { c.filter = 'blur(3px)'; c.beginPath(); } let R = sr(12, 46), off = sr(9); for (let k = 0; k <= 26; k++) { const t = k / 26 * TAU, q = R * (.74 + .26 * Math.sin(t * 3 + off) * Math.cos(t * 2 + off * 2)); for (const c of [a, r]) c.lineTo(x + Math.cos(t) * q * 1.5, y + Math.sin(t) * q); } a.fillStyle = 'rgba(17,18,19,.7)'; a.fill(); r.fillStyle = '#0a0a0a'; r.fill(); a.restore(); r.restore(); }
+  a.filter = 'blur(9px)'; for (const c of COL) { if (c.y0 > .3 || c.ns || c.y1 > 25) continue; const k = clamp(c.y1 * .3, .15, .4); // sujeira acumulada no pé das coisas; a sombra vem da luz calculada
+    a.fillStyle = `rgba(6,4,3,${k})`; const e = 7, [x, y] = T(c.x0, c.z0); if (c.k === 'c') { a.beginPath(); a.arc(...T(c.x, c.z), c.r * K + e, 0, TAU); a.fill(); } else a.fillRect(x - e, y - e, (c.x1 - c.x0) * K + e * 2, (c.z1 - c.z0) * K + e * 2); }
+  a.fillStyle = 'rgba(6,4,3,.8)'; a.fillRect(0, 0, w, 12); a.fillRect(0, h - 12, w, 12); a.fillRect(0, 0, 12, h); a.fillRect(w - 12, 0, 12, h); a.filter = 'none';
+  const map = new THREE.CanvasTexture(a.c), rm = new THREE.CanvasTexture(r.c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2, HZ * 2), new THREE.MeshStandardMaterial({map, roughnessMap: rm, roughness: .95, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false})); m.material.onBeforeCompile = s => ligaLuz(s, 2); m.userData.semLuz = 1; m.rotation.x = -PI / 2; m.position.y = .012; m.receiveShadow = true; m.renderOrder = 1; scene.add(m);
+}
+let barrelMesh, glowPts, smokeS = [];
+async function buildWorld(tick) {
+  scene.add(sky); makeEnv(); await tick(.12);
+  const T = {}; T.cobble = texCobble(); await tick(.2); T.brick = texBrick(); T.iron = texIron(); await tick(.32); T.wood = texWood(); T.roof = texRoof(); await tick(.4); T.fac1 = texFacade(31, [0, 3]); await tick(.5); T.fac2 = texFacade(57, [1]); await tick(.58);
+  const st = tex(256, (a, h, S) => { a.fillStyle = '#6e6b64'; a.fillRect(0, 0, S, S); blot(a, S, 24, ['#3f3d39', '#86827a', '#232220'], 16, 80, '66'); h.strokeStyle = '#333'; h.lineWidth = 4; a.strokeStyle = '#33312e'; a.lineWidth = 3; for (const c of [a, h]) { c.strokeRect(0, 0, S, S / 2); c.strokeRect(S / 2, S / 2, S, S / 2); } }, 2); T.stone = st;
+  buildMap(); await tick(.68);
+  empacota(); const M = {brick: worldMat(T.brick), iron: worldMat(T.iron, {metalness: .3, roughness: .56}), wood: worldMat(T.wood, {roughness: .72}), roof: worldMat(T.roof, {metalness: .55, roughness: .58, noGrime: 1}), stone: worldMat(T.stone, {roughness: .9})};
+  for (const f of ['fac1', 'fac2']) M[f] = worldMat(T[f], {emissiveMap: toTex(T[f].e, true), emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.9});
+  for (const k in WB) if (Array.isArray(WB[k])) { const m = new THREE.Mesh(mergeGeometries(WB[k]), M[k]); m.castShadow = true; m.receiveShadow = true; m.material.shadowSide = THREE.DoubleSide; m.userData.wb = k; scene.add(m); }
+  const gt = T.cobble; const gm = worldMat(gt, {noGrime: 1, roughness: .56, luz: 2}); const G = new THREE.PlaneGeometry(HX * 2 + 20, HZ * 2 + 20), u = G.attributes.uv, p = G.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / TILE.cobble, p.getY(i) / TILE.cobble); const ground = new THREE.Mesh(G, gm); ground.rotation.x = -PI / 2; ground.userData.wb = 'cobble'; ground.receiveShadow = true; scene.add(ground);
+  const far = new THREE.Mesh(new THREE.CircleGeometry(190, 40), new THREE.MeshStandardMaterial({color: 0x34383a, roughness: 1})); far.rotation.x = -PI / 2; far.position.y = -.1; scene.add(far);
+  montaProps(); await tick(.76); montaEng(); montaVolantes(); montaCartazes(); await tick(.82); groundLayer();
+  const bp = new Painter(); ALIAS = AL_MAPA; bp.cyl(.31, .31, .9, 'red', 0, .5, 0, 'y', 20).rb(.2, .13, .012, 'cal', 0, .52, .306).rb(.2, .13, .012, 'cal', 0, .52, -.306).box(.13, .018, .016, 'soot', 0, .545, .307).box(.09, .018, .016, 'soot', 0, .505, .307).dome(.31, 'red', 0, .94, 0, .3).cyl(.335, .335, .06, 'brass', 0, .22, 0, 'y', 20).cyl(.335, .335, .06, 'brass', 0, .78, 0, 'y', 20).cyl(.33, .33, .06, 'iron', 0, .03, 0, 'y', 20).cyl(.05, .05, .1, 'brass', 0, 1.06, 0).tor(.09, .018, 'brass', 0, 1.1, 0, 'y', TAU, 14); ALIAS = AL_ARMA;
+  barrelMesh = new THREE.InstancedMesh(bp.build(), matProp, barrels.length); barrelMesh.castShadow = barrelMesh.receiveShadow = true; barrelMesh.frustumCulled = false; scene.add(barrelMesh); resetBarrels();
+  // halos das lâmpadas
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(glows.flatMap(g => g.slice(0, 3)), 3)); gg.setAttribute('sz', new THREE.Float32BufferAttribute(glows.map(g => g[3]), 1)); gg.setAttribute('c', new THREE.Float32BufferAttribute(glows.flatMap(g => new THREE.Color(g[4]).toArray()), 3));
+  glowPts = new THREE.Points(gg, new THREE.ShaderMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: {s: {value: 600}}, vertexShader: 'attribute float sz;attribute vec3 c;varying vec3 vc;uniform float s;void main(){vec4 m=modelViewMatrix*vec4(position,1.);vc=c*exp(m.z*.013);gl_PointSize=sz*s/-m.z;m.z+=.25;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 vc;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d),2.6);gl_FragColor=vec4(vc*a*.8,1.);\n#include <colorspace_fragment>\n}'})); glowPts.frustumCulled = false; scene.add(glowPts);
+  // colunas de fumaça das chaminés
+  const pc = cv(128); for (let i = 0; i < 34; i++) { const a = sr(TAU), r = Math.sqrt(sr()) * 34, x = 64 + Math.cos(a) * r, y = 64 + Math.sin(a) * r, k = sr(13, 27), g = pc.createRadialGradient(x, y, 0, x, y, k); g.addColorStop(0, `rgba(255,255,255,${sr(.05, .2)})`); g.addColorStop(1, 'rgba(255,255,255,0)'); pc.fillStyle = g; pc.fillRect(0, 0, 128, 128); }
+  puffTex = new THREE.CanvasTexture(pc.c); for (const [x, y, z, r] of chimneys) for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: puffTex, color: 0x3a3d40, transparent: true, depthWrite: false, opacity: .5})); s.userData = {x, y, z, r, o: i / 6, a: sr(TAU)}; smokeS.push(s); scene.add(s); }
+  await carregaLuz(); T.fac1.e = T.fac2.e = null; await tick(.9);
+}
+let puffTex;
+function resetBarrels() { barrels.forEach((b, i) => { b.hp = 45; b.alive = true; b.c.off = false; _m4.makeTranslation(b.x, b.y, b.z); barrelMesh.setMatrixAt(i, _m4); }); barrelMesh.instanceMatrix.needsUpdate = true; }
+function killBarrel(i) { barrels[i].alive = false; barrels[i].c.off = true; _m4.makeScale(0, 0, 0); barrelMesh.setMatrixAt(i, _m4); barrelMesh.instanceMatrix.needsUpdate = true; }
+function animWorld(dt, t) {
+  skyMat.uniforms.t.value = t; for (const [m, s] of spinners) m.rotation.z += s * dt; for (const f of movers) f(t, dt); giraEng(t);
+  for (const s of smokeS) { const u = s.userData, k = (t * .045 + u.o) % 1; s.position.set(u.x + k * 9 + Math.sin(u.a + k * 5) * .8, u.y + k * 15 * (1 - k * .3), u.z - k * 4); const z = u.r * (1.6 + k * 9); s.scale.set(z, z, 1); s.material.opacity = Math.min(1, k * 8) * (1 - k) * .55; s.material.rotation = u.a + k * 1.6; }
+}
+
+/* ═════════ Navegação: grade com andares, A* ═════════ */
+const CS = .8, NX = Math.floor(HX * 2 / CS), NZ = Math.floor(HZ * 2 / CS), NAV = [], cells = new Array(NX * NZ);
+function buildNav() {
+  const R = .4; const blocked = (x, z, y) => { for (const c of COL) { if (c.y1 <= y + .5 || c.y0 >= y + 1.7) continue; if (c.k === 'c') { if (Math.hypot(x - c.x, z - c.z) < c.r + R) return true; } else if (Math.hypot(x - clamp(x, c.x0, c.x1), z - clamp(z, c.z0, c.z1)) < R) return true; } return false; };
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = -HX + (i + .5) * CS, z = -HZ + (j + .5) * CS, L = [0]; for (const c of COL) if (!c.ns && c.y1 < 5 && x >= c.x0 && x <= c.x1 && z >= c.z0 && z <= c.z1 && (c.k === 'b' || Math.hypot(x - c.x, z - c.z) < c.r)) L.push(c.y1); const a = cells[j * NX + i] = []; for (const y of new Set(L)) if (!blocked(x, z, y)) { a.push(NAV.length); NAV.push({x, y, z, i, j, e: [], ok: 0}); } }
+  const D = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]], lk = (n, i, j) => { if (i < 0 || j < 0 || i >= NX || j >= NZ) return -1; for (const k of cells[j * NX + i]) if (Math.abs(NAV[k].y - n.y) <= .5) return k; return -1; };
+  for (const n of NAV) for (const [a, b] of D) { const k = lk(n, n.i + a, n.j + b); if (k < 0) continue; if (a && b && (lk(n, n.i + a, n.j) < 0 || lk(n, n.i, n.j + b) < 0)) continue; n.e.push(k); }
+  const s = nearNode(V3(-34, 0, 5)), q = [s]; NAV[s].ok = 1; while (q.length) for (const k of NAV[q.pop()].e) if (!NAV[k].ok) { NAV[k].ok = 1; q.push(k); }
+  NAV.forEach((n, i) => { n.e = n.e.filter(k => NAV[k].ok); if (n.ok) OKN.push(i); }); for (const c of cells) for (let i = c.length - 1; i >= 0; i--) if (!NAV[c[i]].ok) c.splice(i, 1);
+  gS = new Float32Array(NAV.length); fr = new Int32Array(NAV.length); stp = new Uint32Array(NAV.length); cls = new Uint32Array(NAV.length);
+}
+const OKN = []; let gS, fr, stp, cls, stamp = 0;
+function nearNode(p) { const ci = clamp(Math.floor((p.x + HX) / CS), 0, NX - 1), cj = clamp(Math.floor((p.z + HZ) / CS), 0, NZ - 1); let b = -1, bd = 1e9; for (let r = 0; r < 5 && b < 0; r++) for (let j = Math.max(0, cj - r); j <= Math.min(NZ - 1, cj + r); j++) for (let i = Math.max(0, ci - r); i <= Math.min(NX - 1, ci + r); i++) for (const k of cells[j * NX + i]) { const n = NAV[k], d = Math.hypot(n.x - p.x, (n.y - p.y) * 3, n.z - p.z); if (d < bd) { bd = d; b = k; } } return b < 0 ? OKN[0] : b; }
+function findPath(a, b) { // custo com ruído por setor: cada rota escolhe corredores diferentes
+  stamp++; const E = NAV[b], sd = Math.random() * 999 | 0, H = [], hk = [], nz = n => 1 + ((((n.i >> 3) * 37 + (n.j >> 3) * 91 + sd) * 2654435761 >>> 0) / 4294967296) * 1.3;
+  const push = (k, f) => { let i = H.length; H.push(k); hk.push(f); while (i) { const p = (i - 1) >> 1; if (hk[p] <= f) break; H[i] = H[p]; hk[i] = hk[p]; i = p; } H[i] = k; hk[i] = f; };
+  const pop = () => { const r = H[0], k = H.pop(), f = hk.pop(), n = H.length; if (n) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && hk[c + 1] < hk[c]) c++; if (hk[c] >= f) break; H[i] = H[c]; hk[i] = hk[c]; i = c; } H[i] = k; hk[i] = f; } return r; };
+  gS[a] = 0; fr[a] = -1; stp[a] = stamp; push(a, 0);
+  while (H.length) { const k = pop(); if (cls[k] === stamp) continue; cls[k] = stamp; if (k === b) break; const n = NAV[k]; for (const m of n.e) { const q = NAV[m], g = gS[k] + Math.hypot(q.x - n.x, q.z - n.z, q.y - n.y) * nz(q); if (stp[m] !== stamp || g < gS[m]) { stp[m] = stamp; gS[m] = g; fr[m] = k; push(m, g + Math.hypot(E.x - q.x, E.z - q.z)); } } }
+  if (cls[b] !== stamp) return null; const P = []; for (let k = b; k >= 0; k = fr[k]) P.push(NAV[k]); return P.reverse();
+}
+function walkLine(a, b) { const l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(l / .35); let y = a.y; for (let i = 1; i <= n; i++) { const t = i / n, x = lerp(a.x, b.x, t), z = lerp(a.z, b.z, t), c = cells[clamp(Math.floor((z + HZ) / CS), 0, NZ - 1) * NX + clamp(Math.floor((x + HX) / CS), 0, NX - 1)]; let f = -1; for (const k of c) if (Math.abs(NAV[k].y - y) < .52) f = k; if (f < 0) return false; y = NAV[f].y; } return Math.abs(y - b.y) < .5; }
+// Vista de cima usada no radar e no mapa da barragem.
+let mapImg;
+function buildMapImg() { const K = 14, c = cv(HX * 2 * K, HZ * 2 * K); c.fillStyle = '#202427'; c.fillRect(0, 0, c.c.width, c.c.height); const L = [...COL].filter(k => k.y1 < 25).sort((a, b) => a.y1 - b.y1); for (const k of L) { c.fillStyle = k.ns ? '#7f878b' : k.y0 > 2.4 ? 'rgba(150,160,165,.26)' : k.y1 > 1.9 ? '#b9bec0' : k.y1 > .9 ? '#737c80' : '#41494d'; if (k.k === 'c') { c.beginPath(); c.arc((k.x + HX) * K, (k.z + HZ) * K, k.r * K, 0, TAU); c.fill(); } else c.fillRect((k.x0 + HX) * K, (k.z0 + HZ) * K, (k.x1 - k.x0) * K, (k.z1 - k.z0) * K); } mapImg = document.createElement('canvas'); mapImg.width = c.c.width; mapImg.height = c.c.height; mapImg.getContext('2d').drawImage(c.c, 0, 0); }

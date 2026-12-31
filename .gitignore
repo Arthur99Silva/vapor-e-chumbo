@@ -1,0 +1,16 @@
+# dependências
+node_modules/
+__pycache__/
+.venv/
+/blender/makehuman
+# saídas intermediárias (refeitas pelos scripts)
+/blender/out
+/blender/*.png
+/blender/*.log
+/luz/luz
+/luz/*.bin
+/luz/*.f32
+/luz/cena.json
+/luz/cena.txt
+/testes/saida/
+.DS_Store

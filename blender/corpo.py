@@ -1,0 +1,216 @@
+# Soldado comum: casaco, correias, calça, botas, braço e perna humanos, membros mecânicos, caldeira das costas.
+from pano import *; import pickle, mec
+from mathutils.bvhtree import BVHTree
+D=pickle.load(open(AQUI+'roupa.pkl','rb')); HV,J=D['v'],D['J']; nomes,W0=pesos_np()
+j=lambda b:J[cabeca(b)]
+class Sup:
+    """superfície para prender correias e placas"""
+    def __init__(s,*vf):
+        V_=[];F_=[];o=0
+        for v,f in vf: V_.append(v); F_+=[tuple(i+o for i in q) for q in f]; o+=len(v)
+        s.v=np.concatenate(V_); s.f=F_; s.t=BVHTree.FromPolygons(s.v.tolist(),F_)
+    def perto(s,p):
+        q,n,i,d=s.t.find_nearest(Vector(p)); return np.array(q),np.array(n)
+    def raio(s,o,d):
+        q,n,i,k=s.t.ray_cast(Vector(o),Vector(d)); return (None,None) if q is None else (np.array(q),np.array(n) if np.dot(n,d)<0 else -np.array(n))
+    def volta(s,c,n,a0=0,a1=TAU,N=40,of=.002,ref=(0,0,-1),R=.6,liso=3):
+        """contorno externo no plano (c,n): raios de fora para dentro"""
+        n=norm(n); u=norm(np.asarray(ref,float)-n*np.dot(ref,n)); w=np.cross(n,u); P=[];Q=[]
+        full=abs(a1-a0-TAU)<1e-6
+        for i in range(N+(0 if full else 1)):
+            a=a0+(a1-a0)*i/N; d=u*cos(a)+w*sin(a); p,m=s.raio(np.asarray(c)+d*R,-d)
+            if p is None: continue
+            P.append(p+d*of); Q.append(d*.7+m*.3)
+        P=np.array(P);Q=norm(np.array(Q))
+        for _ in range(liso):
+            if full: P=np.maximum(0,1)*(np.roll(P,1,0)+2*P+np.roll(P,-1,0))/4; Q=norm(np.roll(Q,1,0)+2*Q+np.roll(Q,-1,0))
+            else: P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4; Q[1:-1]=norm(Q[:-2]+2*Q[1:-1]+Q[2:])
+        return P,Q
+def rec(d,crit=None,lo=1):
+    """recorte de uma roupa: detalhada = malha simulada; do jogo = vértices originais (lo=0) ou uma subdivisão (1)"""
+    v,f,n0,f0=d['v'],d['f'],d['n0'],d['f0']; nf=len(f)//len(f0)
+    ok=[crit is None or crit(v[list(q)].mean(0)) for q in f0]; H=[f[i*nf+k] for i in range(len(f0)) if ok[i] for k in range(nf)]; L=[q for i,q in enumerate(f0) if ok[i]]
+    vh,fh,_=sub(v,H); vl,fl,_=sub(v[:n0],L); return (vh,fh),(vl,fl)
+def grossa(p,hl,mat,e=.003):
+    """tecido com espessura na borda"""
+    (vh,fh),(vl,fl)=hl
+    for A,v,f in((p.H,vh,fh),(p.L,vl,fl)):
+        n=normais(v,f); E={}
+        for q in f:
+            for i in range(len(q)): a,b=q[i],q[(i+1)%len(q)]; E[(a,b)]=1
+        bd=[(a,b) for a,b in E if (b,a) not in E]; o=len(v); vv=np.concatenate([v,v-n*e]); F=list(f)+[(b,a,a+o,b+o) for a,b in bd]
+        if A is p.H: F+=[tuple(i+o for i in q[::-1]) for q in f]
+        A.append((vv,F,mat,True,p.osso))
+def bolsa(p,sup,o,d,w,h,e,mat='couro',up=(0,1,0)):
+    q,n=sup.raio(o,d); n=norm(n*V(1,.2,1)); u=norm(V(*up)-n*np.dot(up,n)); R=np.stack([np.cross(u,n),u,n],1); p.push(q+n*(e*.42),R); p.caixa(w,h,e,mat,(0,-h*.06,0),b=.006,lo=1,taper=(.94,.9)); p.caixa(w*1.05,h*.5,e*1.12,'couro_e' if mat=='couro' else 'couro',(0,h*.24,e*.02),b=.006,lo=1); o=p.soh; p.soh=True; p.caixa(w*.18,h*.34,.004,mat,(0,.0,e*.58),b=.001); p.caixa(w*.26,h*.13,.004,'latao',(0,-h*.05,e*.6),b=.001); p.rebite((0,-h*.05,e*.62),(0,0,1),.0025,'ouro')
+    for sx in(-1,1):
+        for k in range(7): p.caixa(.0012,.005,.0012,'linha',(sx*w*.47,h*.44-k*.0085*h/.08,e*.575),b=.0003)
+    p.soh=o; p.pop()
+def fivela(p,q,n,t,w,mat='latao'):
+    """fivela retangular sobre a correia: n normal, t direção da correia"""
+    n=norm(n);t=norm(t-n*(t@n)); R=np.stack([np.cross(t,n),t,n],1); p.push(q,R); a=w*.72; b=w*.52; p.tubo([(-a,-b,0),(a,-b,0),(a,b,0),(-a,b,0)],.0023,mat,n=(4,1),seg=(10,4),fechado=True); p.haste((0,-b,.001),(0,b,.0025),.0014,mat,seg=(8,4)); p.pop()
+def tronco():
+    p=Peca('tronco'); p.osso=1; cs,ab=D['casaco'],D['abas']; S=Sup((cs['v'],cs['f'])); SA=Sup((cs['v'],cs['f']),(ab['v'],ab['f'])); p.S=S; p.SA=SA
+    grossa(p,rec(cs,lambda q:True),'time'); grossa(p,rec(ab),'time')
+    grossa(p,rec(D['camisa'],lambda q:q[1]>1.385 and abs(q[0])<.12),'linho')
+    arm=[i for i,b in enumerate(nomes) if b.startswith(('upperarm','lowerarm'))]; pf=[q for q in faces_de('body') if abs(HV[list(q)][:,0].mean())>.10 and 1.16<HV[list(q)][:,1].mean()<1.40 and .02<W0[list(q)][:,arm].sum(1).mean()<.5]; pv,pq,_=sub(HV,pf); p.malha(subdiv(pv,pq,1),(pv,pq),'linho')
+    # gola alta aberta, dobra da frente com duas filas de botões
+    SC=Sup((D['camisa']['v'],D['camisa']['f'])); P,Q=SC.volta((0,1.468,-.02),(0,1,.22),.36,TAU-.36,N=26,of=.011,R=.13); P=P+V(0,-.014,0); 
+    v=[];N_=len(P)
+    def gola(h):
+        prof=[(0,0),(.006,.034),(.013,.062),(.021,.066),(.034,.034),(.04,-.004)] if h else [(0,0),(.013,.063),(.021,.065),(.04,-.004)]; v=[]
+        for i in range(N_):
+            c=norm(V(P[i][0],0,P[i][2]+.012)); k=min(1,min(i,N_-1-i)/3+.35)
+            for a,b in prof: v.append(P[i]+c*(a*.8)+V(0,b*k,0))
+        m=len(prof); return v,grade(N_,m,cv=False)+[tuple(range(m))[::-1],tuple((N_-1)*m+q for q in range(m))]
+    p.par(gola,'time')
+    ys=np.linspace(1.395,1.0,12)
+    def linha(x,of): L=[S.raio((x+k,y,-.5),(0,0,1)) for y,k in zip(ys,np.linspace(.02 if x>0 else 0,0,12))]; return [q+n*of for q,n in L],[n for q,n in L]
+    L,Nn=linha(.052,.003); p.fita(L,Nn,.016,.0035,'time',n=(5,1),costura=True)
+    for x in(-.03,.036):
+        L,Nn=linha(x,.004)
+        for i in range(1,11,2): p.push(L[i],de_para(V(0,1,0),Nn[i])); p.rev([(0,.0048),(.0062,.004),(.0092,.002),(.0092,-.003)],'ouro',seg=(20,7),b=.0006); p.pop()
+    # cinto largo com placa-relógio, correias cruzadas e tirantes
+    P,Q=SA.volta((0,1.0,-.01),(0,1,0),N=44,of=.004); p.fita(P,Q,.052,.0055,'couro',n=(3,1),fechada=True); q,n=SA.raio((0,1.0,-.5),(0,0,1)); p.push(q+n*.013,de_para(V(0,0,1),n)); p.rev([(0,.002),(.026,.002),(.0285,.0055),(.0345,.0055),(.0365,.002),(.0365,-.006),(0,-.006)],'latao',ax='z',seg=(56,18)); p.eng(.0235,12,.004,'ouro',(0,0,.0045),furo=.4); p.sext((0,0,.006),(0,0,1),.006); p.fila(1,(.031,0,.005),(.031,0,.005),(0,0,1),.002); p.pop()
+    P,Q=S.volta((0,1.19,0),(.62,.62,-.05),N=44,of=.007); p.fita(P,Q,.034,.0042,'couro',n=(3,1),fechada=True); 
+    k=int(np.argmin(np.linalg.norm(P-V(-.03,1.2,-.16),axis=1))); fivela(p,P[k]+Q[k]*.007,Q[k],np.roll(P,-1,0)[k]-P[k],.028)
+    bolsa(p,SA,(.13,.975,-.5),(-.1,0,1),.07,.09,.04); bolsa(p,SA,(-.135,.975,-.5),(.12,0,1),.07,.09,.04); bolsa(p,SA,(.5,.965,.02),(-1,0,0),.075,.1,.045,'couro_e')
+    # coldre
+    q,n=SA.raio((-.5,.93,-.03),(1,0,0)); p.push(q+n*.022,ry(-pi/2)@rz(.1)); p.caixa(.055,.17,.034,'couro_e',(0,-.03,0),b=.01,lo=1,taper=(1.25,1)); p.caixa(.026,.075,.026,'aco',(-.006,.085,0),rz(.35),b=.006,lo=1); p.caixa(.03,.06,.03,'couro',(-.012,.105,0),rz(.35),b=.008); p.pop()
+    # forja no peito: visor com brilho, aro parafusado e tubos
+    q,n=S.raio((-.088,1.285,-.5),(0,0,1)); n=norm(n*V(1,.4,1)); p.push(q+n*.002,de_para(V(0,1,0),n)); p.rev([(0,-.012),(.0,.004),(.0325,.004),(.0325,.0085),(.036,.0125),(.043,.0125),(.0465,.009),(.0465,.004),(.055,.0025),(.057,-.001),(.055,-.012)],'latao',seg=(64,20)); p.rev([(0,.0095),(.018,.0085),(.0322,.0055)],'brilho',seg=(40,14),b=0)
+    for i in range(8): a=TAU*i/8; p.sext((.0505*cos(a),.003,.0505*sin(a)),(0,1,0),.0036)
+    for i in range(-1,2): p.haste((-.032,.0095,i*.013),(.032,.0095,i*.013),.0019,'gun',seg=(10,4))
+    p.haste((0,.0098,-.032),(0,.0098,.032),.0019,'gun',seg=(10,4)); p.pop()
+    a=q+n*.01; e=j('upperarm01.L')*V(1,1,1); T=[a+V(-.045,.02,0)]; T+= [S.perto(V(-.145,1.335,-.14))[0]+V(-.002,.008,-.014), S.perto(V(-.165,1.385,-.09))[0]+V(-.01,.012,-.012),V(-.19,1.41,-.02)]; p.tubo(T,.008,'cobre')
+    T=[a+V(.012,.05,.0),S.perto(V(-.06,1.375,-.12))[0]+V(0,.012,-.012),S.perto(V(-.088,1.43,-.05))[0]+V(0,.012,-.01),S.perto(V(-.09,1.42,.06))[0]+V(0,.015,.012),V(-.075,1.36,.15)]; p.tubo(T,.0085,'borracha'); 
+    return p
+def caldeira():
+    """mochila: duas garrafas de pressão, painel e chaminés"""
+    p=Peca('caldeira'); p.osso=1; p.push((0,1.2,.155),rx(-.06)); p.caixa(.21,.31,.045,'couro',(0,-.0,-.01),b=.012,lo=1); p.placa([(-.085,-.14),(.085,-.14),(.1,-.12),(.1,.11),(.07,.15),(-.07,.15),(-.1,.11),(-.1,-.12)],.012,'gun',(0,0,.018),b=.002)
+    for s in(-1,1):
+        p.push((s*.058,0,.066)); p.rev([(0,-.15),(.012,-.15),(.03,-.143),(.046,-.128),(.05,-.112),(.05,.112),(.046,.128),(.03,.143),(.014,.148),(.014,.158),(0,.158)],'cobre',seg=(56,16),b=.004)
+        for y in(-.085,.0,.085): p.rev([(.0495,-.007),(.0535,-.006),(.0535,.006),(.0495,.007)],'latao',(0,y,0),seg=(56,16)); p.sext((0,y,.0555),(0,0,1),.0042)
+        for y in(-.06,.055):
+            for i in range(14): a=TAU*i/14; p.rebite((.05*cos(a),y,.05*sin(a)),(cos(a),0,sin(a)),.0022,'aco')
+        p.rev([(.007,0),(.0125,0),(.0125,.014),(.0165,.016),(.0165,.022),(.009,.03),(.0,.03)],'latao',(0,.155,0),seg=(32,10)); p.pop()
+        p.rev([(.018,0),(.0205,.0),(.0205,.07),(.026,.085),(.028,.098),(.024,.1),(.018,.085)],'gun',(s*.088,.135,.028),seg=(40,12)); p.rev([(.0207,-.004),(.0235,-.003),(.0235,.003),(.0207,.004)],'latao',(s*.088,.17,.028),seg=(40,12))
+    p.push((0,.02,.108)); p.rev([(0,.0),(.0265,.0),(.0275,.003),(.0325,.003),(.034,0),(.034,-.03),(0,-.03)],'latao',ax='z',seg=(56,16)); p.rev([(0,.0012),(.0264,.0008)],'esmalte',ax='z',seg=(48,16),b=0); o=p.soh; p.soh=True
+    for i in range(11): a=-2.3+i*.46; p.caixa(.0014,.0055,.001,'tinta',(.0215*sin(a),.0215*cos(a),.0018),rz(-a),b=.0002)
+    p.caixa(.0018,.024,.0012,'vermelho',(.005,.006,.0026),rz(-.7),b=.0002); p.soh=o; p.pop()
+    p.tubo([(-.02,-.06,.1),(-.0,-.085,.118),(.02,-.06,.1)],.0065,'latao'); p.push((0,-.045,.115)); p.eng(.021,8,.006,'vermelho',furo=.55,dente=.1); p.caixa(.034,.004,.004,'vermelho',b=.001); p.caixa(.004,.034,.004,'vermelho',b=.001); p.sext((0,0,.004),(0,0,1),.005,'latao'); p.haste((0,0,-.03),(0,0,0),.0045,'latao'); p.pop()
+    p.tubo([(-.058,.17,.066),(-.03,.2,.08),(.03,.2,.08),(.058,.17,.066)],.0075,'cobre'); p.tubo([(.058,-.148,.066),(.05,-.175,.05),(-.02,-.17,.045),(-.058,-.15,.066)],.0065,'cobre'); p.pop(); return p
+def calca():
+    p=Peca('calca'); p.osso=0; grossa(p,rec(D['calca'],lambda c:c[1]>.60),'calca'); return p
+def bota(p):
+    """perna direita humana: barra da calça para dentro da bota de cano alto"""
+    p.osso=10; d=D['calca']; grossa(p,rec(d,lambda c:c[0]>0 and .425<c[1]<=.60),'calca')
+    kn,an=j('lowerleg01.R'),j('foot.R'); per=lambda q:sum(W0[list(q)][:,i].mean() for i,b in enumerate(nomes) if b.endswith('.R') and b.startswith(('lowerleg','foot','toe')))>.5
+    v,f,_=sub(HV,[q for q in faces_de('body') if per(q) and HV[list(q)][:,1].mean()<.445]); n=normais(v,f); y=v[:,1]; e=np.interp(y,[0,.05,.1,.25,.42],[.006,.008,.011,.013,.027]); v=v+n*e[:,None]; v[:,1]=np.maximum(v[:,1],.018)
+    m=bpy.data.meshes.new('b'); m.from_pydata(v.tolist(),[],[tuple(q) for q in f]); o=bpy.data.objects.new('b',m); bpy.context.scene.collection.objects.link(o)
+    s_=o.modifiers.new('s','SOLIDIFY'); s_.thickness=.012; s_.offset=-1; r=o.modifiers.new('r','REMESH'); r.mode='VOXEL'; r.voxel_size=.0052; g=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); rv=np.array([x.co for x in g.vertices]); rf=[tuple(q.vertices) for q in g.polygons]; bpy.data.objects.remove(o)
+    rv=alisa(rv,rf,26,.55); rv=rv+normais(rv,rf)*.003
+    y=rv[:,1]; am=np.exp(-((y-.125)/.045)**2)+.45*np.exp(-((y-.30)/.05)**2); w=np.sin(y*330+7*np.sin(rv[:,0]*26+1)+5*np.sin(rv[:,2]*21)+2*np.sin(rv[:,0]*70))*.5+.5; rv=rv+normais(rv,rf)*(am*(w**2)*.0055)[:,None]; bz=np.clip((-.13-rv[:,2])/.1,0,1); rv[:,1]+=bz**2*.008
+    bh=(rv,rf); S=Sup(bh)
+    m=bpy.data.meshes.new('b'); m.from_pydata(rv.tolist(),[],rf); o=bpy.data.objects.new('b',m); bpy.context.scene.collection.objects.link(o); k=o.modifiers.new('d','DECIMATE'); k.ratio=700/(2*len(rf)); g=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); lv=np.array([x.co for x in g.vertices]); lf=[tuple(q.vertices) for q in g.polygons]; bpy.data.objects.remove(o); p.malha(bh,(lv,lf),'couro_e')
+    pts=rv[rv[:,1]<.045][:,[0,2]]; c=pts.mean(0); q=pts-c; an_=np.arctan2(q[:,1],q[:,0]); rr=np.linalg.norm(q,axis=1); H=[]
+    for i in range(44):
+        a=-pi+TAU*i/44; w=np.abs((an_-a+pi)%TAU-pi)<.12; H.append(c+V(cos(a),sin(a))*rr[w].max() if w.any() else c)
+    H=np.array(H)
+    for _ in range(2): H=(np.roll(H,1,0)+2*H+np.roll(H,-1,0))/4
+    H=c+(H-c)*1.03; P2=[(x,-z) for x,z in H]; p.push((0,.012,0),rx(-pi/2)); p.placa(P2,.016,'borracha',b=.003); p.placa(P2,.006,'couro',(0,0,.010),b=.002); p.pop(); hz=c[1]+.035; cal=[q for q in P2 if -q[1]>hz]
+    if len(cal)>3: xs=[q[0] for q in cal]; p.caixa(max(xs)-min(xs),.022,.075,'borracha',((max(xs)+min(xs))/2,.004,max(-q[1] for q in cal)-.036),b=.004)
+    for q in H: p.rebite(V(q[0],.0215,q[1]),(0,1,0),.0016,'linha')
+    for y_ in(.16,.245,.34):
+        P,Q=S.volta((an[0]+(kn[0]-an[0])*(y_-.07)/.43,y_,-.012),(0,1,.1 if y_<.2 else 0),N=22,of=.001,R=.2,ref=(1,0,0)); p.fita(P,Q,.021,.0034,'couro',n=(3,1),fechada=True); k=1; fivela(p,P[k]+Q[k]*.006,Q[k],P[k+1]-P[k],.019)
+    P,Q=S.volta((kn[0]-.003,.425,-.02),(0,1,.04),N=28,of=.0,R=.2); p.fita(P,Q,.02,.004,'couro',n=(3,1),fechada=True,costura=False)
+    t=rv[:,2]<rv[:,2].min()+.062; F=[q for q in rf if t[list(q)].all() and rv[list(q)][:,1].mean()>.028]
+    if F: a,b_,_=sub(rv,F); a=a+normais(a,b_)*.0022; o2=p.soh; p.soh=True; p.malha((a,b_),None,'latao'); p.soh=o2
+def joelheira(p):
+    p.osso=9; S=Sup((D['calca']['v'],D['calca']['f'])); q,n=S.raio((j('lowerleg01.R')[0]+.004,.545,-.5),(0,0,1))
+    for y in(.575,.52): P,Q=S.volta((j('lowerleg01.R')[0]-.004,y,-.02),(0,1,0),N=24,of=.002,R=.115); p.fita(P,Q,.017,.003,'couro_e',n=(3,1),fechada=True)
+    p.push(q+n*.004,ry(.05)); p.casca(lambda u,v:((u-.5)*.105*(1-.25*abs(v-.5)*2),(.5-v)*.125,-.034*(1-((u-.5)*2)**2*.8)*(1-((v-.5)*2)**2*.45)+.012),'latao',e=.004,n=((30,30),(6,5)),borda=.0028,mb='latao_v'); [p.rebite((sx*.038,sy*.044,-.0045),(sx*.5,0,-1),.0032,'aco') for sx in(-1,1) for sy in(-1,1)]; p.pop()
+def manga(p):
+    """manga direita da camisa, arregaçada"""
+    p.osso=3; d=D['camisa']; sh,el=j('upperarm01.R'),j('lowerarm01.R'); dd=el-sh; k=lambda q:(q-sh)@dd/(dd@dd); arm=[i for i,b in enumerate(nomes) if b.startswith(('upperarm','lowerarm')) and b.endswith('.R')]; wv=W0[d['ix']][:,arm].sum(1); f0=d['f0']; ok={id(q) for q in f0 if wv[list(q)].mean()>.42}; ci={tuple(np.round(d['v'][list(q)].mean(0),6)):id(q) in ok for q in f0}; hl=rec(d,lambda q:ci[tuple(np.round(q,6))]); grossa(p,hl,'linho'); u=norm(dd)
+    M=Sup(*[hl[0]]); 
+    for i,(t,r,h) in enumerate(((.80,.0,.03),(.885,.004,.032))):
+        P,Q=M.volta(sh+dd*min(t,.8),u,N=24,of=.004+r,R=.16); P=P+dd*(t-min(t,.8)); 
+        def anel(hi,P=P,Q=Q,h=h):
+            pr=[(-.002,-h/2),(.006,-h/2+.003),(.0085,0),(.006,h/2-.003),(-.002,h/2)] if hi else [(-.002,-h/2),(.0075,-h/2+.004),(.0075,h/2-.004),(-.002,h/2)]; v=[]; 
+            for q,n in zip(P,Q):
+                for a,b in pr: v.append(q+n*a+u*b)
+            return v,grade(len(P),len(pr),cu=True)
+        p.par(anel,'linho')
+def carne(p,crit,sd,mat,osso,rubor=None):
+    """pedaço de pele do corpo humano"""
+    F=[q for q in faces_de('body') if crit(HV[list(q)].mean(0),q)]; v,f,ix=sub(HV,F); hi=subdiv(v,f,sd); p.osso=osso; p.malha(hi,(v,f),mat)
+def bracoH(p,mat='pele0'):
+    """braço direito humano: manga, antebraço nu, braçadeira de couro (a mão entra à parte)"""
+    manga(p); nm=lambda q,*b:sum(W0[list(q)][:,nomes.index(x)].mean() for x in b); carne(p,lambda c,q:c[0]>0 and nm(q,'upperarm02.R','lowerarm01.R','lowerarm02.R')>.35,2,mat,4)
+    el,wr=j('lowerarm01.R'),j('wrist.R'); d=wr-el; u=norm(d); bv,bf_,_=sub(HV,[q for q in faces_de('body') if HV[list(q)].mean(0)[0]>.17]); A=Sup((bv,bf_)); p.osso=4
+    L=[A.volta(el+d*t,u,N=20,of=.003,R=.12,ref=(1,0,0)) for t in np.linspace(.42,.97,7)]
+    def br(h):
+        k=[0,1,2,3,4,5,6] if h else [0,3,6]; v=[]; 
+        for i in k: v+=list(L[i][0]+L[i][1]*(.004 if 0<i<6 else .002))
+        n=len(L[0][0]); f=grade(len(k),n,cv=True); vi=[]; return v,f
+    p.par(br,'couro_e')
+    for i in(1,3,5):
+        P,Q=L[i]; p.fita(P+Q*.004,Q,.014,.0028,'couro',n=(3,1),fechada=True); fivela(p,P[2]+Q[2]*.008,Q[2],P[3]-P[2],.013)
+    p.placa_br=(L,el,d)
+def maoH(p,mat='pele0',f=1):
+    """mão direita humana fechada no referencial do punho, com luva sem dedos"""
+    v0,J0=humano(musculo=.78,peso=.5,escala=.975); w0=J0[cabeca('wrist.R')]; F=lambda i,k:J0[cabeca(f'finger{i}-{k}.R')]
+    # base anatômica: dedos, dorso
+    fd=norm(F(3,1)-w0); lat=norm(F(2,1)-F(5,1)); dor=norm(np.cross(fd,lat)); 
+    A=np.stack([np.cross(lat,fd)*1,lat,-fd],1); A[:,0]=norm(np.cross(A[:,1],A[:,2])); A[:,1]=np.cross(A[:,2],A[:,0]); G=A.T  # leva dedos para -z, indicador para +y, dorso para +x
+    a=lambda x,y:x+(y-x)*f; R={}
+    cur={1:None,2:(a(.12,.95),a(.18,1.45),a(.1,.85)),3:(a(.08,.95),a(.18,1.5),a(.1,.9)),4:(a(.1,.98),a(.2,1.5),a(.1,.9)),5:(a(.16,1.0),a(.22,1.45),a(.12,.85))}
+    ey=G.T@V(0,1,0)
+    for i in(2,3,4,5):
+        for k in(1,2,3): R[f'finger{i}-{k}.R']=rot(ey,cur[i][k-1])
+    J_=lambda k:J0[cabeca(k)] if k!='fim' else J0[cauda('finger1-3.R')]; Rp=np.eye(3)
+    for b_,c_,al in(('finger1-1.R','finger1-2.R',(-.50,.42,-.62)),('finger1-2.R','finger1-3.R',(-.86,.02,-.50)),('finger1-3.R','fim',(-.42,-.14,-.90))): d0=norm(J_(c_)-J_(b_)); A_=entre(d0,G.T@norm(V(*al))); A_=A_ if f>=1 else np.eye(3); R[b_]=Rp.T@A_; Rp=A_
+    v,J2=posa(v0,J0,R); nm=lambda q:sum(W0[list(q)][:,i].mean() for i,b in enumerate(nomes) if b.endswith('.R') and b.startswith(('wrist','finger','metacarpal'))) 
+    FA=[q for q in faces_de('body') if nm(q)>.45]; vv,ff,ix=sub(v,FA); X=(vv-w0)@G.T; pu=V(.03,-.012,.055); X=X+pu
+    # aproxima o punho do eixo do cabo
+    hi=subdiv(X,ff,2); p.malha(hi,(X,ff),mat)
+    # luva: cópia inflada sem as pontas dos dedos
+    pal=lambda q:not any(W0[list(q)][:,nomes.index(f'finger{i}-{k}.R')].mean()>.4 for i in(2,3,4,5) for k in(2,3)) and W0[list(q)][:,nomes.index('finger1-3.R')].mean()<.4 and W0[list(q)][:,nomes.index('finger1-2.R')].mean()<.75
+    g,gf,_=sub(v,[q for q in FA if pal(q)]); g=(g-w0)@G.T+pu; gh=subdiv(g,gf,2); gh=(gh[0]+normais(*gh)*.0022,gh[1]); gl=(g+normais(g,gf)*.0024,gf); p.malha(gh,gl,'couro'); p.J2={k:(q-w0)@G.T+pu for k,q in J2.items() if 'finger' in k or 'wrist' in k}
+    S=Sup(gh); P,Q=S.volta(pu+V(0,0,-.004),(0,0,1),N=18,of=.001,R=.09,ref=(1,0,0)); p.fita(P,Q,.02,.003,'couro_e',n=(3,1),fechada=True); 
+    q,n=S.raio((.2,.004,.012),(-1,0,0)); 
+    if q is not None: p.push(q,de_para(V(0,0,1),n)); p.placa([(-.016,-.02),(.016,-.02),(.018,.012),(0,.022),(-.018,.012)],.003,'latao',b=.0008,cantos=.004); [p.rebite((x,y,.0015),(0,0,1),.0018,'aco') for x,y in((-.011,-.014),(.011,-.014),(0,.014))]; p.pop()
+def bind(osso):
+    """referencial de repouso de cada osso rígido: origem na junta, -y ao longo do membro, -z para a frente"""
+    def F(a,b,frente=(0,0,-1)): y=norm(a-b); z=-norm(V(*frente)-y*(V(*frente)@y)); return T4(a,np.stack([np.cross(y,z),y,z],1))
+    s={3:'R',4:'R',5:'R',6:'L',7:'L',8:'L',9:'R',10:'R',11:'L',12:'L'}.get(osso); 
+    if osso in(3,6): return F(j('upperarm01.'+s),j('lowerarm01.'+s))
+    if osso in(4,7): return F(j('lowerarm01.'+s),j('wrist.'+s),(0,1,-.6))
+    if osso in(5,8):
+        w,e=j('wrist.'+s),j('lowerarm01.'+s); z=norm(e-w); y=norm(V(0,.6,-1)-z*(V(0,.6,-1)@z)); R=np.stack([np.cross(y,z),y,z],1); sx=1 if s=='R' else -1; return T4(w-R@V(sx*.03,-.012,.055),R)
+    if osso in(9,11): return F(j('upperleg01.'+s),j('lowerleg01.'+s))
+    if osso in(10,12): return T4(j('lowerleg01.'+s))
+    return np.eye(4)
+ESP=np.diag([-1.,1,1,1])
+def espelha(q,mapa={3:6,4:7,5:8,9:11,10:12}):
+    """espelha as peças já posicionadas"""
+    r=Peca(q.nome+'_e')
+    for A,B in((r.H,q.H),(r.L,q.L)):
+        for v,f,m,l,b in B: A.append((v*V(-1,1,1),[tuple(x[::-1]) for x in f],m,l,mapa.get(b,b)))
+    return r
+def monta_mec_braco():
+    """braço mecânico direito já na pose de repouso"""
+    q=Peca('bracoM'); 
+    for osso,fs in((3,(mec.braco_sup,mec.ombreira)),(4,(mec.cotovelo,mec.antebraco)),(5,(mec.mao_mec,))):
+        a=Peca(); [f(a) for f in fs]; q.junta(a,bind(osso),osso)
+    return q
+def monta_perna_mec():
+    q=Peca('pernaM'); q.osso=9; grossa(q,rec(D['calca'],lambda c:c[0]>0 and .515<c[1]<=.60),'calca'); a=Peca(); mec.soquete(a); q.junta(a,bind(9),9); a=Peca(); mec.canela(a); q.junta(a,bind(10),10); return q
+def monta_mao(mat='pele0'):
+    q=Peca('maoH'); a=Peca(); maoH(a,mat); q.junta(a,bind(5),5); return q
+if __name__=='__main__':
+    limpa(); L=Peca()
+    for f in(tronco,caldeira,calca): L.junta(f())
+    b=Peca(); bracoH(b); L.junta(b); L.junta(monta_mao()); b=Peca(); bota(b); joelheira(b); print('bota',b.conta()); L.junta(b); L.junta(espelha(monta_mec_braco())); q=monta_perna_mec(); print('perna',q.conta()); L.junta(espelha(q)); print(L.conta())
+    ho=para_blender(L.H,'h'); luzes(.8); foto('r1.png',(-.75,1.2,-2.6),(0,.8,0),w=800,h=1100,lente=58,spp=32); foto('r2.png',(.35,.6,-1.5),(0,.33,-.05),w=800,h=1100,lente=62,spp=40)

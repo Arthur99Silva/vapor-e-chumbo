@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Vapor e Chumbo</title>
+<meta name="claude:search" content="A steampunk first-person shooter in the browser: six-against-six team deathmatch against half-human, half-machine soldiers in a foundry yard with a steam engine, gear trains, steam valves, a locomotive and a clock tower. The player picks or edits one of six classes with fifteen weapons, one a hand-cranked coil rifle, with detachable sights, grenades and perks, and earns killstreaks such as a clockwork owl, mortars, a war zeppelin and a steam colossus. Has a dev menu (F2): test room, model viewer, free camera. Also: FPS, arcade military shooter, TDM, cyborg, jogo de tiro.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Libre+Franklin:wght@500;600;700&display=swap">
+<style>
+/* Interface: carvão, osso, dourado no que está escolhido e duas cores de time. Tipografia das grotescas americanas de 1903. Um só tema. */
+:root{--bg:#14171a;--p2:#1e2326;--line:#3a4145;--ink:#e8e6e1;--mut:#a3aaad;--ali:#8fdcc8;--ouro:#dba84c;--ini:#ff5236;
+--t:'League Gothic','Oswald','Arial Narrow',Impact,sans-serif;--b:'Libre Franklin','Franklin Gothic Medium','Helvetica Neue',Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{color-scheme:dark;background:var(--bg);color:var(--ink);font:500 15.5px/1.45 var(--b);-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:2px}
+:focus-visible{outline:2px solid var(--ali);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="-1"></canvas>
+
+<!-- ───────────── Menu ───────────── -->
+<style>
+#menu{--w:clamp(400px,38vw,540px);--g:clamp(18px,2.2vw,34px);position:fixed;inset:0;display:grid;grid-template-columns:var(--w) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:16px calc(var(--g)*2);padding:var(--g);z-index:20;background:linear-gradient(90deg,var(--bg) calc(var(--w) + var(--g)*2),rgba(12,14,16,.34) 0,rgba(12,14,16,0) 62%)}
+h1{font:400 clamp(48px,6.4vw,88px)/.92 var(--t);margin:0;letter-spacing:-.005em}
+#menu header p{margin:10px 0 0;color:var(--mut);max-width:46ch}
+.plate{background:var(--bg);border:1px solid var(--line)}
+#menu header,#painel,#pe{grid-column:1}
+#painel{grid-row:2;display:flex;flex-direction:column;min-height:0;border:0}
+#abas{display:flex;gap:26px;border-bottom:1px solid var(--line)}
+#abas button{min-height:44px;border:0;background:none;padding:0;font-weight:600;font-size:16px;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-1px;border-radius:0}
+#abas button:hover{color:var(--ink)}#abas button[aria-selected=true]{color:var(--ink);border-color:var(--ouro)}
+.aba{padding:16px 10px 16px 0;overflow-y:auto;flex:1;min-height:0;touch-action:pan-y;scrollbar-color:#596166 transparent;scrollbar-width:thin}
+#lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:18px}
+#lista button,.grade button,.series button,#morto .cl button{background:var(--p2);border:0;transition:background .12s}
+#lista button{min-height:44px;font-weight:600;font-size:15px;padding:4px 6px}
+#lista button:hover,.grade button:hover,.series button:hover{background:#2c3337}
+#lista button[aria-pressed=true],.grade button[aria-pressed=true],.series button[aria-pressed=true],#morto .cl button[aria-pressed=true]{background:var(--ouro);color:var(--bg)}
+.linha{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.linha button{height:44px;border:0;background:var(--p2);font-size:22px;line-height:1}
+.linha button:hover{background:var(--ink);color:var(--bg)}
+.linha small{display:block;color:var(--mut);font-size:13.5px;line-height:1.25}
+.linha .mini{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:8px;align-items:center}.linha .mini img{width:56px;height:56px;display:block}
+.linha b{display:block;font-size:16.5px;font-weight:700;line-height:1.25}
+.linha span{display:block;font-size:14px;line-height:1.35;color:#c6cacb}
+.aba h2{font:600 15px/1.2 var(--b);color:var(--mut);margin:18px 0 8px}
+.aba h2:first-child{margin-top:0}
+.grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:16px}
+.grade button{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;min-height:78px;padding:9px 9px 8px;text-align:left}
+.grade img{height:28px;max-width:100%;object-fit:contain;object-position:left}.grade b{font-size:13.5px;font-weight:600;line-height:1.2}
+.grade button[aria-pressed=true] img{filter:brightness(.1)}
+#barras{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;align-items:center;font-size:14px;margin:16px 0}
+#barras i{height:4px;background:var(--line);display:block}
+#barras i::before{content:"";display:block;height:100%;width:var(--v);background:var(--ouro);transition:width .25s}
+.series{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.series button{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start;text-align:left;padding:9px;min-height:54px;font-size:13.5px;line-height:1.3}
+.series button b{display:block;font-size:14.5px}
+.series svg{width:32px;height:32px;--f:var(--p2)}
+.series button[aria-pressed=true] svg{--i:var(--bg);--f:var(--ouro)}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;align-items:center;min-height:52px;border-top:1px solid var(--line)}
+.opt:first-child{border-top:0}
+.opt select{height:44px;font-size:16px;background:var(--p2);border:0;border-radius:2px;padding:0 10px;width:100%}
+.opt input[type=range]{width:100%;height:44px;accent-color:var(--ouro);touch-action:none}
+#teclas{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:15px}
+#teclas dt{font-weight:600;font-size:14px;border:1px solid #6a7277;border-radius:3px;padding:1px 9px;justify-self:start}
+#teclas dd{margin:0;align-self:center}
+#pe{grid-row:3;display:flex;align-items:center;gap:10px}
+.go{font:400 30px/1 var(--t);min-height:58px;padding:8px 26px 6px;white-space:nowrap;border:0;background:var(--ouro);color:var(--bg)}
+.go:hover{background:#ecc06a}.go:active{transform:translateY(1px)}
+.go:disabled{background:var(--line);color:var(--mut);cursor:progress}
+.go.b{background:var(--p2);color:var(--ink);font-size:24px;padding-inline:20px}.go.b:hover{background:#2c3337}
+#patente{flex:1;font-size:13.5px;line-height:1.35;color:var(--mut);margin-left:8px}#patente b{font-size:15.5px;color:var(--ink)}
+#patente i{display:block;width:100%;height:3px;background:var(--line);margin-top:6px}#patente i::before{content:"";display:block;height:100%;width:var(--v);background:var(--ouro)}
+#ficha{grid-column:2;grid-row:2;align-self:end;justify-self:end;text-align:right;text-shadow:0 1px 2px #000,0 0 22px rgba(0,0,0,.8);pointer-events:none}
+#ficha b{font:400 clamp(30px,3.6vw,52px)/1 var(--t);display:block;margin-bottom:4px}
+@media(max-width:820px){#menu{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(70px,.42fr) minmax(0,1fr) auto;gap:10px;background:linear-gradient(180deg,rgba(20,23,26,.86) 0,rgba(20,23,26,.1) 30%,var(--bg) 56%);gap:10px}#ficha{grid-column:1;grid-row:2}#painel{grid-row:3}#pe{grid-row:4}}
+@media(max-height:620px){#menu header p{display:none}h1{font-size:40px}.go{min-height:46px;font-size:24px}#menu{gap:8px 40px;padding-block:12px}}
+</style>
+<main id="menu">
+  <header>
+    <h1>Vapor e Chumbo</h1>
+    <p>Mata-mata em equipe no Pátio da Caldeira, seis contra seis. Monte a classe e entre.</p>
+  </header>
+  <section id="painel" class="plate">
+    <div id="abas" role="tablist">
+      <button role="tab" id="tab-classes" aria-selected="true" data-a="classes">Classes</button>
+      <button role="tab" id="tab-partida" aria-selected="false" data-a="partida">Partida</button>
+      <button role="tab" id="tab-teclas" aria-selected="false" data-a="controles">Controles</button>
+      <button role="tab" id="tab-dev" aria-selected="false" data-a="dev">Dev</button>
+    </div>
+    <div class="aba" id="aba-classes">
+      <div id="lista"></div>
+      <div id="slots"></div>
+      <div id="barras"></div>
+      <h2>Séries de abates (escolha três)</h2>
+      <div class="series" id="series"></div>
+    </div>
+    <div class="aba" id="aba-partida" hidden>
+      <div class="opt"><label for="o-dif">Inimigos</label><select id="o-dif"><option value="0">Aprendizes</option><option value="1">Oficiais</option><option value="2">Veteranos</option></select></div>
+      <div class="opt"><label for="o-lim">Abates para vencer</label><select id="o-lim"><option>30</option><option>50</option><option>75</option></select></div>
+      <div class="opt"><label for="o-sens">Sensibilidade do mouse</label><input id="o-sens" type="range" min="0.2" max="3" step="0.05"></div>
+      <div class="opt"><label for="o-sensm">Sensibilidade ao mirar</label><input id="o-sensm" type="range" min="0.3" max="2" step="0.05"></div>
+      <div class="opt"><label for="o-alt">Botão de mirar</label><select id="o-alt"><option value="0">Segurar</option><option value="1">Alternar</option></select></div>
+      <div class="opt"><label for="o-cor">Cor da retícula</label><select id="o-cor"><option value="brasa">Brasa</option><option value="ciano">Ciano</option><option value="verde">Verde</option><option value="ambar">Âmbar</option></select></div>
+      <div class="opt"><label for="o-ass">Assistência de mira</label><select id="o-ass"><option value="0">Desligada</option><option value="1">Ligada</option></select></div>
+      <div class="opt"><label for="o-fov">Campo de visão</label><input id="o-fov" type="range" min="60" max="100" step="1"></div>
+      <div class="opt"><label for="o-vol">Volume</label><input id="o-vol" type="range" min="0" max="1" step="0.05"></div>
+      <div class="opt"><label for="o-q">Qualidade gráfica</label><select id="o-q"><option value="auto">Automática</option><option value="0">Baixa</option><option value="1">Média</option><option value="2">Alta</option></select></div>
+    </div>
+    <div class="aba" id="aba-dev" hidden>
+      <p style="margin:0 0 16px">A sala de testes é uma partida sem fim em que você é invencível e os inimigos não atiram. Nela dá para experimentar cada arma, ver os soldados de perto, acionar as séries e mudar a luz, o tempo e a câmera.</p>
+      <button class="go" id="b-dev">Abrir sala de testes</button>
+      <p style="margin:16px 0 0;color:var(--mut)">Durante uma partida, F2 abre e fecha o mesmo menu. A partida deixa de somar experiência.</p>
+    </div>
+    <div class="aba" id="aba-controles" hidden>
+      <dl id="teclas">
+        <dt>W A S D</dt><dd>Andar</dd><dt>Shift</dt><dd>Correr</dd><dt>Espaço</dt><dd>Pular</dd>
+        <dt>C</dt><dd>Agachar. Correndo, desliza</dd><dt>Botão esquerdo</dt><dd>Atirar</dd><dt>Botão direito</dt><dd>Mirar</dd>
+        <dt>Shift mirando</dt><dd>Prender a respiração na luneta</dd><dt>Roda mirando</dt><dd>Mudar a ampliação da luneta (ou tecla Z)</dd>
+        <dt>R</dt><dd>Recarregar. Com bala no pente é mais rápido</dd><dt>F</dt><dd>Inspecionar a arma</dd><dt>1, 2 ou roda</dt><dd>Trocar de arma</dd><dt>V</dt><dd>Golpe com a chave inglesa</dd>
+        <dt>G</dt><dd>Granada ou mina</dd><dt>3, 4, 5</dt><dd>Acionar série de abates</dd><dt>Tab</dt><dd>Placar</dd><dt>Esc</dt><dd>Pausar</dd><dt>F2</dt><dd>Menu dev</dd>
+      </dl>
+      <h2>No pátio</h2>
+      <p style="margin:0 0 8px">Atire nas válvulas de volante vermelho: elas soltam um jato por 7 segundos que queima os inimigos e tapa a visão deles.</p>
+      <p style="margin:0">Barris vermelhos explodem. A Espingarda de Bombeio e a Repetidora carregam um cartucho por vez, e atirar interrompe a recarga. O Fuzil Magneto pede uma volta de manivela depois de cada tiro, e o tiro atravessa os inimigos.</p>
+    </div>
+  </section>
+  <div id="ficha"><b id="f-nome"></b><span id="f-tipo"></span></div>
+  <footer id="pe">
+    <button class="go" id="jogar" disabled>Acendendo a caldeira…</button>
+    <button class="go b" id="b-fs" hidden>Tela cheia</button>
+    <div id="patente"></div>
+  </footer>
+</main>
+
+<!-- ───────────── HUD ───────────── -->
+<style>
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 9px rgba(0,0,0,.6)}
+#hud>*{position:absolute}
+#topo{top:12px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:132px 88px 132px;align-items:center}
+#topo div{position:relative;display:flex;align-items:baseline;gap:10px;padding-bottom:5px}
+#topo .l{justify-content:flex-end}#topo .m{justify-content:center}
+#topo b{font:400 42px/1 var(--t)}#topo .m b{font-size:26px;font-variant-numeric:tabular-nums}
+#topo small{font-size:14px}#topo .l small{color:var(--ali)}#topo .r small{color:var(--ini);order:2}
+#topo div:not(.m)::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:rgba(255,255,255,.22)}
+#topo i{position:absolute;right:0;bottom:0;height:2px;background:var(--ali);width:var(--v);z-index:1}
+#topo .r i{background:var(--ini);right:auto;left:0}
+#radar{top:18px;left:18px;width:158px;height:158px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(232,230,225,.3),0 2px 12px rgba(0,0,0,.4);opacity:.92}
+#radar canvas{width:100%;height:100%;display:block}
+#feed{top:18px;right:20px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:14.5px}
+#feed div{display:flex;align-items:center;gap:9px;padding:1px 0;transition:opacity .4s}
+#feed img{height:17px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}#feed .eu{background:rgba(20,23,26,.72);padding:2px 9px;margin-right:-9px}
+.ta{color:var(--ali)}.ti{color:var(--ini)}
+#vida{left:20px;bottom:20px;width:232px}
+#vida .tubo{height:5px;background:rgba(255,255,255,.2);position:relative}
+#vida .tubo i{position:absolute;inset:0 auto 0 0;width:var(--v);background:var(--ink);transition:width .15s}
+#vida.mal .tubo i{background:var(--ini)}#vida.mal #v-n{color:var(--ini)}
+#vida .n{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin-bottom:5px}#v-n{font:400 38px/1 var(--t)}
+#arma{right:22px;bottom:20px;width:150px;text-align:right}
+#arma .q{display:flex;justify-content:flex-end;align-items:baseline;gap:9px;margin-bottom:5px}
+#arma .q b{font:400 66px/.86 var(--t)}#arma .q span{font:400 28px/1 var(--t);color:#c6cacb}
+#arma i{display:block;height:5px;background:linear-gradient(90deg,var(--ouro) var(--v),rgba(255,255,255,.2) 0);transform:scaleX(-1)}
+#arma.mal .q b{color:var(--ini)}#arma.mal i{background:linear-gradient(90deg,var(--ini) var(--v),rgba(255,255,255,.2) 0)}
+#nomearma{right:22px;bottom:98px;text-align:right;font-size:15px;line-height:1.35}#nomearma span{display:block;font-size:14px;font-weight:500;color:#c6cacb}
+#st{right:22px;bottom:168px;display:flex;flex-direction:column-reverse;gap:8px;align-items:flex-end}
+#st div{display:flex;align-items:center;gap:9px;font-size:13.5px}
+#st .ic{width:40px;height:40px;background:rgba(20,23,26,.62);display:grid;place-items:center;border-radius:2px}
+#st svg{width:28px;height:28px;opacity:.6}
+#st .ok .ic{background:var(--ouro)}#st .ok svg{--i:var(--bg);--f:var(--ouro);opacity:1}
+#st .pips{display:flex;gap:3px;justify-content:flex-end;margin-top:4px}#st .pips i{width:8px;height:3px;background:rgba(255,255,255,.26)}#st .pips .on{background:var(--ouro)}
+#st .k{background:var(--ouro);color:var(--bg);padding:1px 7px;text-shadow:none;border-radius:2px}
+#mira{left:50%;top:50%;width:260px;height:260px;margin:-130px}
+#marca{left:50%;top:50%;width:34px;height:34px;margin:-17px;opacity:0}
+#marca.k line{stroke:var(--ini);stroke-width:4}
+#pts{left:50%;top:calc(50% + 46px);transform:translateX(-50%);text-align:center;font-size:17px;line-height:1.3;white-space:nowrap}
+#alvo{left:50%;top:calc(50% + 22px);transform:translateX(-50%);font-size:14px;color:var(--ini)}
+#aviso{left:50%;top:20%;transform:translateX(-50%);text-align:center;width:min(92vw,640px)}
+#aviso b{font:400 clamp(34px,4.4vw,54px)/1 var(--t);display:block;margin-bottom:5px}
+#aviso span{font-size:16px}
+#aviso.on{animation:sobe .3s}
+#medalha{left:50%;top:31%;transform:translateX(-50%);display:flex;gap:14px}
+#medalha div{width:92px;text-align:center;font-size:14px;line-height:1.2;animation:sobe .25s}
+#medalha svg{width:50px;height:50px;display:block;margin:0 auto 5px}
+@keyframes sobe{from{opacity:0;translate:0 10px}}
+#dirs i{position:absolute;left:0;top:0;width:0;height:0}
+#dirs{left:50%;top:50%}
+#dirs i::before{content:"";position:absolute;left:-52px;top:-158px;width:104px;height:26px;border-top:6px solid var(--ini);border-radius:50%;opacity:.85}
+#dor{inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 44%,rgba(80,14,8,.5) 80%,rgba(14,4,3,.9) 100%)}
+#clarao{inset:0;background:#f4f1ea;opacity:0}
+#tele{left:50%;bottom:11vh;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:rgba(20,23,26,.82);text-shadow:none;padding:5px 14px;font-size:15px;border-radius:2px}
+#tele[hidden]{display:none}
+#tele b{font:400 24px/1 var(--t)}#tele i{display:block;width:92px;height:4px;background:rgba(255,255,255,.22)}#tele i::before{content:"";display:block;height:100%;width:var(--v);background:var(--ink)}#tele.of i::before{background:var(--ini)}
+#topo b.pula{animation:pula .35s}
+@keyframes pula{40%{transform:scale(1.25)}}
+#st .ok .ic{animation:pronta 1.8s infinite}
+@keyframes pronta{50%{background:#f2cb7c;box-shadow:0 0 0 4px rgba(219,168,76,.3)}}
+#recarga.pisca{animation:pisca .8s infinite}
+@keyframes pisca{50%{opacity:.4}}
+#cabine.entra{animation:cab .6s cubic-bezier(.2,.9,.3,1)}
+@keyframes cab{from{transform:scale(1.5);opacity:0}}
+#cabine{inset:0;border:clamp(16px,3.4vh,34px) solid #1b1f22;box-shadow:inset 0 0 90px 30px rgba(0,0,0,.75),inset 0 0 0 2px #3a4145}
+#cabine::before,#cabine::after{content:"";position:absolute;top:0;bottom:0;width:14px;background:linear-gradient(90deg,#0f1113,#33393d 45%,#15181a)}
+#cabine::before{left:18%;transform:skewX(-9deg)}#cabine::after{right:18%;transform:skewX(9deg)}
+#recarga{left:50%;top:calc(50% + 74px);transform:translateX(-50%);font-size:15px}
+@media(max-width:820px),(max-height:520px){#radar{width:112px;height:112px;top:8px;left:8px}#topo{grid-template-columns:80px 64px 80px;top:6px}#topo b{font-size:28px}#topo .m b{font-size:20px}#topo small{display:none}#feed{top:52px;font-size:13px;right:10px}#nomearma{display:none}#arma .q b{font-size:44px}#st{bottom:96px;right:12px}#st .tx{display:none}#vida{width:150px;left:10px;bottom:10px}#feed div:nth-child(n+4){display:none}}
+</style>
+<div id="hud" hidden>
+  <div id="dor"></div><div id="cabine" hidden></div><div id="clarao"></div>
+  <div id="topo"><div class="l"><small>Guilda</small><b id="p0">0</b><i></i></div><div class="m"><b id="tempo">10:00</b></div><div class="r"><small>Fuligem</small><b id="p1">0</b><i></i></div></div>
+  <div id="radar"><canvas width="316" height="316"></canvas></div>
+  <div id="feed"></div>
+  <canvas id="mira" width="520" height="520"></canvas><div id="tele" hidden><b></b><span></span><i></i></div>
+  <svg id="marca" viewBox="0 0 34 34"><g stroke="#fff" stroke-width="3"><line x1="3" y1="3" x2="11" y2="11"/><line x1="31" y1="3" x2="23" y2="11"/><line x1="3" y1="31" x2="11" y2="23"/><line x1="31" y1="31" x2="23" y2="23"/></g></svg>
+  <div id="alvo"></div><div id="pts"></div><div id="recarga"></div><div id="dirs"></div>
+  <div id="aviso"></div><div id="medalha"></div>
+  <div id="vida"><div class="n"><span id="v-cls"></span><span id="v-n"></span></div><div class="tubo"><i></i></div></div>
+  <div id="nomearma"></div>
+  <div id="st"></div>
+  <div id="arma"><div class="q"><b id="a-n"></b><span id="a-r"></span></div><i id="a-b"></i></div>
+</div>
+
+<!-- ───────────── Sobreposições ───────────── -->
+<style>
+.sobre{position:fixed;inset:0;z-index:16;display:grid;place-items:center;pointer-events:none;padding:16px}
+#morto{align-items:end;padding-bottom:10vh;background:linear-gradient(0deg,rgba(12,14,16,.94),rgba(12,14,16,0) 58%)}
+#morto .cx{text-align:center}
+#morto b.g{font:400 clamp(38px,5vw,64px)/1 var(--t);display:block;color:var(--ini)}
+#morto img{height:40px;margin:10px 0}
+#morto .cl{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:14px;pointer-events:auto}
+#morto .cl button{min-height:44px;padding:4px 14px;font-weight:600}
+#placar{background:rgba(12,14,16,.55)}
+#placar .cx{width:min(780px,96vw);max-height:92vh;overflow:auto;padding:10px 18px 16px}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{padding:6px 10px;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mut);font-size:14px}tbody tr{border-top:1px solid #2b3134}
+tr.eu td{background:var(--ink);color:var(--bg);font-weight:700}
+.eq{display:flex;justify-content:space-between;align-items:baseline;padding:14px 10px 4px;font:400 32px/1 var(--t)}
+#pausa,#fim{pointer-events:auto;background:rgba(12,14,16,.72);z-index:18}
+#pausa .cx{padding:28px 34px 32px;display:grid;gap:8px;min-width:min(360px,92vw)}
+#pausa h2,#fim h2{font:400 clamp(48px,8vw,92px)/.95 var(--t);margin:0}#pausa h2{margin-bottom:14px}#fim h2{font-size:clamp(40px,7.4vh,76px)}
+#fim .cx{width:min(820px,96vw);max-height:94vh;overflow:auto;padding:24px 24px 16px;touch-action:pan-y}
+#fim .to{margin:0 10px 6px}#fim .to p{color:var(--mut)}#fim .bt{display:flex;gap:8px;padding:16px 10px 10px;flex-wrap:wrap;position:sticky;bottom:-16px;background:var(--bg)}#fim td,#fim th{padding-block:3px}
+#alvos{z-index:17;background:rgba(12,14,16,.55)}
+#alvos .cx{padding:12px}#alvos canvas{display:block;width:min(92vw,calc(78vh*1.54),980px);height:auto;background:#202427}
+#alvos p{margin:10px 0 0;text-align:center;font-size:16px}
+@media(max-width:560px){th,td{padding:5px 6px}table{font-size:14px}}
+</style>
+<div id="morto" class="sobre" hidden><div class="cx"><span id="m-por"></span><b class="g" id="m-nome"></b><img id="m-arma" alt=""><div id="m-vol"></div><div class="cl" id="m-cls"></div></div></div>
+<div id="placar" class="sobre" hidden><div class="cx plate" id="pl-in"></div></div>
+<div id="alvos" class="sobre" hidden><div class="cx plate"><canvas width="1232" height="800"></canvas><p id="alvos-t"></p></div></div>
+<div id="pausa" class="sobre" hidden><div class="cx plate"><h2>Pausa</h2><button class="go" id="b-volta">Continuar</button><button class="go b" id="b-devp">Menu dev</button><button class="go b" id="b-sair">Sair para o menu</button></div></div>
+<div id="fim" class="sobre" hidden><div class="cx plate"><div class="to"><h2 id="fi-t"></h2><p id="fi-s" style="margin:8px 0 0"></p></div><div id="fi-pl"></div><div class="bt"><button class="go" id="b-dnv">Jogar de novo</button><button class="go b" id="b-menu">Mudar classe</button></div></div></div>
+
+<!-- ───────────── Menu dev ───────────── -->
+<style>
+#dev{position:fixed;inset:0 auto 0 0;width:clamp(390px,33vw,430px);z-index:19;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--line);font-size:14.5px}
+#dev.oculto{visibility:hidden}
+#dev header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
+#dev h1{font-size:34px}
+#dev button{min-height:36px;border:0;background:var(--p2);padding:5px 8px;font-weight:600;line-height:1.2;transition:background .12s}
+#dev button:hover{background:#2c3337}
+#dev button[aria-pressed=true]{background:var(--ouro);color:var(--bg)}
+#dv-abas{display:flex;justify-content:space-between;margin:0 18px;border-bottom:1px solid var(--line)}
+#dv-abas button{background:none;padding:0;color:var(--mut);border-bottom:3px solid transparent;border-radius:0;margin-bottom:-1px}
+#dv-abas button:hover{background:none;color:var(--ink)}#dv-abas button[aria-selected=true]{color:var(--ink);border-color:var(--ouro)}
+#dv-corpo{flex:1;min-height:0;overflow-y:auto;padding:14px 12px 18px 18px;scrollbar-gutter:stable;scrollbar-color:#596166 transparent;scrollbar-width:thin}
+#dv-corpo h2{font:600 14px/1.2 var(--b);color:var(--mut);margin:18px 0 8px}#dv-corpo>h2:first-child{margin-top:2px}
+#dv-corpo .grade{margin-bottom:10px}#dv-corpo .grade button{min-height:66px;justify-content:space-between;padding:8px}#dv-corpo .grade img{height:22px}#dv-corpo .grade b{font-size:12.5px}
+#dev .sg,#dev .ac{display:grid;gap:3px;margin-bottom:6px}#dev .sg{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}#dv-pe .sg{grid-auto-columns:minmax(max-content,1fr)}#dev .ac{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+#dev .sg button,#dev .ac button{font-size:13.5px;padding-inline:4px}
+#dev .ch{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;background:none!important;color:var(--ink)!important;padding:4px 0;text-align:left;font-weight:500;border-top:1px solid #262c30;border-radius:0}
+#dev h2+.ch{border-top:0}
+#dev .ch i{flex:none;width:36px;height:20px;border-radius:10px;background:#485157;position:relative;transition:background .12s}#dev .ch i::before{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:translate .12s}
+#dev .ch:hover i{background:#5a646b}#dev .ch[aria-pressed=true] i{background:var(--ouro)}#dev .ch[aria-pressed=true] i::before{translate:16px;background:var(--bg)}
+#dev .nt{margin:8px 0 10px;font-size:13.5px;line-height:1.45;color:var(--mut)}
+#dev .fx{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;min-height:40px;border-top:1px solid #262c30}#dev input[type=range]{accent-color:var(--ouro);width:100%}
+#dev select{width:100%;height:38px;background:var(--p2);border:0;border-radius:2px;padding:0 8px}
+#dev .sr{display:grid;grid-template-columns:34px minmax(0,1fr) 62px 74px;gap:4px 8px;align-items:center;padding:7px 0;border-top:1px solid #262c30;font-size:13px;color:var(--mut)}#dev .sr svg{width:32px;height:32px;--f:var(--bg)}#dev .sr b{display:block;font-size:14.5px;color:var(--ink);line-height:1.25}
+#dv-pe{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 18px 14px;border-top:1px solid var(--line)}#dv-pe span{color:var(--mut);font-size:13.5px}#dv-pe .sg{margin:0}#dv-pe>button{font-size:13.5px;min-width:86px}
+#devinfo{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:12;pointer-events:none;text-align:center;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap;background:rgba(20,23,26,.74);padding:5px 12px;border-radius:2px}
+.comdev #devinfo{left:calc(50% + clamp(195px,16.5vw,215px))}
+.semhud #hud{visibility:hidden}.comdev #radar,.comdev #vida{visibility:hidden}
+.comdev canvas#c{cursor:grab}.comdev canvas#c:active{cursor:grabbing}
+</style>
+<aside id="dev" aria-label="Menu dev" hidden>
+  <header><h1>Menu dev</h1><button id="dv-x">Voltar ao jogo (F2)</button></header>
+  <div id="dv-abas" role="tablist"></div>
+  <div id="dv-corpo"></div>
+  <footer id="dv-pe"></footer>
+</aside>
+<div id="devinfo" hidden></div>
+
+<script>
+// Se a biblioteca 3D não chegar, avisa em vez de esperar para sempre.
+window.__t=setTimeout(function(){var b=document.getElementById('jogar');if(b.disabled)b.textContent='A biblioteca 3D não carregou. Recarregue a página'},25000);
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
