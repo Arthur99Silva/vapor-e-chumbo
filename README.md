@@ -127,7 +127,8 @@ python3 testes/perfis.py rifle smg   # armas de lado, de cima e de trás
 python3 testes/visada.py             # mira de ferro de cada arma, como o jogador vê
 python3 testes/pulos.py              # quanto do pé entra no chão em pulos e quedas, a 60, 30 e 20 quadros
 python3 testes/lugares.py            # fotos de pontos fixos do mapa
-python3 testes/soltas.py             # peças do cenário que não tocam em nada ligado ao chão
+BPY=python python3 testes/montagem.py   # tudo o que está desencostado: cenário, máquinas e miras, com a linha do fonte; BPY é o Python que tem o bpy
+python3 testes/encontros.py          # engrenagem que gira por dentro de outra peça e cano que termina no ar
 python3 testes/quedas.py             # 400 mortes pelo mapa: quanto do corpo atravessa parede ou chão
 python3 testes/cantos.py             # portas, túneis, becos e veículos do mapa
 python3 testes/arte.py cena cena.png # arte estilizada desligada e ligada, lado a lado (ou: rosto)

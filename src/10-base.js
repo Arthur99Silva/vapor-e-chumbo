@@ -246,6 +246,8 @@ class Painter {
   fila(n, a, b, r, s) { for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : .5; this.sph(r, s, lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), 1, 1, 1, 7); } return this; }
   // Manômetro esmaltado voltado para +z.
   dial(r, x, y, z, rx = 0, ry = 0) { if (!MOSTRADOR) return this; this.push(x, y, z, rx, ry); this.cyl(r * 1.16, r * 1.16, r * .5, 'brass', 0, 0, 0, 'z', 18); this.cyl(r, r, r * .1, 'enamel', 0, 0, r * .25, 'z', 18); for (let i = 0; i < 9; i++) { const a = -2.2 + i * .55; this.box(r * .07, r * .2, r * .04, 'black', Math.sin(a) * r * .78, Math.cos(a) * r * .78, r * .31, 0, 0, -a); } this.tor(r * 1.06, r * .1, 'brass', 0, 0, r * .27, 'z', TAU, 18); return this.pop(); }
+  // Manômetro do cenário: o mesmo mostrador, com ponteiro. Nas armas o ponteiro é peça à parte, porque se mexe.
+  medidor(r, x = 0, y = 0, z = 0, rx = 0, ry = 0) { this.dial(r, x, y, z, rx, ry).push(x, y, z, rx, ry); const e = this.m.elements, a = Math.sin(e[12] * 12.9 + e[13] * 7.7 + e[14] * 3.1) * 1.25; return this.push(0, 0, r * .37, 0, 0, a).box(r * .075, r * .86, r * .03, 'red', 0, r * .25, 0).pop().cyl(r * .13, r * .13, r * .09, 'black', 0, 0, r * .36, 'z', 12).pop(); }
   build() { const g = mergeGeometries(this.g, false); g.computeBoundingSphere(); return g; }
   mesh(mat = matProp, shadow = true) { return malha(this.build(), mat, shadow); }
 }
