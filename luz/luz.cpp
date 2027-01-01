@@ -1,4 +1,4 @@
-// Traçador de raios da luz pré-calculada de "Vapor e Chumbo": grade de sondas (SH ordem 1) + irradiância nos mapas do piso e das paredes.
+// Traçador de raios da luz pré-calculada de Vaporized: grade de sondas (SH ordem 1) + irradiância nos mapas do piso e das paredes.
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>

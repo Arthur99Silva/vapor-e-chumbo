@@ -2,8 +2,8 @@
 import mats; mats.ESC=2.3
 from assa import *
 G=json.load(open(AQUI+'armas.json')); ST=G['sty']
-MAT=dict(brass='latao',brassD='latao_v',latao='latao',ouro='ouro',copper='cobre',cobre='cobre',steel='aco',gun='gun',azul='azulado',iron='ferro',black='chumbo',soot='fuligem',velho='ferro',tubo='gun',wood='madeira',woodL='madeira_c',woodD='madeira_e',leather='couro',leatherD='couro_e',rubber='borracha',enamel='esmalte',red='carmim',oliva='oliva',verdi='verde',loco='verde',linho='linho',vidro='vidro',cal='esmalte')
-METAL={'latao','latao_v','ouro','cobre','aco','gun','azulado','ferro','chumbo'}; MADEIRA={'madeira','madeira_c','madeira_e'}
+MAT=dict(brass='latao',brassD='latao_v',latao='latao',ouro='ouro',copper='cobre',cobre='cobre',steel='aco',gun='gun',azul='azulado',iron='ferro',black='chumbo',soot='fuligem',velho='ferro',tubo='gun',wood='madeira',woodL='madeira_c',woodD='madeira_e',leather='couro',leatherD='couro_e',leatherR='couro_v',bronze='bronze',rubber='borracha',enamel='esmalte',red='carmim',oliva='oliva',verdi='verde',loco='verde',linho='linho',vidro='vidro',cal='esmalte')
+METAL={'bronze','latao','latao_v','ouro','cobre','aco','gun','azulado','ferro','chumbo'}; MADEIRA={'madeira','madeira_c','madeira_e'}
 def lin(h): c=[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255]; return [x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in c]
 def mt(s):
     if s is None: return 'aco'
@@ -107,7 +107,7 @@ def op(p,q):
     finally: p.soh=o; p.M=st
 def texto(p,s,h,mat,t,R,e=.0007):
     c=bpy.data.curves.new('t','FONT'); c.body=s; c.size=h; c.extrude=e/2; c.bevel_depth=e*.35; c.align_x='CENTER'; c.align_y='CENTER'; o=bpy.data.objects.new('t',c); bpy.context.scene.collection.objects.link(o); m=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); v=np.array([x.co for x in m.vertices]); f=[tuple(q.vertices) for q in m.polygons]; bpy.data.objects.remove(o); q=p.soh; p.soh=True; p.push(t,R); p.malha((v,f),None,mat); p.pop(); p.soh=q
-NOMES=dict(rifle='MK. IV',smg='COLIBRI',bacamarte='CALDEIRA & F.',agulha='AGULHA',gatling='GATLING 76',arco='ARCO VOLTAICO',revolver='DUQUESA',mola='MOLA 16',magneto='MAGNETO',pregos='PREGADORA',vespa='VESPA',bomba='BOMBEIO',alavanca='ANDORINHA',lewis='PANELA 47',sinal='SINAL')
+NOMES=dict(rifle='MK. IV',smg='HUMMINGBIRD',bacamarte='BOILER & CO.',agulha='NEEDLE',gatling='GATLING 76',arco='ARC CARBINE',revolver='DUCHESS',mola='VAPOR',magneto='MAGNETO',pregos='AUTO NAILER',vespa='WASP',bomba='STOKER',alavanca='SWALLOW',lewis='SKILLET 47',sinal='FLARE')
 def placa_nome(p,recs,nome):
     """plaqueta gravada na maior face lateral metálica do corpo"""
     best=None

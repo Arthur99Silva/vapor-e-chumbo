@@ -2,65 +2,65 @@
 /* ═════════ Arsenal: dados ═════════ */
 // dano [perto, longe], alcance [início, fim da queda], abertura em rad (quadril / mira), recuo em graus.
 const W = {
-  rifle: {nome: 'Rifle a Vapor Mk. IV', tipo: 'Fuzil automático', dano: [31, 22], alc: [24, 48], rpm: 620, pente: 30, res: 150, rec: 2.1, hip: .045, ads: .0011, tAds: .22, zoom: .76, kick: [.56, .2], vel: .96, auto: 1, som: 'rifle', eq: [68, 62, 70, 66]},
-  smg: {nome: 'Submetralhadora Colibri', tipo: 'Automática leve', dano: [25, 14], alc: [11, 26], rpm: 900, pente: 36, res: 180, rec: 1.7, hip: .036, ads: .004, tAds: .16, zoom: .82, kick: [.4, .26], vel: 1.06, auto: 1, som: 'smg', eq: [48, 92, 34, 94]},
-  bacamarte: {nome: 'Bacamarte de Caldeira', tipo: 'Espingarda de dois canos', dano: [17, 4], alc: [6, 19], rpm: 105, pente: 6, res: 42, rec: 2.5, hip: .062, ads: .046, tAds: .22, zoom: .85, kick: [3.4, .8], vel: 1, bagos: 9, som: 'shot', eq: [96, 22, 16, 80]},
-  agulha: {nome: 'Agulha de Precisão', tipo: 'Ferrolho, um tiro por abate', dano: [150, 130], alc: [60, 90], rpm: 46, pente: 5, res: 35, rec: 2.9, hip: .1, ads: 0, tAds: .27, zoom: .8, kick: [2.6, .5], vel: .92, som: 'sniper', eq: [99, 12, 100, 48]},
-  gatling: {nome: 'Gatling de Manivela', tipo: 'Metralhadora pesada', dano: [29, 23], alc: [30, 60], rpm: 760, pente: 100, res: 200, rec: 4.3, hip: .055, ads: .005, tAds: .38, zoom: .8, kick: [.34, .24], vel: .82, auto: 1, giro: .38, som: 'gat', eq: [64, 82, 78, 26]},
-  arco: {nome: 'Carabina de Arco Voltaico', tipo: 'Raio que salta entre inimigos', dano: [52, 38], alc: [20, 40], rpm: 190, pente: 12, res: 60, rec: 2.3, hip: .03, ads: .0005, tAds: .24, zoom: .76, kick: [1.2, .35], vel: .98, som: 'arc', arco: 1, cor: 0x80e8ff, eq: [82, 34, 58, 70]},
-  revolver: {nome: 'Revólver Duquesa', tipo: 'Revólver pesado', dano: [56, 32], alc: [14, 34], rpm: 190, pente: 6, res: 36, rec: 2, hip: .03, ads: .0008, tAds: .16, zoom: .84, kick: [2.2, .45], vel: 1.08, som: 'revolver', sec: 1, eq: [84, 30, 46, 96]},
-  mola: {nome: 'Pistola de Mola', tipo: 'Pistola rápida', dano: [27, 17], alc: [12, 28], rpm: 430, pente: 16, res: 80, rec: 1.3, hip: .026, ads: .0015, tAds: .13, zoom: .86, kick: [.85, .25], vel: 1.1, som: 'pistol', sec: 1, eq: [44, 66, 34, 100]},
+  rifle: {nome: 'Mk. IV Steam Rifle', tipo: 'Fuzil automático', dano: [31, 22], alc: [24, 48], rpm: 620, pente: 30, res: 150, rec: 2.1, hip: .045, ads: .0011, tAds: .22, zoom: .76, kick: [.56, .2], vel: .96, auto: 1, som: 'rifle', eq: [68, 62, 70, 66]},
+  smg: {nome: 'Hummingbird SMG', tipo: 'Automática leve', dano: [25, 14], alc: [11, 26], rpm: 900, pente: 36, res: 180, rec: 1.7, hip: .036, ads: .004, tAds: .16, zoom: .82, kick: [.4, .26], vel: 1.06, auto: 1, som: 'smg', eq: [48, 92, 34, 94]},
+  bacamarte: {nome: 'Boiler Blunderbuss', tipo: 'Espingarda de dois canos', dano: [17, 4], alc: [6, 19], rpm: 105, pente: 6, res: 42, rec: 2.5, hip: .062, ads: .046, tAds: .22, zoom: .85, kick: [3.4, .8], vel: 1, bagos: 9, som: 'shot', eq: [96, 22, 16, 80]},
+  agulha: {nome: 'Needle Rifle', tipo: 'Ferrolho, um tiro por abate', dano: [150, 130], alc: [60, 90], rpm: 46, pente: 5, res: 35, rec: 2.9, hip: .1, ads: 0, tAds: .27, zoom: .8, kick: [2.6, .5], vel: .92, som: 'sniper', eq: [99, 12, 100, 48]},
+  gatling: {nome: 'Crank Gatling', tipo: 'Metralhadora pesada', dano: [29, 23], alc: [30, 60], rpm: 760, pente: 100, res: 200, rec: 4.3, hip: .055, ads: .005, tAds: .38, zoom: .8, kick: [.34, .24], vel: .82, auto: 1, giro: .38, som: 'gat', eq: [64, 82, 78, 26]},
+  arco: {nome: 'Arc Carbine', tipo: 'Raio que salta entre inimigos', dano: [52, 38], alc: [20, 40], rpm: 190, pente: 12, res: 60, rec: 2.3, hip: .03, ads: .0005, tAds: .24, zoom: .76, kick: [1.2, .35], vel: .98, som: 'arc', arco: 1, cor: 0x80e8ff, eq: [82, 34, 58, 70]},
+  revolver: {nome: 'Duchess Revolver', tipo: 'Revólver pesado', dano: [56, 32], alc: [14, 34], rpm: 190, pente: 6, res: 36, rec: 2, hip: .03, ads: .0008, tAds: .16, zoom: .84, kick: [2.2, .45], vel: 1.08, som: 'revolver', sec: 1, eq: [84, 30, 46, 96]},
+  mola: {nome: 'Vapor Pistol', tipo: 'Pistola rápida, a gás comprimido', dano: [27, 17], alc: [12, 28], rpm: 430, pente: 16, res: 80, rec: 1.3, hip: .026, ads: .0015, tAds: .13, zoom: .86, kick: [.85, .25], vel: 1.1, som: 'pistol', sec: 1, eq: [44, 66, 34, 100]},
   // manivela: segundos da volta que rearma a arma depois de cada tiro; fura: atravessa os alvos; cor: luz do disparo.
-  magneto: {nome: 'Fuzil Magneto', tipo: 'Precisão, uma volta de manivela por tiro', dano: [130, 115], alc: [60, 95], rpm: 52, pente: 8, res: 40, rec: 2.6, hip: .055, ads: 0, tAds: .25, zoom: .78, kick: [2.4, .45], vel: .94, som: 'magneto', manivela: .74, fura: 1, cor: 0xff3a24, eq: [97, 14, 97, 54]},
+  magneto: {nome: 'Magneto Rifle', tipo: 'Precisão, uma volta de manivela por tiro', dano: [130, 115], alc: [60, 95], rpm: 52, pente: 8, res: 40, rec: 2.6, hip: .055, ads: 0, tAds: .25, zoom: .78, kick: [2.4, .45], vel: .94, som: 'magneto', manivela: .74, fura: 1, cor: 0xff3a24, eq: [97, 14, 97, 54]},
   // Variantes. um: recarrega cartucho a cartucho (rec é o tempo de cada um); proj: dispara um projétil no lugar de bala.
-  pregos: {nome: 'Pregadora Automática', tipo: 'Fuzil de assalto a pregos', dano: [37, 30], alc: [30, 56], rpm: 470, pente: 24, res: 120, rec: 2.3, hip: .04, ads: .0008, tAds: .24, zoom: .76, kick: [.5, .15], vel: .95, auto: 1, som: 'prego', eq: [76, 48, 80, 60]},
-  vespa: {nome: 'Submetralhadora Vespa', tipo: 'Tambor lateral, coice suave', dano: [33, 20], alc: [15, 34], rpm: 540, pente: 32, res: 160, rec: 2, hip: .032, ads: .003, tAds: .19, zoom: .8, kick: [.34, .14], vel: 1.02, auto: 1, som: 'vespa', eq: [60, 56, 48, 82]},
-  bomba: {nome: 'Espingarda de Bombeio', tipo: 'Ação por bomba, sete cartuchos', dano: [22, 6], alc: [9, 25], rpm: 70, pente: 7, res: 42, rec: .52, um: 1, hip: .047, ads: .03, tAds: .23, zoom: .84, kick: [2.9, .6], vel: .98, bagos: 8, som: 'bombeio', eq: [90, 16, 28, 74]},
-  alavanca: {nome: 'Repetidora Andorinha', tipo: 'Ação por alavanca, tiro rápido', dano: [84, 68], alc: [45, 85], rpm: 108, pente: 10, res: 50, rec: .46, um: 1, hip: .06, ads: 0, tAds: .23, zoom: .78, kick: [1.7, .4], vel: .98, som: 'alav', eq: [84, 32, 90, 68]},
-  lewis: {nome: 'Metralhadora Panela', tipo: 'Pesada portátil, prato de 47', dano: [33, 26], alc: [32, 62], rpm: 540, pente: 47, res: 188, rec: 3.3, hip: .05, ads: .0035, tAds: .33, zoom: .8, kick: [.46, .2], vel: .88, auto: 1, som: 'lewis', eq: [70, 56, 84, 42]},
-  sinal: {nome: 'Garrucha Incendiária', tipo: 'Um tiro, põe fogo no alvo', dano: [45, 45], alc: [90, 100], rpm: 60, pente: 1, res: 10, rec: 1.5, hip: .012, ads: 0, tAds: .16, zoom: .86, kick: [3, .6], vel: 1.06, proj: 1, som: 'sinal', sec: 1, eq: [92, 8, 40, 94]},
-  colosso: {nome: 'Canhões do Colosso', tipo: 'Gatling dupla', dano: [38, 30], alc: [40, 70], rpm: 900, pente: 999, res: 0, rec: 0, hip: .022, ads: .012, tAds: .2, zoom: .85, kick: [.16, .16], vel: .74, auto: 1, giro: .25, som: 'gat', eq: [0, 0, 0, 0]}
+  pregos: {nome: 'Auto Nailer', tipo: 'Fuzil de assalto a pregos', dano: [37, 30], alc: [30, 56], rpm: 470, pente: 24, res: 120, rec: 2.3, hip: .04, ads: .0008, tAds: .24, zoom: .76, kick: [.5, .15], vel: .95, auto: 1, som: 'prego', eq: [76, 48, 80, 60]},
+  vespa: {nome: 'Wasp SMG', tipo: 'Tambor lateral, coice suave', dano: [33, 20], alc: [15, 34], rpm: 540, pente: 32, res: 160, rec: 2, hip: .032, ads: .003, tAds: .19, zoom: .8, kick: [.34, .14], vel: 1.02, auto: 1, som: 'vespa', eq: [60, 56, 48, 82]},
+  bomba: {nome: 'Stoker Shotgun', tipo: 'Ação por bomba, sete cartuchos', dano: [22, 6], alc: [9, 25], rpm: 70, pente: 7, res: 42, rec: .52, um: 1, hip: .047, ads: .03, tAds: .23, zoom: .84, kick: [2.9, .6], vel: .98, bagos: 8, som: 'bombeio', eq: [90, 16, 28, 74]},
+  alavanca: {nome: 'Swallow Repeater', tipo: 'Ação por alavanca, tiro rápido', dano: [84, 68], alc: [45, 85], rpm: 108, pente: 10, res: 50, rec: .46, um: 1, hip: .06, ads: 0, tAds: .23, zoom: .78, kick: [1.7, .4], vel: .98, som: 'alav', eq: [84, 32, 90, 68]},
+  lewis: {nome: 'Skillet Machine Gun', tipo: 'Pesada portátil, prato de 47', dano: [33, 26], alc: [32, 62], rpm: 540, pente: 47, res: 188, rec: 3.3, hip: .05, ads: .0035, tAds: .33, zoom: .8, kick: [.46, .2], vel: .88, auto: 1, som: 'lewis', eq: [70, 56, 84, 42]},
+  sinal: {nome: 'Flare Pistol', tipo: 'Um tiro, põe fogo no alvo', dano: [45, 45], alc: [90, 100], rpm: 60, pente: 1, res: 10, rec: 1.5, hip: .012, ads: 0, tAds: .16, zoom: .86, kick: [3, .6], vel: 1.06, proj: 1, som: 'sinal', sec: 1, eq: [92, 8, 40, 94]},
+  colosso: {nome: 'Colossus Cannons', tipo: 'Gatling dupla', dano: [38, 30], alc: [40, 70], rpm: 900, pente: 999, res: 0, rec: 0, hip: .022, ads: .012, tAds: .2, zoom: .85, kick: [.16, .16], vel: .74, auto: 1, giro: .25, som: 'gat', eq: [0, 0, 0, 0]}
 };
 const PRIM = ['rifle', 'pregos', 'smg', 'vespa', 'bacamarte', 'bomba', 'agulha', 'alavanca', 'gatling', 'lewis', 'arco', 'magneto'], SEC = ['revolver', 'mola', 'sinal'];
 const VARIA = {rifle: 'pregos', smg: 'vespa', bacamarte: 'bomba', agulha: 'alavanca', gatling: 'lewis', arco: 'magneto'};
 // Miras acopláveis. t: fator no tempo de mira; z: zoom da visão geral; pip: ampliações da lente, com imagem própria.
 const MIRA = {
-  ferro: {nome: 'Mira de ferro', d: 'Alça com anel e massa luminosa. A mais rápida de erguer', t: .9},
-  colimador: {nome: 'Colimador de latão', d: 'Ponto e anel luminosos, visão limpa em volta', t: 1, er: .165},
-  galvanica: {nome: 'Mira galvânica', d: 'Janela larga, retícula em V com marcas laterais', t: 1.03, er: .16},
-  prisma: {nome: 'Prisma de relojoeiro', d: 'Amplia 2,5 vezes, com escala gravada no vidro', t: 1.16, er: .088, pip: [2.5]},
-  luneta: {nome: 'Luneta de observatório', d: 'Amplia 4 ou 8 vezes na roda do mouse, com telêmetro', t: 1.25, er: .076, pip: [4, 8]}
+  ferro: {nome: 'Iron Sights', d: 'Alça com anel e massa luminosa. A mais rápida de erguer', t: .9},
+  colimador: {nome: 'Brass Reflex', d: 'Ponto e anel luminosos, visão limpa em volta', t: 1, er: .165},
+  galvanica: {nome: 'Galvanic Sight', d: 'Janela larga, retícula em V com marcas laterais', t: 1.03, er: .16},
+  prisma: {nome: "Watchmaker's Prism", d: 'Amplia 2,5 vezes, com escala gravada no vidro', t: 1.16, er: .088, pip: [2.5]},
+  luneta: {nome: 'Observatory Scope', d: 'Amplia 4 ou 8 vezes na roda do mouse, com telêmetro', t: 1.25, er: .076, pip: [4, 8]}
 };
 const MIRAS_DE = {rifle: ['colimador', 'galvanica', 'prisma', 'ferro'], smg: ['galvanica', 'colimador', 'ferro'], bacamarte: ['ferro', 'colimador'], agulha: ['luneta', 'prisma', 'ferro'], gatling: ['galvanica', 'prisma', 'ferro'], arco: ['prisma', 'galvanica', 'colimador', 'ferro'], pregos: ['galvanica', 'colimador', 'prisma', 'ferro'], vespa: ['ferro', 'colimador', 'galvanica'], bomba: ['ferro', 'colimador', 'galvanica'], alavanca: ['ferro', 'prisma', 'luneta', 'colimador'], magneto: ['prisma', 'luneta', 'colimador', 'ferro'], lewis: ['ferro', 'galvanica', 'prisma'], revolver: ['ferro'], mola: ['ferro'], sinal: ['ferro']};
 const miraDe = (id, m) => MIRAS_DE[id] ? MIRAS_DE[id].includes(m) ? m : MIRAS_DE[id][0] : 'ferro';
 const GRAN = {
-  frag: {nome: 'Granada de engrenagens', d: 'Quica e explode em 2,5 s, com estilhaços em volta'},
-  vapor: {nome: 'Frasco de vapor', d: 'Escalda a área por 5 s e tapa a visão dos inimigos'},
-  mina: {nome: 'Mina de corda', d: 'Fica armada no chão e detona quando um inimigo passa'}
+  frag: {nome: 'Gear Grenade', d: 'Quica e explode em 2,5 s, com estilhaços em volta'},
+  vapor: {nome: 'Steam Flask', d: 'Escalda a área por 5 s e tapa a visão dos inimigos'},
+  mina: {nome: 'Clockwork Mine', d: 'Fica armada no chão e detona quando um inimigo passa'}
 };
 const VANT = {
-  botas: {nome: 'Botas de mola', d: 'Corre 9% mais rápido e pula mais alto'},
-  colete: {nome: 'Peitoral de latão', d: '25 pontos extras de vida'},
-  maos: {nome: 'Mãos de relojoeiro', d: 'Recarrega e mira 35% mais rápido'},
-  fuligem: {nome: 'Manto de fuligem', d: 'Some do radar, da coruja e das sentinelas inimigas'},
-  caldeira: {nome: 'Caldeira extra', d: 'Cada série de abates custa um abate a menos'},
-  catador: {nome: 'Catador', d: 'Inimigos abatidos por você soltam munição e uma granada'}
+  botas: {nome: 'Spring Boots', d: 'Corre 9% mais rápido e pula mais alto'},
+  colete: {nome: 'Brass Breastplate', d: '25 pontos extras de vida'},
+  maos: {nome: "Watchmaker's Hands", d: 'Recarrega e mira 35% mais rápido'},
+  fuligem: {nome: 'Soot Cloak', d: 'Some do radar, da coruja e das sentinelas inimigas'},
+  caldeira: {nome: 'Extra Boiler', d: 'Cada série de abates custa um abate a menos'},
+  catador: {nome: 'Scavenger', d: 'Inimigos abatidos por você soltam munição e uma granada'}
 };
 const CLS_PADRAO = [
-  {nome: 'Fuzileiro', hat: 'pith', p: 'rifle', s: 'revolver', g: 'frag', v: 'colete'},
-  {nome: 'Batedor', hat: 'aviator', p: 'smg', s: 'mola', g: 'vapor', v: 'botas'},
-  {nome: 'Caldeireiro', hat: 'welder', p: 'bacamarte', s: 'revolver', g: 'mina', v: 'fuligem'},
-  {nome: 'Relojoeiro', hat: 'top', p: 'agulha', s: 'mola', g: 'mina', v: 'maos'},
-  {nome: 'Artilheiro', hat: 'bowler', p: 'gatling', s: 'revolver', g: 'frag', v: 'caldeira'},
-  {nome: 'Galvanista', hat: 'galva', p: 'arco', s: 'mola', g: 'vapor', v: 'catador'}
+  {nome: 'Rifleman', hat: 'pith', p: 'rifle', s: 'revolver', g: 'frag', v: 'colete'},
+  {nome: 'Scout', hat: 'aviator', p: 'smg', s: 'mola', g: 'vapor', v: 'botas'},
+  {nome: 'Boilermaker', hat: 'welder', p: 'bacamarte', s: 'revolver', g: 'mina', v: 'fuligem'},
+  {nome: 'Watchmaker', hat: 'top', p: 'agulha', s: 'mola', g: 'mina', v: 'maos'},
+  {nome: 'Gunner', hat: 'bowler', p: 'gatling', s: 'revolver', g: 'frag', v: 'caldeira'},
+  {nome: 'Galvanist', hat: 'galva', p: 'arco', s: 'mola', g: 'vapor', v: 'catador'}
 ];
 const SER = {
-  coruja: {n: 3, nome: 'Coruja mecânica', d: 'Mostra inimigos no radar por 25 s'},
-  sentinela: {n: 4, nome: 'Sentinela de corda', d: 'Torre automática por 45 s'},
-  morteiro: {n: 5, nome: 'Barragem de morteiros', d: 'Você marca três pontos no mapa'},
-  zepelim: {n: 7, nome: 'Zepelim de guerra', d: 'Canhoneia do céu por 35 s'},
-  colosso: {n: 9, nome: 'Colosso a vapor', d: 'Você pilota a armadura por 40 s'},
-  badalada: {n: 12, nome: 'Badalada final', d: 'O sino derruba todo o time inimigo'}
+  coruja: {n: 3, nome: 'Clockwork Owl', d: 'Mostra inimigos no radar por 25 s'},
+  sentinela: {n: 4, nome: 'Clockwork Sentry', d: 'Torre automática por 45 s'},
+  morteiro: {n: 5, nome: 'Mortar Barrage', d: 'Você marca três pontos no mapa'},
+  zepelim: {n: 7, nome: 'War Zeppelin', d: 'Canhoneia do céu por 35 s'},
+  colosso: {n: 9, nome: 'Steam Colossus', d: 'Você pilota a armadura por 40 s'},
+  badalada: {n: 12, nome: 'Final Toll', d: 'O sino derruba todo o time inimigo'}
 };
 // Ícones das séries, no mesmo traço de estêncil.
 const IC = {
@@ -173,13 +173,40 @@ const GUN = {
     const m = new Painter(); m.cyl(.017, .017, .012, 'gun', 0, 0, .02, 'z', 16).cyl(.008, .008, .02, 'brass', 0, 0, .034, 'z', 12); for (let k = 0; k < 6; k++) m.cyl(.006, .006, .034, 'brass', Math.sin(k * 1.047) * .017, Math.cos(k * 1.047) * .017, 0, 'z', 8).cyl(.002, .0055, .01, 'copper', Math.sin(k * 1.047) * .017, Math.cos(k * 1.047) * .017, -.022, 'z', 8);
     return {p, i, m, g, b, gp: [0, .045, -.05], bp: [0, .066, .026], bz: 0, mp: [0, 0, .045], mo: [-.036, .034, .02], ax: 'zs', dial: null, muz: [0, .06, -.33], sight: .101, sz: .005, rail: [.09, 0], left: [-.012, -.055, .03], pose: 'P', z: -.1};
   },
-  mola() {
+  mola() { // pistola a gás: três garrafas de pressão penduradas sob o cano, ligadas por mangueiras à câmara de latão
     const p = new Painter(), i = new Painter(), b = new Painter();
-    p.rb(.031, .02, .17, 'brass', 0, .03, -.062).cyl(.0085, .0085, .05, 'steel', 0, .05, -.175, 'z').rb(.03, .11, .042, 'wood', 0, -.035, .02, .24).tor(.023, .0036, 'brass', 0, .0, -.045, 'x', TAU, 16).box(.005, .02, .006, 'gun', 0, .004, -.04, .3).rb(.026, .012, .04, 'brassD', 0, .036, .03);
-    b.rb(.029, .034, .185, 'gun', 0, 0, 0).box(.031, .016, .04, 'soot', .001, .004, .005).tube([[0, .02, .09], [0, .023, .06], [0, .023, -.05], [0, .018, -.085]], .0035, 'copper'); for (let k = 0; k < 6; k++) b.box(.0305, .024, .003, 'soot', 0, 0, .088 - k * .008); for (let k = 0; k < 7; k++) b.tor(.0075, .0018, 'steel', .017, -.004, -.015 - k * .0095, 'z', TAU, 10); b.dial(.0095, -.0165, 0, .03, -.1, -1.2);
-    for (const s of [-1, 1]) b.rb(.004, .012, .008, 'steel', s * .006, .0235, .086).sph(.0016, 'teal', s * .006, .026, .0905, 1, 1, .6, 8); b.box(.0032, .012, .008, 'steel', 0, .0215, -.084).sph(.002, 'ember', 0, .028, -.0795, 1, 1, 1, 8); i.sph(.0005, 'gun', 0, .06, 0, 1, 1, 1, 4);
-    const m = new Painter(); m.rb(.02, .08, .03, 'brass', 0, -.05, .022, .24).rb(.026, .01, .036, 'brassD', 0, -.09, .032, .24); const g = new Painter(); g.gear(.013, 9, .034, 'brass', 0, 0, 0, 'x', .3, 4);
-    return {p, i, m, g, b, gp: [0, .03, -.13], bp: [0, .057, -.066], bz: .042, bk: [0, .014, .07], mp: [0, -.1, .034], out: [-.05, -.3, .08], ax: 'x', dial: null, muz: [0, .05, -.21], sight: .083, sz: .02, rail: [.075, 0], left: [-.012, -.055, .025], pose: 'P', z: -.12};
+    const silh = (pts, e, s) => { const f = new THREE.Shape(); pts.forEach(([q, y], k) => k ? f.lineTo(q, y) : f.moveTo(q, y)); f.closePath(); const g = new THREE.ExtrudeGeometry(f, {depth: e, bevelEnabled: true, bevelThickness: .0016, bevelSize: .0016, bevelSegments: 1}); g.translate(0, 0, -e / 2); g.rotateY(PI / 2); p.add(g, s, 0, 0, 0); };
+    // armação em chapa de bronze escuro, com a traseira inclinada
+    silh([[-.052, .036], [-.034, .069], [.066, .069], [.082, .056], [.082, .018], [.066, .0], [.012, .0], [-.004, .012], [-.034, .012]], .029, 'bronze');
+    for (const s of [-1, 1]) { p.rb(.0028, .017, .064, 'brassD', s * .0162, .054, -.012, 0, 0, 0, .0012); for (let k = 0; k < 6; k++) p.box(.0036, .011, .0026, 'soot', s * .0166, .054, .008 - k * .0068, .35); p.paraf(.0036, s * .0162, .022, .016, s > 0 ? 'x' : '-x', 'latao').paraf(.0036, s * .0162, .016, -.056, s > 0 ? 'x' : '-x', 'latao').paraf(.0028, s * .0162, .06, -.056, s > 0 ? 'x' : '-x', 'latao'); }
+    p.push(0, .0528, .0452, -.5).rb(.0175, .0235, .0028, 'latao', 0, 0, .0006, 0, 0, 0, .0011).gear(.0064, 10, .0022, 'cobre', 0, 0, .0028, 'z', .36); for (const q of [-1, 1]) p.paraf(.0019, 0, q * .0088, .002, 'z', 'steel'); p.pop();
+    // câmara redonda de latão, com flanges aparafusados
+    p.cyl(.0285, .0285, .037, 'latao', 0, .04, -.098, 'x', 30); for (const s of [-1, 1]) { p.cyl(.031, .031, .0045, 'bronze', s * .0165, .04, -.098, 'x', 30).cyl(.019, .021, .006, 'latao', s * .021, .04, -.098, 'x', 26); for (let k = 0; k < 8; k++) { const q = k / 8 * TAU + .39; p.sph(.0021, 'steel', s * .0192, .04 + Math.sin(q) * .0258, -.098 + Math.cos(q) * .0258, 1, 1, 1, 7); } }
+    p.gear(.0145, 12, .0045, 'cobre', .0262, .04, -.098, 'x', .34, 5).cyl(.0045, .0045, .009, 'steel', .0285, .04, -.098, 'x', 10); // lado direito: engrenagem do regulador
+    // cano com aletas e boca em sino
+    p.cyl(.0092, .0092, .2, 'latao', 0, .058, -.216, 'z', 18).cyl(.0125, .0125, .02, 'bronze', 0, .058, -.134, 'z', 18); for (let k = 0; k < 5; k++) p.cyl(.0135, .0135, .0026, 'cobre', 0, .058, -.15 - k * .0062, 'z', 20);
+    p.lathe([[.0092, 0], [.0125, .002], [.0125, .012], [.0108, .014], [.0108, .02], [.0142, .031], [.0142, .035], [.0072, .035], [.0062, .028]], 'latao', 0, .058, -.3, '-z', 22);
+    // ponte superior com trilho e montante da frente
+    p.rb(.019, .0085, .212, 'bronze', 0, .0775, -.176, 0, 0, 0, .0018); for (let k = 0; k < 11; k++) p.box(.0205, .003, .005, 'soot', 0, .0815, -.09 - k * .0165);
+    p.rb(.0225, .062, .0125, 'bronze', 0, .049, -.279, -.10, 0, 0, .002).rb(.0245, .013, .017, 'latao', 0, .058, -.2805, 0, 0, 0, .002); for (const s of [-1, 1]) p.paraf(.0026, s * .0113, .073, -.277, s > 0 ? 'x' : '-x', 'latao').paraf(.0026, s * .0113, .027, -.281, s > 0 ? 'x' : '-x', 'latao');
+    p.rb(.017, .0075, .158, 'latao', 0, .0345, -.202, 0, 0, 0, .0018); for (const z of [-.15, -.196, -.242]) p.cyl(.0102, .0102, .007, 'bronze', 0, .0305, z, 'y', 14); // tubo-mestre onde as garrafas encaixam
+    // mangueiras de latão, uma para cada garrafa, em arcos de tamanhos diferentes
+    const hz = [-.15, -.196, -.242]; hz.forEach((z, k) => { const x = -.0205 - k * .0036, y0 = .053 - k * .0125, baixo = -.012 - k * .017; p.tube([[-.02, y0, -.108], [x, y0 + .001, -.124 - k * .004], [x - .003, (y0 + baixo) / 2 + .012, z + .012 - k * .001], [x - .001, baixo * .55 + .008, z - .012], [-.0145, .021, z - .0105], [-.008, .0315, z - .006]], .0029, 'latao', 26, 7).cyl(.0046, .0046, .0065, 'bronze', -.0215, y0, -.1085, 'z', 10); });
+    // guarda-mato, gatilho e cabo com tiras de couro
+    p.tube([[0, .003, -.064], [0, -.016, -.069], [0, -.0315, -.052], [0, -.033, -.028], [0, -.022, -.006], [0, -.012, .0]], .0034, 'bronze', 20, 7).box(.0065, .021, .006, 'latao', 0, -.009, -.034, .28);
+    p.push(0, -.044, .0215, .3); p.rb(.0255, .098, .04, 'bronze', 0, .003, 0, 0, 0, 0, .008); for (let k = 0; k < 8; k++) p.rb(.0315 - Math.abs(k - 3) * .0004, .0112, .0465 + Math.sin(k * 1.7) * .0012, 'leatherR', 0, .035 - k * .0103, 0, (k % 2 ? .13 : -.10), 0, (k % 3 - 1) * .05, .0042); for (const s of [-1, 1]) for (const q of [-1, 1]) p.rb(.0026, .07, .0072, 'leatherR', s * .0158, 0, 0, q * .5, 0, 0, .0012);
+    p.rb(.031, .0125, .049, 'gun', 0, -.0515, .001, 0, 0, 0, .004).cyl(.0062, .0062, .034, 'latao', 0, -.0515, .012, 'x', 14).pop();
+    // ferrolho de topo com serrilhado e apito de escape atrás
+    b.rb(.0245, .0145, .083, 'gun', 0, 0, 0, 0, 0, 0, .003).rb(.0265, .004, .075, 'bronze', 0, -.0062, 0, 0, 0, 0, .0012); for (let k = 0; k < 7; k++) b.box(.0256, .0105, .0024, 'soot', 0, .001, .036 - k * .0056); b.box(.0256, .006, .022, 'soot', .0006, .0022, -.022);
+    b.push(0, -.0035, .0375, 1.42); b.cyl(.0052, .0062, .012, 'latao', 0, .004, 0, 'y', 14).cyl(.0068, .0068, .0035, 'bronze', 0, .0105, 0, 'y', 14).cyl(.0046, .0046, .0105, 'latao', 0, .0165, 0, 'y', 14).cyl(.0034, .0034, .001, 'soot', 0, .0221, 0, 'y', 10).pop(); b.cyl(.003, .003, .014, 'steel', -.0165, -.003, .01, 'x', 8).sph(.0052, 'latao', -.0245, -.003, .01, 1, 1, 1, 12);
+    for (const s of [-1, 1]) i.rb(.0042, .0135, .01, 'gun', s * .0066, .0895, -.058, 0, 0, 0, .001).sph(.0016, 'teal', s * .0066, .0925, -.0526, 1, 1, .6, 8); i.rb(.019, .0052, .013, 'gun', 0, .0836, -.058, 0, 0, 0, .001).box(.003, .0135, .012, 'gun', 0, .0885, -.274).sph(.002, 'ember', 0, .0945, -.2682, 1, 1, 1, 8);
+    // pente: três garrafas presas por uma cinta de couro
+    const m = new Painter(); hz.forEach((z, k) => { const c = k === 0 ? 'cobre' : 'latao'; m.lathe([[0, .0285], [.0056, .0285], [.0056, .0205], [.0074, .0185], [.0118, .0135], [.0138, .0075], [.0138, -.0465], [.0126, -.0485], [0, -.0485]], c, 0, 0, z, 'y', 20).lathe([[.0126, -.048], [.0146, -.049], [.0146, -.0585], [.0132, -.0605], [.0132, -.0665], [.0085, -.0725], [0, -.0735]], 'bronze', 0, 0, z, 'y', 20).cyl(.0144, .0144, .0032, 'bronze', 0, .0065, z, 'y', 20);
+      for (const s of [-1, 1]) m.rb(.0022, .0235, .0066, 'bronze', s * .0135, -.0335, z, 0, 0, 0, .0008).box(.0028, .0175, .0032, 'ember', s * .0136, -.0335, z); });
+    m.rb(.0318, .0205, .1235, 'leather', 0, -.0085, -.196, 0, 0, 0, .0125).rb(.0328, .0028, .1, 'leatherD', 0, .0002, -.196, 0, 0, 0, .001).rb(.0328, .0028, .1, 'leatherD', 0, -.0172, -.196, 0, 0, 0, .001); for (const s of [-1, 1]) { m.rb(.0036, .0245, .013, 'latao', s * .0162, -.0085, -.173, 0, 0, 0, .0012).box(.004, .015, .0058, 'leatherD', s * .0164, -.0085, -.173).paraf(.0034, s * .0162, -.0085, -.219, s > 0 ? 'x' : '-x', 'steel').tor(.0056, .001, 'cobre', s * .0166, -.0085, -.219, 'x', TAU, 18); }
+    // volante da válvula, no lado esquerdo da câmara
+    const g = new Painter(); g.tor(.0165, .0021, 'steel', 0, 0, 0, 'x', TAU, 24).cyl(.0042, .0042, .012, 'latao', .003, 0, 0, 'x', 12).sph(.0046, 'latao', -.0035, 0, 0, .7, 1, 1, 10); for (let k = 0; k < 4; k++) { const q = k * PI / 2 + .4; g.limb([0, 0, 0], [0, Math.sin(q) * .0165, Math.cos(q) * .0165], .0017, .0014, 'steel', 7); }
+    return {p, i, m, g, b, gp: [-.0315, .04, -.098], bp: [0, .078, -.008], bz: .03, bk: [0, .012, .026], mp: [0, -.045, -.196], out: [-.06, -.3, .06], ax: 'x', dial: null, muz: [0, .058, -.337], sight: .0945, sz: -.055, rail: [.082, -.12], left: [-.012, -.06, .025], pose: 'P', z: -.075};
   },
   pregos() {
     const p = new Painter(), i = new Painter(), b = new Painter(); // pistão pneumático em cima, tambor de fita de pregos embaixo
@@ -338,14 +365,14 @@ const DETALHE = {
   lewis({p}) { for (const s of [-1, 1]) { p.voluta(.02, .0011, 'ouro', s * .0286, .022, -.17, 'x', 0, s).fila(9, [s * .0285, -.012, .06], [s * .0285, -.012, -.22], .0019, 'ouro').paraf(.0055, s * .0285, .04, .045, s > 0 ? 'x' : '-x').paraf(.0055, s * .0285, .04, -.21, s > 0 ? 'x' : '-x'); cruz(p, .03, .05, s * .0185, -.07, .04); cruz(p, .06, .036, s * .0225, -.004, .19); } placa(p, .029, .026, -.1, .056, .024); for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; p.cyl(.0032, .0032, .38, 'steel', Math.cos(a) * .0355, .03 + Math.sin(a) * .0355, -.44, 'z', 6); } p.mola(.0065, .0012, .09, 11, 'steel', .034, .062, -.12).tor(.0095, .0018, 'steel', 0, -.058, .27, 'x', TAU, 16).cyl(.008, .008, .02, 'copper', .034, .0, .05, 'x', 12).gear(.0115, 11, .004, 'ouro', .046, .0, .05, 'x', .3); },
   arco({p}) { for (const s of [-1, 1]) { p.voluta(.018, .001, 'copper', s * .0286, .008, -.12, 'x', 0, s).paraf(.005, s * .0286, .004, .03, s > 0 ? 'x' : '-x').paraf(.005, s * .0286, .004, -.17, s > 0 ? 'x' : '-x'); cruz(p, .03, .05, s * .0185, -.068, .03); cruz(p, .06, .034, s * .0215, -.006, .18); } placa(p, .0312, .036, -.09, .05, .02); for (let k = 0; k < 14; k++) p.tor(.0215, .0011, 'copper', 0, .05, -.22 - k * .0125, 'z', TAU, 18); p.tube([[.02, .0, .1], [.036, -.01, .05], [.034, -.03, -.02], [.02, -.03, -.09]], .0036, 'rubber', 16).cyl(.006, .006, .01, 'brass', .02, .002, .102, 'z', 10).mola(.006, .0011, .06, 9, 'steel', -.022, .062, .03).gear(.012, 12, .005, 'ouro', -.031, .03, .02, 'x', .3); },
   revolver({p}) { for (const s of [-1, 1]) { cruz(p, .03, .06, s * .0165, -.045, .035); p.voluta(.011, .0009, 'ouro', s * .0146, .044, .012, 'x', 0, s).paraf(.0035, s * .0146, .02, -.09, s > 0 ? 'x' : '-x').paraf(.0035, s * .0146, .062, .02, s > 0 ? 'x' : '-x').box(.0012, .004, .12, 'ouro', s * .0056, .08, -.22); } for (let k = 0; k < 4; k++) p.tor(.0132, .0009, 'ouro', 0, .06, -.14 - k * .006, 'z', TAU, 18); p.mola(.0088, .001, .06, 9, 'steel', 0, .034, -.2).tor(.008, .0016, 'brass', 0, -.112, .06, 'x', TAU, 14); placa(p, .0146, .078, -.05, .034, .009); },
-  mola({p}) { for (const s of [-1, 1]) { cruz(p, .026, .06, s * .0155, -.035, .02); p.fila(6, [s * .016, .03, .0], [s * .016, .03, -.13], .0014, 'ouro').paraf(.0032, s * .0152, .012, -.01, s > 0 ? 'x' : '-x'); } placa(p, .0162, .026, -.04, .03, .009); p.tor(.0075, .0015, 'brass', 0, -.094, .036, 'x', TAU, 14).voluta(.009, .0009, 'copper', -.0162, .026, -.05, 'x', 0, -1); },
+  mola({p}) { for (const s of [-1, 1]) p.fila(5, [s * .0158, .0065, -.012], [s * .0158, .0065, -.058], .0013, 'latao').voluta(.0085, .0008, 'latao', s * .0158, .034, .004, 'x', s > 0 ? 0 : 2.2, s); p.tor(.0132, .0011, 'cobre', 0, .058, -.262, 'z', TAU, 22).tor(.0098, .0009, 'steel', 0, .058, -.246, 'z', TAU, 18).tor(.0098, .0009, 'steel', 0, .058, -.226, 'z', TAU, 18).tor(.0062, .0014, 'steel', 0, -.1015, .0315, 'x', TAU, 14); },
   sinal({p}) { for (const s of [-1, 1]) { cruz(p, .028, .06, s * .0165, -.045, .03); p.voluta(.011, .0009, 'ouro', s * .0156, .034, -.022, 'x', 0, s).paraf(.0035, s * .0156, .018, .006, s > 0 ? 'x' : '-x'); } placa(p, .0168, .014, -.02, .03, .009); p.mola(.005, .0009, .03, 6, 'steel', 0, .058, -.02); }
 };
 /* Acabamento por arma: aço azulado e nogueira na maioria; latão nas guarnições de todas e no corpo das que pedem (Colibri, bacamarte, Gatling, repetidora, Duquesa, garrucha).
    Gravação só nas de corpo de latão. Mostrador só nas armas elétricas, onde ele mede carga. */
 const LATAO = {...AL_ARMA, brass: 'latao', brassD: 'gun'}, AL_DE = {pregos: {...AL_ARMA, verdi: 'oliva'}, smg: LATAO, bacamarte: LATAO, gatling: LATAO, sinal: LATAO, revolver: LATAO};
 function montaGun(id) {
-  const al = AL_DE[id] || AL_ARMA, m = MOSTRADOR; MOSTRADOR = id === 'magneto' || id === 'arco'; const d = comAlias(al, true, () => GUN[id]()); if (!MOSTRADOR) d.dial = null; if (DET === 1 && DETALHE[id]) comAlias(al, id === 'alavanca' || al === LATAO, () => DETALHE[id](d)); MOSTRADOR = m; { const [x, y, z] = d.muz, f = {bacamarte: 0, arco: 0, colosso: 0, gatling: 0, bomba: .0125, lewis: .0075, pregos: 0, sinal: .016}[id] ?? .0068; if (f) (d.k || d.p).cyl(f, f, .003, 'soot', x - (d.k ? d.H[0] : 0), y - (d.k ? d.H[1] : 0), z - (d.k ? d.H[2] : 0) + .0085, 'z', 14); } for (const k in PECAS) if (d[k]) d[PECAS[k]] = d[k].build(); return d; }
+  const al = AL_DE[id] || AL_ARMA, m = MOSTRADOR; MOSTRADOR = id === 'magneto' || id === 'arco'; const d = comAlias(al, true, () => GUN[id]()); if (!MOSTRADOR) d.dial = null; if (DET === 1 && DETALHE[id]) comAlias(al, id === 'alavanca' || al === LATAO, () => DETALHE[id](d)); MOSTRADOR = m; { const [x, y, z] = d.muz, f = {bacamarte: 0, arco: 0, colosso: 0, gatling: 0, bomba: .0125, lewis: .0075, pregos: 0, sinal: .016, mola: .0062}[id] ?? .0068; if (f) (d.k || d.p).cyl(f, f, .003, 'soot', x - (d.k ? d.H[0] : 0), y - (d.k ? d.H[1] : 0), z - (d.k ? d.H[2] : 0) + .0085, 'z', 14); } for (const k in PECAS) if (d[k]) d[PECAS[k]] = d[k].build(); return d; }
 function gun(id) { return gunDef[id] || (gunDef[id] = montaGun(id)); }
 // Lista [geometria, posição] da arma montada, para bonecos e ícones.
 function pecas(d, id, mira, og) { const L = [[d.body, [0, 0, 0]], [d.spin, d.gp], [d.bolt, d.bp]]; if (!d.mo) L.push([d.mag, [0, 0, 0]]); if (d.cano) L.push([d.cano, d.H]); if (mira === 'ferro') L.push([d.iron, [0, 0, 0]]); else L.push([og, [0, d.rail[0], d.rail[1]]]); return L; }
@@ -386,7 +413,7 @@ const TRI = {
     m: [[0, -.1, -.3, .1, 0, 0, 0, 0], [.27, -.12, -.3, .16, .3, 0, 0, 0], [.28, -.12, -.3, .16, .3, 0, 0, 1], [.43, -.004, .055, .05, -.62, 0, 0, 1], [.52, 0, .028, .012, -.62, 0, 0, 1], [.54, 0, .028, .012, -.62, 0, 0, 0], [1, -.1, -.3, .1, 0, 0, 0, 0]],
     l: [[0, 0, 0, 0, 0, 'P', 1], [.08, 0, -.02, .01, 0, 'P', .4], [.17, 0, -.02, .1, -.13, 'V', .5], [.24, 0, -.1, -.1, .05, 'V', .4], [.3, 1, 0, 0, 0, 'F', .9], [.53, 1, 0, 0, 0, 'F', .9], [.58, 1, -.01, .0, .03, 'F', .4], [.74, 0, 0, 0, 0, 'P', 1], [1, 0, 0, 0, 0, 'P', 1]], r: [[0, 0, 0, 0, 0, 'G', 1], [1, 0, 0, 0, 0, 'G', 1]],
     ev: [[.1, 'clic'], [.19, 'ejeta'], [.5, 'solta'], [.52, 'encaixe'], [.7, 'trava']]}),
-  magneto: d => trilhaPente(d), rifle: d => trilhaPente(d), smg: d => trilhaPente(d), agulha: d => trilhaPente(d, {dir: 1}), arco: d => trilhaPente(d, {dir: 1}), mola: d => trilhaPente(d, {bp: 'D', sobe: .1}),
+  magneto: d => trilhaPente(d), rifle: d => trilhaPente(d), smg: d => trilhaPente(d), agulha: d => trilhaPente(d, {dir: 1}), arco: d => trilhaPente(d, {dir: 1}), mola: d => trilhaPente(d, {bp: 'D', sobe: .13}),
   gatling: d => { const t = trilhaPente(d, {peso: 1.5, dir: 1, sobe: .05}); return t; },
   bacamarte: () => ({ // bascula os canos, ejeta, põe dois cartuchos e fecha
     k: [[0, 0], [.08, 0], [.17, 1], [.6, 1], [.66, 0], [1, 0]], b: [[0, 0], [.72, 0], [.8, 1], [1, 1]], b0: 1,

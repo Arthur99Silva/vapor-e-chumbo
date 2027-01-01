@@ -1,6 +1,6 @@
 from base import *; import time
 SET="""(o)=>{ const P=D.P; if(o.wid){P.arm[0]={id:o.wid,mag:D.W[o.wid].pente-7>0?D.W[o.wid].pente-7:3,res:90};P.cur=0;P.tro=-1;P.sw=0;P.cls.m=o.mira||(D.MIRAS_DE[o.wid]||['ferro'])[0];D.view(o.wid,P.cls.m);D.vm.amp=(D.MIRA[P.cls.m].pip||[1])[o.zm||0];P.zm=o.zm||0;D.hud.armaT=''} P.hp=o.hp||P.max;P.alive=true;P.prot=1e9; if(o.at){P.pos.set(...o.at);P.vel.set(0,0,0)} if(o.look){P.yaw=o.look[0];P.pitch=o.look[1]} D.mouse.r=o.ads?1:0; D.mouse.l=0; for(const k of ['KeyW','ShiftLeft'])D.keys[k]=o.run?1:0;
- if(o.pre)(0,eval)('('+o.pre+')')(); const n=o.n||30; for(let i=0;i<n;i++){ if(o.hold&&o.at){P.pos.set(...o.at);} if(o.look&&!o.free){P.yaw=o.look[0];P.pitch=o.look[1];P.rp=0} if(o.fire&&i>n-9)D.mouse.l=1; D.simula(1/60);D.stepFx(1/60);D.ambiente(1/60,D.G.t);D.hud.step(1/60);} D.sombraPes();D.desenha(); }"""
+ if(o.pre)(0,eval)('('+o.pre+')')(); const n=o.n||30; for(let i=0;i<n;i++){ if(o.hold&&o.at){P.pos.set(...o.at);} if(o.look&&!o.free){P.yaw=o.look[0];P.pitch=o.look[1];P.rp=0} if(o.fire&&i>n-9)D.mouse.l=1; D.simula(1/60);D.stepFx(1/60);D.ambiente(1/60,D.G.t);D.hud.step(1/60);} D.vePedacos();D.sombraPes();D.desenha(); }"""
 async def shots(L,w=1280,h=720,**k):
     make()
     async with async_playwright() as pw:

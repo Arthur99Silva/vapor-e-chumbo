@@ -37,11 +37,19 @@ def conserta(nome,ruim,n,*T):
     dist,(iy,ix)=nd.distance_transform_edt(~bom,return_indices=True); alvo&=(dist<60)&(lab[iy,ix]==lab)
     y,x=np.nonzero(alvo); sy,sx=iy[y,x],ix[y,x]; print(nome,'conserta',len(y),'de',int(c.sum()))
     for a in T: a[y,x]=a[sy,sx]
+def beiradas(nome,*T):
+    # o vão entre as ilhas repete a borda da mais próxima, para a textura reduzida de longe não puxar preto nem a cor do vizinho
+    from PIL import ImageDraw; from scipy import ndimage as nd
+    h,w=T[0].shape[:2]; im=Image.new('L',(w,h)); dr=ImageDraw.Draw(im)
+    for d in pickle.load(open(O+nome+'.pkl','rb')).values():
+        for t in (np.asarray(d['u']).reshape(-1,3,2)*[w,h]): dr.polygon([(a,h-b) for a,b in t],fill=255,outline=255)
+    m=np.array(im)>0; iy,ix=nd.distance_transform_edt(~m,return_distances=False,return_indices=True); y,x=np.nonzero(~m)
+    for a in T: a[y,x]=a[iy[y,x],ix[y,x]]
 def texturas(nome,px):
     L=lambda n:np.load(O+f'{nome}_{n}.npy').astype(np.float32); s=lambda a:np.where(a<.0031308,a*12.92,1.055*np.clip(a,1e-9,None)**(1/2.4)-.055); u8=lambda a:np.clip(np.round(a*255),0,255).astype(np.uint8)
     cor=L('cor'); n=L('normal'); orm=L('orm'); m=L('masc'); ao=L('ao')[...,0]; h,w=cor.shape[:2]
     ruim=(n[...,2]<.56)|(np.abs(n-.5).sum(-1)<.02); n[ruim]=(.5,.5,1)
-    conserta(nome,ruim,n,cor,orm,m,ao)
+    conserta(nome,ruim,n,cor,orm,m,ao); beiradas(nome,n,cor,orm,m,ao)
     # tira o ruído da oclusão respeitando as bordas das ilhas
     val=(cor.sum(-1)>0); k=np.array([1,2,1])/4.
     for st in(1,2):
@@ -95,9 +103,22 @@ def armas3p():
         iy,ix=nd.distance_transform_edt(np.array(im)==0,return_distances=False,return_indices=True); f=w//C; y,x=(i//4)*C,(i%4)*C
         for k,a in dict(cor=cor,n=n,orm=orm,m=m).items(): a=a[iy,ix] if k!='m' else a; A[k][y:y+C,x:x+C]=a.reshape(C,f,C,f,3).mean((1,3))
     n=A['n']; sv(Image.fromarray(u8(s(A['cor']))),'armas-cor.webp',88); sv(Image.fromarray(u8(np.concatenate([n[...,0],1-n[...,1]],0))).convert('RGB'),'armas-rel.webp',86); sv(Image.fromarray(u8(A['orm'])),'armas-orm.webp',85); sv(q(Image.fromarray(u8(A['m'])),(1024,1024)),'armas-masc.webp',None)
+def junta(quais):
+    # troca no atlas só os módulos assados à parte (assa.py so=...)
+    from PIL import ImageDraw; from scipy import ndimage as nd
+    R=pickle.load(open(O+'soldados.pkl','rb')); w,h=4096,2048
+    def masc(L):
+        im=Image.new('L',(w,h)); dr=ImageDraw.Draw(im)
+        for n in L:
+            for t in (np.asarray(R[n]['u']).reshape(-1,3,2)*[w,h]): dr.polygon([(a,h-b) for a,b in t],fill=255,outline=255)
+        return np.array(im)>0
+    sim=masc(quais); nao=masc([n for n in R if n not in quais]); m=nd.binary_dilation(sim,iterations=5)&~nao
+    for k in('cor','orm','masc','normal','ao'): a=np.load(O+f'soldados_{k}.npy'); b=np.load(O+f'parte_{k}.npy'); a[m]=b[m]; a[:,w//2:]=b[:,w//2:] if all(n in quais for n in R if n.startswith(('cab','kit'))) else a[:,w//2:]; np.save(O+f'soldados_{k}.npy',a)
+    print('junta',quais,int(m.sum()),'pontos')
 if __name__=='__main__':
     qual=sys.argv[1] if len(sys.argv)>1 else 'tudo'
     if qual=='maos': maos(); sys.exit()
+    if qual=='junta': junta(sys.argv[2:]); sys.exit()
     if qual=='armas3p': armas3p(); sys.exit()
     if qual=='arma': [arma(i) for i in sys.argv[2:]]; sys.exit()
     if qual!='tex':
@@ -105,4 +126,4 @@ if __name__=='__main__':
     if qual!='malha':
         cor,n,orm,m,ao,s,u8,q,sv=texturas('soldados',(4096,2048,'soldado')); W,H=4096,2048; cor=cor*(1-m[...,2:3]*np.array([.2,.26,.3],np.float32))*(1-.24*(1-orm[...,2:3])*(1-m[...,:1]))
         sv(q(Image.fromarray(u8(s(cor))),(W,H)),'soldado-cor.webp',86); g=np.concatenate([n[...,0],1-n[...,1]],0); sv(q(Image.fromarray(u8(g)),(W,H*2)).convert('L').convert('RGB'),'soldado-rel.webp',84)
-        orm[...,0]=ao; sv(q(Image.fromarray(u8(orm)),(W,H)),'soldado-orm.webp',82); sv(q(Image.fromarray(u8(m)),(W//2,H//2)),'soldado-masc.webp',None)
+        orm[...,0]=ao; sv(q(Image.fromarray(u8(orm)),(W,H)),'soldado-orm.webp',82); sv(Image.fromarray(u8(m)).resize((W//2,H//2),Image.BOX),'soldado-masc.webp',None)

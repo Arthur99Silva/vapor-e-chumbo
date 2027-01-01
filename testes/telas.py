@@ -8,7 +8,7 @@ async def main():
         await p.evaluate("()=>{window.requestAnimationFrame=()=>0; D.comeca(); D.G.estado='jogo'}")
         await p.evaluate(SET,dict(at=[22,0,3.5],look=[.9,0],n=20,wid='vespa')); await f('w0')
         await p.evaluate(SET,dict(at=[-36,0,0],look=[-1.57,.06],n=20,wid='revolver')); await f('w1')
-        await p.evaluate("""()=>{const A=D.A;A.forEach((a,i)=>{a.k=(i*7)%13;a.d=(i*5)%9;a.as=i%4;a.sc=a.k*100+a.as*25});D.G.pts=[31,27];D.P.streak=4;D.P.pr={coruja:1};for(let i=0;i<3;i++)D.hud.feed(A[i],A[7+i],['magneto','pregos','bomba'][i],i==1);D.hud.medalha('head','Na mosca');D.hud.pts(100,'Abate');D.hud.step(1/60);D.hud.step(1/60);D.desenha()}"""); await f('w2')
+        await p.evaluate("""()=>{const A=D.A;A.forEach((a,i)=>{a.k=(i*7)%13;a.d=(i*5)%9;a.as=i%4;a.sc=a.k*100+a.as*25});D.G.pts=[31,27];D.P.streak=4;D.P.pr={coruja:1};for(let i=0;i<3;i++)D.hud.feed(A[i],A[7+i],['magneto','pregos','bomba'][i],i==1);D.hud.medalha('head','Headshot');D.hud.pts(100,'Kill');D.hud.step(1/60);D.hud.step(1/60);D.desenha()}"""); await f('w2')
         await p.evaluate("()=>{D.keys.Tab=1;D.hud.step(1/60)}"); await f('w3')
         await p.evaluate("()=>{D.keys.Tab=0;D.hud.step(1/60);D.P.prot=0;D.hurt(D.P,999,D.A[8],'agulha',{});D.simula(1/60);D.hud.step(1/60);D.desenha()}"); await f('w4')
         await p.evaluate("()=>{document.getElementById('morto').hidden=true;document.getElementById('pausa').hidden=false}"); await f('w5')

@@ -108,7 +108,7 @@ function hurt(v, dmg, src, wid, o = {}) {
 function kill(v, src, wid, o) {
   v.alive = false; v.hp = 0; v.d++; const suic = !src || src === v, sk = v.streak; v.streak = 0; v.tResp = v.isP ? 4.5 : rnd(3, 4.6); v.killer = suic ? null : src;
   const c = v.chest(); steam(c.x, c.y, c.z, 7, .8); spark(c.x, c.y, c.z, 14, 5); gears(c, 7, 4); snd('morre', c, .9); if (v.man) v.man.die(o.dir || V3(0, 0, 0), o.big || wid === 'bacamarte' || wid === 'bomba' || wid === 'agulha' || wid === 'magneto');
-  G.pts[suic ? 1 - v.team : src.team]++; for (const [a, d] of v.by) if (a !== src && a.team !== v.team && d > 25) { a.as++; a.sc += 25; if (a.isP) ganha(25, 'Assistência'); } v.by.clear();
+  G.pts[suic ? 1 - v.team : src.team]++; for (const [a, d] of v.by) if (a !== src && a.team !== v.team && d > 25) { a.as++; a.sc += 25; if (a.isP) ganha(25, 'Assist'); } v.by.clear();
   hud.feed(src, v, wid, o.hd);
   if (!suic) { src.k++; src.streak++; src.sc += 100; if (src.isP) premia(v, wid, o, sk); else botSerie(src); } if (v.isP) morri(src, wid); if (Math.max(...G.pts) >= G.lim && !DEV.semFim) fimJogo();
 }
@@ -133,7 +133,11 @@ function sense(b) {
   if (best !== b.tgt) { b.tOn = 0; b.tgt = best; } b.vis = !!best; if (best) { b.last = best.pos.clone(); b.tLast = G.t; }
   else if (G.uav[b.team] > G.t && Math.random() < .3) { const q = pick(enemies(b.team)); if (q && q.cls.v !== 'fuligem' && q.pos.distanceTo(b.pos) < 24 && b.wait <= 0 && (!b.path || Math.random() < .15)) goTo(b, q.pos); }
 }
-function goTo(b, p) { const k = findPath(nearNode(b.pos), nearNode(p)); b.path = k; b.pi = 1; return !!k; }
+function goTo(b, p) {
+  let k = findPath(nearNode(b.pos), nearNode(p)); if (!k) { // em cima da plataforma ou de um vagão, sem caminho: desce pelo ponto livre mais próximo
+    let n = null, bd = 1e9; for (const i of OKN) { const q = NAV[i], d = Math.hypot(q.x - b.pos.x, q.z - b.pos.z) + Math.max(0, q.y - b.pos.y) * 9; if (d > .5 && d < bd) { bd = d; n = q; } } k = n && [n, n]; }
+  b.path = k; b.pi = 1; return !!k;
+}
 function novaMeta(b) { const en = enemies(b.team); if (b.last && G.t - b.tLast < 7 && Math.random() < .75) return goTo(b, b.last); if (en.length && Math.random() < .62) { const q = pick(en), n = NAV[pick(OKN)]; let best = n, bd = 1e9; for (let i = 0; i < 9; i++) { const m = NAV[pick(OKN)], d = Math.hypot(m.x - q.pos.x, m.z - q.pos.z); if (d < bd) { bd = d; best = m; } } return goTo(b, best); } let n = NAV[pick(OKN)]; for (let i = 0; i < 5 && Math.abs(n.x) > 26; i++) n = NAV[pick(OKN)]; goTo(b, n); }
 function follow(b, out) { const p = b.path; if (!p || b.pi >= p.length) { b.path = null; return false; } for (let k = Math.min(p.length - 1, b.pi + 5); k > b.pi; k--) if (walkLine(b.pos, p[k])) { b.pi = k; break; } const n = p[b.pi], dx = n.x - b.pos.x, dz = n.z - b.pos.z, d = Math.hypot(dx, dz); if (d < .45) { b.pi++; if (b.pi >= p.length) { b.path = null; return false; } } out.set(dx / (d || 1), 0, dz / (d || 1)); return true; }
 const _d = V3(), _mz = V3();

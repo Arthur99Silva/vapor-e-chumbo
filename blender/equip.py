@@ -1,12 +1,12 @@
 # Equipamento de cada classe, preso ao tronco.
 from corpo import *
 def cartucheira(p,S,c,n,of=.012,N=40,passo=.0165,a0=0,a1=TAU):
-    P,Q=S.volta(c,n,a0,a1,N=N,of=of); fe=abs(a1-a0-TAU)<1e-6; p.fita(P,Q,.036,.004,'couro_e',n=(3,1),fechada=fe); fr=P[:,2]<.09; p.sol=True; (p.fita(P[fr] if not fe else np.roll(P,-int(np.argmax(P[:,2])),0),Q[fr] if not fe else np.roll(Q,-int(np.argmax(P[:,2])),0),.05,.017,'ouro',n=(1,1))); p.sol=False; o9=p.soh; p.soh=True; C=np.concatenate([P,P[:1]]) if fe else P; Qc=np.concatenate([Q,Q[:1]]) if fe else Q; L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]; m=int(L[-1]/passo)
+    p.grp='cartucho'; P,Q=S.volta(c,n,a0,a1,N=N,of=of); fe=abs(a1-a0-TAU)<1e-6; p.fita(P,Q,.036,.004,'couro_e',n=(3,1),fechada=fe); fr=P[:,2]<.09; p.sol=True; (p.fita(P[fr] if not fe else np.roll(P,-int(np.argmax(P[:,2])),0),Q[fr] if not fe else np.roll(Q,-int(np.argmax(P[:,2])),0),.05,.017,'ouro',n=(1,1))); p.sol=False; o9=p.soh; p.soh=True; C=np.concatenate([P,P[:1]]) if fe else P; Qc=np.concatenate([Q,Q[:1]]) if fe else Q; L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]; m=int(L[-1]/passo)
     for i in range(m):
         t=(i+.5)/m*L[-1]; q=np.array([np.interp(t,L,C[:,k]) for k in range(3)]); qn=norm(np.array([np.interp(t,L,Qc[:,k]) for k in range(3)])); tg=norm(np.array([np.interp(min(t+.004,L[-1]),L,C[:,k])-np.interp(max(t-.004,0),L,C[:,k]) for k in range(3)])); b=np.cross(tg,qn); 
         if q[2]>.08: continue
         p.push(q+qn*.0095,np.stack([tg,b,np.cross(tg,b)],1)); p.rev([(0,-.026),(.0062,-.026),(.0062,-.0245),(.0053,-.0235),(.0056,.011),(.0042,.0155),(.0042,.0165),(.0036,.022),(.0015,.0275),(0,.028)],'ouro',seg=(20,6),b=.0004); p.cil(.0066,.011,'couro',(0,-.003,0),seg=(20,6),b=.001); p.pop()
-    p.soh=o9
+    p.soh=o9; p.grp=None
 def k_pith(p):
     T=tronco(); p.osso=1; cartucheira(p,T.S,(0,1.2,0),(-.6,.62,-.02),of=.013)
     p.rev([(0,-.17),(.03,-.17),(.052,-.16),(.056,-.15),(.056,.15),(.052,.16),(.03,.17),(0,.17)],'la',(0,1.405,.215),ax='x',seg=(48,14),b=.008)

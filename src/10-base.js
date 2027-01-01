@@ -41,10 +41,10 @@ function normalFrom(ctx, k) {
   o.putImageData(im, 0, 0); return o.c;
 }
 function toTex(c, srgb) { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
-function tex(S, fn, k = 2, g = 16) {
+function tex(S, fn, k = 2, g = 16, tipo = 0) {
   const a = cv(S), h = cv(S), e = cv(S); h.fillStyle = '#808080'; h.fillRect(0, 0, S, S); e.fillStyle = '#000'; e.fillRect(0, 0, S, S);
   fn(a, h, S, e); grain(a, g); grain(h, 10);
-  return {map: toTex(a.c, true), normalMap: toTex(normalFrom(h, k)), e: e.c};
+  return {map: toTex(a.c, true), normalMap: toTex(normalFrom(h, k)), e: e.c, tipo};
 }
 const blot = (c, S, n, cols, r0, r1, al) => { for (let i = 0; i < n; i++) { const x = sr(S), y = sr(S), r = sr(r0, r1), col = spick(cols); for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { if (x + ox + r < 0 || x + ox - r > S || y + oy + r < 0 || y + oy - r > S) continue; const g = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); g.addColorStop(0, col + al); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); } } };
 
@@ -62,7 +62,7 @@ function texCobble() { // paralelepípedo de granito, 17 × 26 cm, molhado
       const q = h.createRadialGradient(x + w * sr(.35, .65), y + hh * sr(.35, .65), 1, x + w / 2, y + hh / 2, cw * .6); q.addColorStop(0, `rgb(${al},${al},${al})`); q.addColorStop(.6, `rgb(${al * .86 | 0},${al * .86 | 0},${al * .86 | 0})`); q.addColorStop(1, '#3a3a3a'); h.fillStyle = q; h.beginPath(); h.roundRect(x, y, w, hh, k); h.fill();
     }
     _s = 5; blot(a, S, 22, ['#0c0d0e', '#2b2621', '#3c4043'], 40, 190, '3c');
-  }, 2.8, 12);
+  }, 2.8, 12, 3);
 }
 function brickBase(a, h, S, R, C, cols, mortar) {
   a.fillStyle = mortar; a.fillRect(0, 0, S, S); h.fillStyle = '#4a4a4a'; h.fillRect(0, 0, S, S); _s = 12; blot(a, S, 26, ['#2c2a28', '#6d6961'], 20, 130, '40');
@@ -76,14 +76,14 @@ function brickBase(a, h, S, R, C, cols, mortar) {
   _s = 40;
 }
 const BRICK = ['#6c4333', '#5f3a2c', '#784d39', '#4f3730', '#81573f', '#644436', '#57392e'];
-const texBrick = () => tex(1024, (a, h, S) => { brickBase(a, h, S, 34, 11, BRICK, '#46433f'); blot(a, S, 16, ['#0d0c0c', '#15110f', '#9a9488'], 80, 330, '2c'); escorre(a, S, 13, '8,8,9', .3); escorre(a, S, 4, '176,172,160', .1); }, 2.6, 14);
+const texBrick = () => tex(1024, (a, h, S) => { brickBase(a, h, S, 34, 11, BRICK, '#46433f'); blot(a, S, 16, ['#0d0c0c', '#15110f', '#9a9488'], 80, 330, '2c'); escorre(a, S, 13, '8,8,9', .3); escorre(a, S, 4, '176,172,160', .1); }, 2.6, 14, 1);
 function texIron() { // chapas grandes, rebite discreto, ferrugem saindo das emendas
   return tex(1024, (a, h, S) => {
     a.fillStyle = '#4c5254'; a.fillRect(0, 0, S, S); blot(a, S, 40, ['#33393c', '#584538', '#646b6e', '#3b332f'], 40, 260, '4a'); escorre(a, S, 10, '12,12,12', .28); h.fillStyle = '#a0a0a0'; h.fillRect(0, 0, S, S); blot(h, S, 30, ['#7c7c7c', '#b4b4b4'], 60, 220, '40');
     for (let i = 0; i < 110; i++) { a.strokeStyle = `rgba(190,198,200,${sr(.02, .1)})`; a.lineWidth = sr(.5, 1.6); a.beginPath(); const x = sr(S), y = sr(S); a.moveTo(x, y); a.lineTo(x + sr(-90, 90), y + sr(-10, 10)); a.stroke(); }
     for (const [x, y] of [[0, 0], [S / 2, S / 2]]) for (const o of [0, -S]) { const X = x + o, w = S, H = S / 2; a.strokeStyle = '#121415'; a.lineWidth = 4; a.strokeRect(X, y, w, H); h.strokeStyle = '#2c2c2c'; h.lineWidth = 6; h.strokeRect(X, y, w, H);
       for (let i = 0; i < 8; i++) for (const py of [y + 20, y + H - 20]) { const px = X + 40 + i * (w - 80) / 7; if (px < -9 || px > S + 9) continue; a.fillStyle = '#1c2022'; a.beginPath(); a.arc(px + 1, py + 2, 8, 0, TAU); a.fill(); a.fillStyle = '#4c5356'; a.beginPath(); a.arc(px, py, 6.4, 0, TAU); a.fill(); h.fillStyle = '#f2f2f2'; h.beginPath(); h.arc(px, py, 7.4, 0, TAU); h.fill(); if (sr() < .3) { const g = a.createLinearGradient(0, py, 0, py + 120); g.addColorStop(0, 'rgba(98,54,30,.42)'); g.addColorStop(1, 'rgba(98,54,30,0)'); a.fillStyle = g; a.fillRect(px - 4, py + 4, sr(5, 11), 116); } } }
-  }, 2.4, 12);
+  }, 2.4, 12, 2);
 }
 function texWood() { // tábuas cinza, castigadas pelo tempo
   return tex(512, (a, h, S) => {
@@ -116,7 +116,7 @@ function texFacade(seed, lit) {
       for (let k = 0; k < 5; k++) { const X = x + sr(-14, w), l = sr(60, 150), W = sr(8, 34), gg = a.createLinearGradient(0, y + H + 18, 0, y + H + 18 + l); gg.addColorStop(0, 'rgba(5,5,6,.5)'); gg.addColorStop(1, 'rgba(5,5,6,0)'); a.fillStyle = gg; a.fillRect(X, y + H + 18, W, l); }
     }
     a.fillStyle = '#5a554d'; a.fillRect(0, 0, S, 17); a.fillStyle = 'rgba(0,0,0,.5)'; a.fillRect(0, 17, S, 9); h.fillStyle = '#fff'; h.fillRect(0, 0, S, 17);
-  }, 2.4, 12);
+  }, 2.4, 12, 1);
 }
 function texRoof() {
   return tex(256, (a, h, S) => { for (let i = 0; i < S; i++) { const k = Math.sin(i / S * TAU * 8) * .5 + .5, v = 32 + k * 30; a.fillStyle = `rgb(${v | 0},${v * 1.03 | 0},${v * 1.06 | 0})`; a.fillRect(i, 0, 1, S); h.fillStyle = `rgb(${k * 255 | 0},${k * 255 | 0},${k * 255 | 0})`; h.fillRect(i, 0, 1, S); } blot(a, S, 14, ['#4a3326', '#0f0f10', '#5d6264'], 14, 60, '55'); }, 1.4);
@@ -136,31 +136,46 @@ function paintMaterial(o) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMR;varying vec3 vOP;${HASH}
       vec3 relevo(vec3 p,vec3 n,float h,float fd){vec3 sx=dFdx(p),sy=dFdy(p),a=cross(sy,n),b=cross(n,sx);float d=dot(sx,a)*fd;return normalize(abs(d)*n-sign(d)*(dFdx(h)*a+dFdy(h)*b));}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 q=vOP*${E.toFixed(1)};float wn=vn(q)*.6+vn(q*3.1)*.4,sup=floor(.5-min(vMR.z,0.)),alt=0.,rgx=0.,px=length(fwidth(vOP));diffuseColor.rgb*=mix(.74,1.14,wn);bool met=vMR.x>.6;
+        vec3 q=vOP*${E.toFixed(1)};float wn=vn(q)*.6+vn(q*3.1)*.4,sup=floor(.5-min(vMR.z,0.)),alt=0.,rgx=0.,px=length(fwidth(vOP));diffuseColor.rgb*=mix(mix(.74,.88,aOn),mix(1.14,1.1,aOn),wn);bool met=vMR.x>.6;float aS=1.-.65*aOn;
         float perto=1.-smoothstep(${(.0009 * fino).toFixed(5)},${(.0042 * fino).toFixed(5)},px);
         vec3 nq=normalize(vNormal);float cu=length(fwidth(nq))/max(px,1e-6),qn=smoothstep(${quina[0].toFixed(1)},${quina[1].toFixed(1)},cu)*smoothstep(.25,.6,wn+.12);
-        if(met){if(vColor.r>vColor.b*1.7)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.1,.1,.08),smoothstep(.62,.8,vn(q*.8+7.))*${pat.toFixed(2)}*(1.-qn));
-          float ris=vn(vOP*vec3(1500.,90.,420.)/${fino.toFixed(1)}),fos=smoothstep(.72,.86,vn(vOP*${(cova < .4 ? 210 : 640).toFixed(1)}/${fino.toFixed(1)}+3.));fos*=${cova.toFixed(2)};diffuseColor.rgb*=1.-fos*.3*perto;alt=(ris*.00005-fos*.00022)*perto*${fino.toFixed(1)};rgx=(ris-.5)*.16*perto+fos*.2*perto;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35+.09,qn*.75);rgx-=qn*.12;}
-        else if(sup==1.){float w=vn(vOP*vec3(60.,60.,7.)/${fino.toFixed(1)}),r=sin((vOP.y*210./${fino.toFixed(1)}+vOP.x*120./${fino.toFixed(1)}+w*9.))*.5+.5,f=vn(vOP*vec3(1100.,1100.,46.)/${fino.toFixed(1)});diffuseColor.rgb*=mix(.58,1.26,r*.55+f*.45);alt=(f*.00018+r*.00012)*perto*${fino.toFixed(1)};rgx=(f-.5)*.2;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.5+.02,qn*.4);}
+        if(met){if(vColor.r>vColor.b*1.7)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.1,.1,.08),smoothstep(.62,.8,vn(q*.8+7.))*${pat.toFixed(2)}*(1.-qn)*aS);
+          float ris=vn(vOP*vec3(1500.,90.,420.)/${fino.toFixed(1)}),fos=smoothstep(.72,.86,vn(vOP*${(cova < .4 ? 210 : 640).toFixed(1)}/${fino.toFixed(1)}+3.));fos*=${cova.toFixed(2)}*aS;diffuseColor.rgb*=1.-fos*.3*perto;{float lA=dot(diffuseColor.rgb,vec3(.3,.5,.2));diffuseColor.rgb=mix(diffuseColor.rgb,max(mix(vec3(lA),diffuseColor.rgb,1.2),vec3(0.))*1.1,aOn);}alt=(ris*.00005-fos*.00022)*perto*${fino.toFixed(1)};rgx=(ris-.5)*.16*perto+fos*.2*perto;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(1.35+.3*aOn)+.09,qn*(.75+.2*aOn));rgx-=qn*.12+.05*aOn;}
+        else if(sup==1.){float w=vn(vOP*vec3(60.,60.,7.)/${fino.toFixed(1)}),r=sin((vOP.y*210./${fino.toFixed(1)}+vOP.x*120./${fino.toFixed(1)}+w*9.))*.5+.5,f=vn(vOP*vec3(1100.,1100.,46.)/${fino.toFixed(1)});diffuseColor.rgb*=mix(mix(.58,.8,aOn),mix(1.26,1.14,aOn),r*.55+f*.45);alt=(f*.00018+r*.00012)*perto*${fino.toFixed(1)};rgx=(f-.5)*.2;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.5+.02,qn*.4);}
         else if(sup==2.){float k=${(620 / fino).toFixed(1)};float t=sin((vOP.x+vOP.z)*k+sin(vOP.y*k*.5)*1.2)*sin(vOP.y*k),dob=vn(vOP*vec3(26.,9.,26.)/${fino.toFixed(1)});diffuseColor.rgb*=mix(1.,.95+t*.05,perto)*mix(.8,1.12,dob);alt=(t*.00006*perto+dob*.0055)*${fino.toFixed(1)};}
         else if(sup==3.){float g=vn(vOP*760./${fino.toFixed(1)}),c=abs(vn(vOP*vec3(95.,60.,95.)/${fino.toFixed(1)})-.5)*2.;diffuseColor.rgb*=mix(1.,.82+g*.3,perto)*mix(.72,1.1,smoothstep(0.,.35,c));alt=(g*.0002*perto+smoothstep(0.,.3,c)*.0011)*${fino.toFixed(1)};rgx=(g-.5)*.18*perto;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.7+.03,qn*.5);}`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMR.y+(wn-.5)*.28+rgx,.05,1.);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMR.y+(wn-.5)*.28*(1.-.5*aOn)+rgx+(met||vMR.y<.2?0.:.14*aOn),.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMR.x;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(alt!=0.)normal=relevo(-vViewPosition,normal,alt,faceDirection);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor.rgb*max(vMR.z,0.);' + (rim ? `float rf=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);float lg=smoothstep(7.,30.,length(vViewPosition));totalEmissiveRadiance+=(vec3(.34,.38,.42)+vColor.rgb*1.6)*rf*${rim.toFixed(2)}*(1.+lg*1.1)+vColor.rgb*lg*.16;` : ''));
   };
-  const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); if (luz) ligaLuz(s, 0); }; m.customProgramCacheKey = () => 'paint' + JSON.stringify(o); return m;
+  const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); if (rim || !luz) estilo(s); if (luz) ligaLuz(s, 0); }; m.customProgramCacheKey = () => 'paint' + JSON.stringify(o); return m;
 }
 const matProp = paintMaterial({esc: 1.6, quina: [16, 60], fino: 9, cova: .25}), matGun = paintMaterial({esc: 70, pat: .1, cova: .18, luz: 0}), matMan = paintMaterial({esc: 16, pat: .3, rim: .36, quina: [55, 190], fino: 2.6, cova: .5});
+/* Micro-acabamento por superfície, todo no shader e desligável (dOn). molha vai de 0 a 1: alisa o relevo, baixa a rugosidade e recebe o reflexo das lâmpadas em ligaLuz.
+   Tijolo: grão de pincel, umidade que sobe do chão com borda irregular, limo e salitre. Ferro: ferrugem nas manchas, escorrida para baixo. Calçamento: poças rasas e pedra úmida. */
+const MICRO = ['', `{float pg=vn(vWP*vec3(13.,34.,13.))*.6+vn(vWP*vec3(41.,70.,41.)+9.)*.4,sb=vWP.y-.12-gm*1.15;float um=(1.-smoothstep(0.,.75,sb))*dOn,bd=exp(-pow((sb-.62)/.13,2.))*dOn;
+    diffuseColor.rgb*=1.+(pg-.5)*.30*dOn;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.50,.58,.50),um*.85);diffuseColor.rgb+=vec3(.030,.032,.028)*bd*smoothstep(.4,.75,pg);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.036,.018),um*smoothstep(.56,.78,pg*.5+gm*.5)*.55);molha=um*.42*smoothstep(.35,.65,pg);}`,
+  `{float r1=vn(vWP*vec3(2.3,2.9,2.3)+3.),r2=vn(vWP*vec3(11.,2.2,11.)),fr=smoothstep(.56,.80,r1*.62+r2*.42+(1.-smoothstep(0.,1.,vWP.y))*.10)*dOn,gr=vn(vWP*58.);
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.085,.036,.016),vec3(.155,.074,.032),gr),fr*.68);diffuseColor.rgb*=1.+(gr-.5)*.16*dOn;ferr=fr;}`,
+  `{float p1=vn(vec3(vWP.xz*.42,1.7))*.62+vn(vec3(vWP.xz*1.35,5.1))*.38,pz=smoothstep(.575,.665,p1+.05*gm)*dOn,jt=dot(texture2D(map,vMapUv,.6).rgb,vec3(.33));
+    float ud=dOn*mix(.22,.5,smoothstep(.30,.58,p1));molha=max(pz*.97,ud*.55*(1.-smoothstep(.06,.02,jt)));diffuseColor.rgb*=1.-.34*ud-.38*pz;diffuseColor.rgb*=1.+(vn(vWP*vec3(23.,1.,23.))-.5)*.18*dOn;}`];
+const MICRO_R = ['', 'roughnessFactor=mix(roughnessFactor,.34,molha);', 'roughnessFactor=mix(roughnessFactor,.9,ferr);', 'roughnessFactor=mix(roughnessFactor,mix(.30,.07,smoothstep(.55,.95,molha)),smoothstep(.02,.5,molha));'];
 // Paredes e chão: escurece perto do solo, como fuligem acumulada.
 function worldMat(t, {noGrime, luz = 1, ...o} = {}) {
+  const tipo = t.tipo || 0; // 1 tijolo, 2 chapa de ferro, 3 calçamento
   const m = new THREE.MeshStandardMaterial({map: t.map, normalMap: t.normalMap, roughness: .85, metalness: 0, ...o});
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;' + HASH)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat gm=vn(vWP*.35)*.6+vn(vWP*1.3)*.4;diffuseColor.rgb*=mix(.7,1.2,gm);' + (noGrime ? '' : 'diffuseColor.rgb*=mix(.4,1.,smoothstep(-.1,1.7,vWP.y+gm*.9));diffuseColor.rgb*=mix(1.,.62,smoothstep(.5,.85,vn(vec3(vWP.x*1.9,vWP.y*.16,vWP.z*1.9))));'));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;float ferr=0.;' + HASH)
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,diffuse*mix(texture2D(map,vMapUv,.9).rgb,texture2D(map,vMapUv,5.).rgb,.56),.88*aOn);')
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1. - .45 * aOn) * (1. - .92 * molha);'))
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat gm=vn(vWP*.35)*.6+vn(vWP*1.3)*.4;diffuseColor.rgb*=mix(mix(.7,.86,aOn),mix(1.2,1.16,aOn),gm);{float lA=dot(diffuseColor.rgb,vec3(.3,.5,.2));vec3 cA=max(mix(vec3(lA),diffuseColor.rgb,1.28),vec3(0.))*1.12*mix(vec3(.93,.98,1.1),vec3(1.08,.99,.9),vn(vWP*.21+4.));diffuseColor.rgb=mix(diffuseColor.rgb,cA,aOn);}' + (noGrime ? '' : 'diffuseColor.rgb*=mix(mix(.4,.58,aOn),1.,smoothstep(-.1,1.7,vWP.y+gm*.9));diffuseColor.rgb*=mix(1.,mix(.62,.84,aOn),smoothstep(.5,.85,vn(vec3(vWP.x*1.9,vWP.y*.16,vWP.z*1.9))));') + MICRO[tipo])
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor=roughness;${MICRO_R[tipo]}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=mix(vec3(1.),mix(vec3(1.38,1.12,.74),vec3(1.5,.92,.40),sOn),aOn);'); // janelas mais âmbar; no clima sombrio, óleo sujo
   };
-  const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); ligaLuz(s, luz); }; m.customProgramCacheKey = () => 'world' + (noGrime ? 1 : 0) + luz; return m;
+  const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); ligaLuz(s, luz); }; m.customProgramCacheKey = () => 'world' + (noGrime ? 1 : 0) + luz + '|' + tipo; return m;
 }
 
 /* ═════════ Pintor: monta modelos a partir de formas simples e funde tudo ═════════ */
@@ -168,7 +183,7 @@ function worldMat(t, {noGrime, luz = 1, ...o} = {}) {
 const STY = {
   brass: [0xb8893f, 1, .3], brassD: [0x7a5a2c, 1, .42], copper: [0x8f5438, 1, .38], iron: [0x3b4042, .85, .58], steel: [0x868d91, 1, .34], gun: [0x2f3335, .9, .44], black: [0x141516, .5, .5], ouro: [0xd0a24e, 1, .26],
   latao: [0xb8893f, 1, .3], cobre: [0x8f5438, 1, .38], azul: [0x4d5153, .95, .38], velho: [0x55595a, .9, .52], tubo: [0x40474a, .62, .6], loco: [0x1e3a31, .45, .36], patina: [0x5f8c7d, .25, .75], cal: [0xa9a69c, 0, .9], oliva: [0x46553f, .3, .52],
-  wood: [0x6b3b20, 0, .42, -1], woodL: [0x71604c, 0, .7, -1], woodD: [0x2e2019, 0, .5, -1], leather: [0x46301f, 0, .66, -3], leatherD: [0x261c16, 0, .74, -3], glove: [0x4a3626, 0, .72, -3], cloth: [0x34383a, 0, .92, -2], coatA: [0x3a4246, 0, .88, -2], coatB: [0x4a2a21, 0, .88, -2], linho: [0x9d9482, 0, .92, -2], pele: [0x7d6a52, 0, .95, -2], la: [0x46433e, 0, .95, -2],
+  wood: [0x6b3b20, 0, .42, -1], woodL: [0x71604c, 0, .7, -1], woodD: [0x2e2019, 0, .5, -1], leather: [0x46301f, 0, .66, -3], leatherD: [0x261c16, 0, .74, -3], leatherR: [0x5a1c18, 0, .6, -3], bronze: [0x4a3524, .92, .42], glove: [0x4a3626, 0, .72, -3], cloth: [0x34383a, 0, .92, -2], coatA: [0x3a4246, 0, .88, -2], coatB: [0x4a2a21, 0, .88, -2], linho: [0x9d9482, 0, .92, -2], pele: [0x7d6a52, 0, .95, -2], la: [0x46433e, 0, .95, -2],
   verdi: [0x3f4f49, .4, .6], enamel: [0xd6d1c3, 0, .4], red: [0x93241a, .1, .52], stone: [0x6a675f, 0, .92], soot: [0x161616, .2, .9], rubber: [0x151515, 0, .9], vidro: [0x223033, .3, .06],
   teal: [0x9fd2f2, 0, .4, 2.6], ember: [0xff4318, 0, .4, 3.4], lamp: [0xffc482, 0, .4, 3.6], arc: [0x9fdcff, 0, .3, 2], merc: [0xff3a22, 0, .3, 2.6], lit: [0xff8a3a, 0, .5, 1.5]
 };
@@ -207,7 +222,7 @@ class Painter {
   dome(r, s, x, y, z, k = 1, rx = 0, ry = 0, rz = 0) { const g = new THREE.SphereGeometry(r, sg(18, 8), sg(8, 4), 0, TAU, 0, PI / 2); g.scale(1, k, 1); return this.add(g, s, x, y, z, rx, ry, rz); }
   tor(R, r, s, x, y, z, ax = 'z', arc = TAU, seg = 20) { const g = new THREE.TorusGeometry(R, r, sg(6, 4), sg(seg, 8), arc); if (ax === 'y') g.rotateX(PI / 2); if (ax === 'x') g.rotateY(PI / 2); return this.add(g, s, x, y, z); }
   cap(r, l, s, x, y, z, rx, ry, rz) { return this.add(new THREE.CapsuleGeometry(r, l, sg(4, 2), sg(10)), s, x, y, z, rx, ry, rz); }
-  lathe(pts, s, x, y, z, ax = 'y', seg = 18, sx = 1, sz = 1) { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg < 8 ? seg : sg(seg, 8)); g.scale(sx, 1, sz); if (ax === 'z') g.rotateX(PI / 2); if (ax === '-z') g.rotateX(-PI / 2); if (ax === 'x') g.rotateZ(-PI / 2); return this.add(g, s, x, y, z); }
+  lathe(pts, s, x, y, z, ax = 'y', seg = 18, sx = 1, sz = 1) { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg < 8 ? seg : sg(seg, 8)); g.scale(sx, 1, sz); if (ax === 'z') g.rotateX(PI / 2); if (ax === '-z') g.rotateX(-PI / 2); if (ax === 'x') g.rotateZ(-PI / 2); if (ax === '-x') g.rotateZ(PI / 2); return this.add(g, s, x, y, z); }
   tube(pts, r, s, seg = 14, rs = 7) { return this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), false, 'catmullrom', .35), sg(seg), r, sg(rs, 4)), s); }
   gear(r, t, d, s, x, y, z, ax = 'z', hole, sp) { if (!ENFEITE) return this; const g = gearGeo(r, t, d, hole, sp); if (ax === 'x') g.rotateY(PI / 2); if (ax === 'y') g.rotateX(PI / 2); return this.add(g, s, x, y, z); }
   limb(a, b, r1, r2, s, seg = 9) { const A = V3(...a), B = V3(...b), d = B.clone().sub(A), l = d.length(), g = new THREE.CylinderGeometry(r2, r1, l, sg(seg)); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_up, d.normalize())); A.add(B).multiplyScalar(.5); return this.add(g, s, A.x, A.y, A.z); }

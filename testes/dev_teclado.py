@@ -24,6 +24,6 @@ async def main():
         for k in ['coruja','sentinela','zepelim','colosso']: await c(f'[data-k={k}][data-q="0"]')
         await e('series suas',1500); print(await p.evaluate("[D.G.ent.length,!!D.P.mech]")); await c('[data-b=armas]'); await c('[data-w=lewis]'); await e('lewis'); print(await p.evaluate("[!!D.P.mech,D.P.arm[0].id]"))
         await c('[data-b=series]'); await c('[data-k=morteiro][data-q="0"]'); await e('morteiro seu',1200); print(await p.evaluate("!!D.hud.mp")); await p.keyboard.press('Escape'); await e('Esc mapa',400)
-        await p.keyboard.press('F2'); await c('[data-b=partida]'); await c('[data-a=vence]'); await e('vence',9000); print(await p.evaluate("document.getElementById('fi-s').textContent"))
+        await p.keyboard.press('F2'); await c('[data-b=partida]'); await c('[data-a=vence]'); await p.evaluate('()=>{D.G.tf=.04}'); await p.wait_for_function("D.G.estado==='fim'",timeout=60000); await e('vence',500); print(await p.evaluate("document.getElementById('fi-s').textContent"))
         await p.keyboard.press('F2'); await e('F2 no fim',900); await p.evaluate("()=>{D.DEV.fecha()}"); await p.wait_for_timeout(1500); await p.keyboard.press('KeyP'); await e('pausa'); await p.click('#b-devp'); await e('menu dev da pausa'); await c('#dv-x'); await p.wait_for_timeout(1500); await p.keyboard.press('KeyP'); await p.click('#b-sair'); await e('sair'); await p.click('#jogar'); await e('normal de novo',1200); await b.close()
 asyncio.run(main())

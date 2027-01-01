@@ -46,7 +46,7 @@ def metal(q,cor,ru,pat=(.03,.025,.02),sujo=.6,patina=None,quina=1.6,risco=1):
 def couro(q,cor,ru=.62,claro=2.1):
     s=q; g=s.ruido(24,5,.6); v=s.voro(420); v2=s.ruido(60,6,.7,dist=.6); ao=s.ao(.018); ed=s.mat('MULTIPLY',s.quina(.003),s.faixa(g,.35,.6)); c=s.mix(s.faixa(g,.3,.7),tuple(x*.62 for x in cor),tuple(x*1.25 for x in cor)); c=s.mix(s.faixa(v2,.5,.72,0,.5),c,tuple(x*.45 for x in cor)); c=s.mix(s.faixa(ao,.9,.3,0,.75),c,tuple(x*.25 for x in cor)); c=s.mix(s.mat('MULTIPLY',ed,.7),c,tuple(min(1,x*claro+.03) for x in cor)); r=s.mat('ADD',ru,s.mat('MULTIPLY',s.mat('SUBTRACT',g,.5),.4),cl=True); n=s.bump(s.mat('ADD',s.mat('MULTIPLY',v,.6),s.faixa(v2,.4,.6)),.0006,.7); return c,r,0,n,(0,0,0)
 def pano(q,cor,time=0,trama=560,ru=.92,desb=.5):
-    s=q; g=s.ruido(14,6,.65); fi=s.ruido(260,3); ao=s.ao(.03); w=s.no('ShaderNodeTexWave',wave_type='BANDS',bands_direction='DIAGONAL'); s.liga(s.coord(),w.inputs[0]); w.inputs['Scale'].default_value=trama*.32; w.inputs['Distortion'].default_value=1.2; w.inputs['Detail'].default_value=1; ed=s.quina(.004); c=s.mix(s.faixa(g,.3,.72),tuple(x*.7 for x in cor),tuple(x*1.22 for x in cor)); c=s.mix(s.mat('MULTIPLY',fi,.35),c,tuple(x*.6 for x in cor)); c=s.mix(s.faixa(ao,.92,.3,0,.7),c,tuple(x*.3 for x in cor)); c=s.mix(s.mat('MULTIPLY',ed,desb*.6),c,tuple(min(1,x*1.6+.03) for x in cor)); n=s.bump(s.mat('ADD',s.mat('MULTIPLY',w.outputs['Fac'] if 'Fac' in w.outputs else w.outputs[1],.5),s.mat('MULTIPLY',fi,.8)),.0007,.6); return c,ru,0,n,(time,0,0)
+    s=q; g=s.ruido(14,6,.65); fi=s.ruido(260,3); ao=s.ao(.03); w=s.no('ShaderNodeTexWave',wave_type='BANDS',bands_direction='DIAGONAL'); s.liga(s.coord(),w.inputs[0]); w.inputs['Scale'].default_value=trama*.32; w.inputs['Distortion'].default_value=1.2; w.inputs['Detail'].default_value=1; ed=s.quina(.004); c=s.mix(s.faixa(g,.3,.72),tuple(x*.7 for x in cor),tuple(x*1.22 for x in cor)); c=s.mix(s.mat('MULTIPLY',fi,.35),c,tuple(x*.6 for x in cor)); c=s.mix(s.faixa(ao,.92,.3,0,.7),c,tuple(x*.3 for x in cor)); c=s.mix(s.mat('MULTIPLY',ed,desb*.6),c,tuple(min(1,x*1.6+.03) for x in cor)); n=s.bump(s.mat('ADD',s.mat('MULTIPLY',w.outputs['Fac'] if 'Fac' in w.outputs else w.outputs[1],.10),s.mat('MULTIPLY',fi,.9)),.0007,.6); return c,ru,0,n,(time,0,0)
 def liso(q,cor,ru,me=0,brilho=0,time=0):
     s=q; g=s.ruido(30,4); return s.mix(s.faixa(g,.3,.7),tuple(x*.88 for x in cor),cor),s.mat('ADD',ru,s.mat('MULTIPLY',s.mat('SUBTRACT',g,.5),.2)),me,None,(time,brilho,0)
 def pele(q,cor):
@@ -54,20 +54,27 @@ def pele(q,cor):
     s=q; a=s.no('ShaderNodeAttribute',attribute_name='pele'); sp=s.no('ShaderNodeSeparateColor'); s.liga(a.outputs['Color'],sp.inputs[0]); R,G,B=sp.outputs[0],sp.outputs[1],sp.outputs[2]; g=s.ruido(28,6,.62); f=s.ruido(170,4,.6); ao=s.ao(.012,12)
     c=s.mix(s.faixa(g,.3,.7),tuple(x*.86 for x in cor),tuple(min(1,x*1.1) for x in cor)); c=s.mix(s.mat('MULTIPLY',R,.6),c,(cor[0]*1.02,cor[1]*.56,cor[2]*.52)); c=s.mix(s.mat('MULTIPLY',s.faixa(f,.6,.74),.28),c,(cor[0]*.62,cor[1]*.42,cor[2]*.34)); c=s.mix(s.mat('MULTIPLY',G,s.faixa(s.ruido(1300,2),.38,.62,.25,1)),c,(cor[0]*.26,cor[1]*.22,cor[2]*.22)); c=s.mix(s.faixa(ao,.88,.3,0,.6),c,(cor[0]*.5,cor[1]*.28,cor[2]*.22)); c=s.mix(s.mat('MULTIPLY',s.faixa(s.ruido(20,7,.7),.44,.66),s.mat('ADD',.12,s.mat('MULTIPLY',B,.75))),c,(.035,.026,.02))
     r=s.mat('ADD',.46,s.mat('MULTIPLY',g,.2)); po=s.voro(1500); ru=s.ruido(90,5,.7,dist=.8); n=s.bump(s.mat('ADD',s.mat('MULTIPLY',po,.35),s.mat('MULTIPLY',ru,.8)),.00055,.55); return c,r,0,n,(0,0,1)
+def olho_(q):
+    """branco do olho, mais escuro e rosado perto da pálpebra"""
+    s=q; a=s.ao(.007,16); g=s.ruido(140,4,.7,dist=1.5); c=s.mix(s.faixa(a,.35,.95),(.27,.13,.095),(.70,.655,.60)); return s.mix(s.mat('MULTIPLY',s.faixa(g,.58,.7),.3),c,(.45,.12,.08)),.1,0,None,(0,0,0)
 def cabelo(q,cor):
-    s=q; a=s.no('ShaderNodeAttribute',attribute_name='fio'); f=s.ruido(1,4,.6,s.escala(900,60,900)); g=s.ruido(40,3); c=s.mix(s.faixa(f,.3,.7),tuple(x*.45 for x in cor),tuple(min(1,x*1.7) for x in cor)); c=s.mix(s.faixa(s.ao(.01),.9,.3,0,.8),c,tuple(x*.15 for x in cor)); return c,.62,0,s.bump(f,.0012,.8),(0,0,0)
+    """bloco fosco: manchas largas de tom, vão entre as mechas mais escuro e frio, quina um pouco mais clara. Sem fios"""
+    s=q; g=s.ruido(24,3,.5); c=s.mix(s.faixa(g,.3,.7),tuple(x*.84 for x in cor),tuple(min(1,x*1.16) for x in cor)); c=s.mix(s.faixa(s.ao(.010),.92,.35,0,.62),c,(cor[0]*.36,cor[1]*.38,cor[2]*.46)); c=s.mix(s.mat('MULTIPLY',s.quina(.0022),.38),c,tuple(min(1,x*1.5+.015) for x in cor)); return c,.93,0,None,(0,0,0)
 def madeira(q,cor,ru=.42):
     s=q; f=s.ruido(1,5,.6,s.escala(130,9,130),1.2); g=s.ruido(16,4); an=s.ruido(1,2,.5,s.escala(34,3.4,34),2.2); c=s.mix(s.faixa(an,.35,.65),tuple(x*.5 for x in cor),tuple(x*1.35 for x in cor)); c=s.mix(s.faixa(f,.45,.7,0,.7),c,tuple(x*.3 for x in cor)); c=s.mix(s.faixa(s.ao(.015),.9,.3,0,.8),c,tuple(x*.15 for x in cor)); c=s.mix(s.mat('MULTIPLY',s.quina(.002),.6),c,tuple(min(1,x*1.9+.03) for x in cor)); n=s.bump(f,.0007,.6); return c,s.mat('ADD',ru,s.mat('MULTIPLY',s.mat('SUBTRACT',g,.5),.3)),0,n,(0,0,0)
 P=dict(
  latao=lambda q:metal(q,(.62,.36,.10),.3,patina=((.11,.105,.06),.55)), ouro=lambda q:metal(q,(.8,.5,.15),.22,sujo=.45), latao_v=lambda q:metal(q,(.34,.2,.065),.42,sujo=.85,patina=((.06,.075,.05),.8)),
  cobre=lambda q:metal(q,(.55,.2,.085),.3,patina=((.07,.12,.09),.5)), aco=lambda q:metal(q,(.42,.41,.39),.3,pat=(.05,.032,.02)), gun=lambda q:metal(q,(.085,.088,.095),.36,quina=3.2), ferro=lambda q:metal(q,(.12,.115,.11),.5,pat=(.06,.028,.012),sujo=.9,quina=2.6),
- couro=lambda q:couro(q,(.17,.075,.03)), couro_e=lambda q:couro(q,(.05,.028,.018),.55), couro_c=lambda q:couro(q,(.3,.17,.085),.7,1.5),
+ couro=lambda q:couro(q,(.17,.075,.03)), couro_e=lambda q:couro(q,(.05,.028,.018),.55), couro_v=lambda q:couro(q,(.135,.030,.022),.5,1.9), bronze=lambda q:metal(q,(.125,.074,.040),.38,quina=3.4,sujo=.7,patina=((.05,.045,.032),.5)), couro_c=lambda q:couro(q,(.3,.17,.085),.7,1.5),
  time=lambda q:pano(q,(.62,.62,.62),1), pano=lambda q:pano(q,(.42,.36,.27)), linho=lambda q:pano(q,(.31,.265,.195),trama=800), calca=lambda q:pano(q,(.105,.09,.075)), feltro=lambda q:pano(q,(.028,.026,.026),trama=1200,ru=.86), cortica=lambda q:pano(q,(.40,.34,.23),trama=700), la=lambda q:pano(q,(.36,.3,.2),trama=200),
  madeira=lambda q:madeira(q,(.13,.052,.021)), borracha=lambda q:liso(q,(.022,.021,.02),.72), fuligem=lambda q:liso(q,(.012,.011,.01),.9), linha=lambda q:liso(q,(.38,.29,.17),.8), esmalte=lambda q:liso(q,(.72,.68,.56),.28), tinta=lambda q:liso(q,(.02,.018,.016),.5), vermelho=lambda q:liso(q,(.42,.03,.02),.4),
- brilho=lambda q:liso(q,(.8,.8,.8),.2,0,1), fogo=lambda q:liso(q,(.8,.8,.8),.2,0,.5), vidro=lambda q:liso(q,(.05,.07,.07),.06), olho=lambda q:liso(q,(.62,.55,.48),.12), dente=lambda q:liso(q,(.5,.42,.3),.35))
+ brilho=lambda q:liso(q,(.8,.8,.8),.2,0,1), fogo=lambda q:liso(q,(.8,.8,.8),.2,0,.5), vidro=lambda q:liso(q,(.05,.07,.07),.06), olho=olho_, dente=lambda q:liso(q,(.5,.42,.3),.35))
 for i,c in enumerate([(.62,.36,.25),(.38,.2,.12),(.70,.46,.35),(.16,.075,.042),(.55,.33,.21),(.66,.42,.31)]): P[f'pele{i}']=(lambda c:lambda q:pele(q,c))(c)
-for n,c in dict(cab_preto=(.018,.014,.012),cab_cast=(.07,.035,.016),cab_ruivo=(.24,.075,.022),cab_gris=(.24,.225,.21),cab_loiro=(.3,.19,.085)).items(): P[n]=(lambda c:lambda q:cabelo(q,c))(c)
-for n,c in dict(iris_c=(.10,.05,.02),iris_a=(.09,.17,.24),iris_v=(.10,.13,.05)).items(): P[n]=(lambda c:lambda q:liso(q,c,.12))(c)
+for n,c in dict(cab_preto=(.036,.027,.024),cab_cast=(.085,.042,.020),cab_ruivo=(.27,.085,.026),cab_gris=(.245,.238,.232),cab_loiro=(.3,.19,.085)).items():
+    for s_,k in(('',1),('+',1.24),('-',.76)): P[n+s_]=(lambda c:lambda q:cabelo(q,c))(tuple(min(.8,x*k) for x in c))
+for n,c in dict(iris_c=(.13,.062,.022),iris_a=(.085,.155,.22),iris_v=(.085,.10,.045)).items():
+    for s_,k in(('',1),('_c',1.55),('_e',.42)): P[n+s_]=(lambda c:lambda q:liso(q,c,.1))(tuple(min(.8,x*k) for x in c))
+P.update(pupila=lambda q:liso(q,(.006,.005,.005),.06),cilio=lambda q:liso(q,(.022,.013,.010),.6),brilho_o=lambda q:liso(q,(.85,.85,.85),.05),couro_t=lambda q:couro(q,(.085,.036,.017),.55,1.9))
 def quadric(q,cor):
     s=q; c,r,m,n,k=madeira(q,cor); w=[]
     for d in((1,1,0),(1,-1,0)):

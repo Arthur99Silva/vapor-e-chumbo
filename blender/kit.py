@@ -44,6 +44,14 @@ def grade(nu,nv,cu=False,cv=False):
         for j in range(nv if cv else nv-1): a=i*nv+j; b=i*nv+(j+1)%nv; c=((i+1)%nu)*nv+(j+1)%nv; d=((i+1)%nu)*nv+j; F.append((a,b,c,d))
     return F
 KL=1.0
+def classe(m):
+    """família do material: cada uma é assada só com os detalhes dela, para a pele não manchar o casaco e vice-versa"""
+    if m.startswith('pele'): return 'pele'
+    if m.startswith('cab_'): return 'pelo'
+    if m in('olho','time','linho','couro_t'): return m
+    if m in('feltro','cortica','la','calca','pano'): return 'pano'
+    if m.startswith('couro') or m=='borracha': return 'couro'
+    return 'luz' if m in('brilho','fogo','vidro','esmalte') else 'metal'
 def nl(n,m=4): return max(m,int(round(n*KL)))
 def polo(v,F):
     """solda os vértices coincidentes no eixo, para as tampas serem um disco só"""
@@ -66,7 +74,8 @@ def orienta(v,f):
     return ([tuple(q[::-1]) for q in f] if fechada and vol<0 else f),fechada
 def acertar(v,f,m):
     """a parte deve ter as normais recalculadas? (não: roupas, pele e discos planos)"""
-    if m.startswith('pele') or m in('time','linho','calca') and len(f)>800: return False
+    if m.startswith('pele') or m in('time','linho','calca') and len(f)>800 and not fechada_(f): return False
+    if orienta(v,f)[1]: return False # fechada e coerente: o sinal do volume já resolveu
     e=np.sort(v.max(0)-v.min(0)); 
     if len(v)<200 or True:
         c=v-v.mean(0); w=np.linalg.svd(c[:: max(1,len(c)//400)],full_matrices=False)[1]
@@ -75,13 +84,14 @@ def acertar(v,f,m):
 def fechada_(f):
     E=np.sort(np.array([(q[i],q[(i+1)%len(q)]) for q in f for i in range(len(q))]),1); k=E[:,0].astype(np.int64)*10**7+E[:,1]; return bool((np.unique(k,return_counts=True)[1]==2).all())
 class Peca:
-    def __init__(s,nome='p'): s.nome=nome; s.H=[]; s.L=[]; s.M=np.eye(4); s.st=[]; s.osso=0; s.soh=False; s.sol=False
+    def __init__(s,nome='p'): s.nome=nome; s.H=[]; s.L=[]; s.M=np.eye(4); s.st=[]; s.osso=0; s.soh=False; s.sol=False; s.grp=None; s.gH={}; s.gL={}
     def push(s,t=(0,0,0),R=np.eye(3),k=1): s.st.append(s.M.copy()); s.M=s.M@T4(t,R,k); return s
     def pop(s): s.M=s.st.pop(); return s
     def _ad(s,hi,v,f,mat,liso=True):
         v=np.asarray(v,float); v=v@s.M[:3,:3].T+s.M[:3,3]
         if np.linalg.det(s.M[:3,:3])<0: f=[tuple(q[::-1]) for q in f]
-        (s.H if hi else s.L).append((v,f,mat,liso,s.osso))
+        f=orienta(v,f)[0]; A=s.H if hi else s.L; A.append((v,f,mat,liso,s.osso))
+        if s.grp: (s.gH if hi else s.gL)[len(A)-1]=s.grp
     def par(s,fn,mat,t=(0,0,0),R=np.eye(3)):
         """fn(hi) -> (v,f)"""
         s.push(t,R)
@@ -246,8 +256,9 @@ class Peca:
         if lo: s._ad(False,lo[0],lo[1],mat)
         return s
     def junta(s,o,M=np.eye(4),osso=None):
-        for A,B in((s.H,o.H),(s.L,o.L)):
-            for v,f,m,l,b in B:
+        for A,B,ga,gb in((s.H,o.H,s.gH,o.gH),(s.L,o.L,s.gL,o.gL)):
+            for i,(v,f,m,l,b) in enumerate(B):
+                if i in gb: ga[len(A)]=gb[i]
                 Q=s.M@M; w=v@Q[:3,:3].T+Q[:3,3]; A.append((w,[tuple(q[::-1]) for q in f] if np.linalg.det(Q[:3,:3])<0 else f,m,l,b if osso is None else osso))
         return s
     def conta(s): return [sum(len(q)-2 for p in X for q in p[1]) for X in(s.H,s.L)]

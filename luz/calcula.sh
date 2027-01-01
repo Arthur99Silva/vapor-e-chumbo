@@ -3,7 +3,7 @@
 # Uso: sh luz/calcula.sh [quantidade de raios por ponto]
 set -e
 cd "$(dirname "$0")"
-[ -x luz ] && [ luz -nt luz.cpp ] || g++ -O3 -march=native -ffast-math -fopenmp luz.cpp -o luz
+g++ -O3 -march=native -fopenmp luz.cpp -o luz # sem -ffast-math: em alguns processadores ele gera valores inválidos
 python3 exporta.py
 ./luz "$1"
 python3 empacota.py
