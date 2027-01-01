@@ -194,6 +194,7 @@ python3 testes/quedas.py             # 400 mortes pelo mapa: quanto do corpo atr
 python3 testes/cantos.py             # portas, túneis, becos e veículos do mapa
 python3 testes/arte.py cena cena.png # arte estilizada desligada e ligada, lado a lado (ou: rosto)
 python3 testes/coplanares.py         # faces sobrepostas, que piscam ao andar
+python3 testes/vazados.py            # cascas abertas: teto, abajur ou cano que some quando visto por dentro, com a linha do fonte; sai com erro se achar
 python3 testes/som.py                # sons: referências, decodificação, emenda dos loops e reserva
 ```
 

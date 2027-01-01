@@ -1,6 +1,5 @@
 # duas falhas de montagem que foto não pega: engrenagem que gira por dentro de alguma peça e cano que termina no ar.
 #   python3 encontros.py            mapa todo          python3 encontros.py centro     só a Grande Caldeira
-# Um aviso é esperado: o bico da coluna d'água (-17.6, 3.1, 18.2), aberto de propósito.
 # Cada peça do cenário é anotada na hora em que é desenhada; a conta é feita com a geometria de verdade.
 from base import *
 import numpy as np
@@ -14,7 +13,7 @@ COLA="""
 """
 JS="""async()=>{const S=D.scene;S.updateMatrixWorld(true);const T=[],I=[];const tri=(g,M,id)=>{const p=g.attributes.position,x=g.index,n=x?x.count:p.count,a=new Float32Array(n*3),v=D.V3();for(let i=0;i<n;i++){v.fromBufferAttribute(p,x?x.getX(i):i);if(M)v.applyMatrix4(M);a.set([v.x,v.y,v.z],i*3)}T.push(a);I.push([id,n/3])};
  Z.p.forEach((g,i)=>tri(g,null,i)); let id=100000; const fora=new Set(); for(const a of D.A)a.man&&a.man.root.traverse(o=>fora.add(o)); const gira=new Map();
- S.traverse(m=>{if(!m.isMesh||fora.has(m)||m.isInstancedMesh||m.material.isShaderMaterial||m.material.isMeshBasicMaterial||m.material.transparent)return; if(m.parent===S&&m.geometry.attributes.mr&&m.geometry.attributes.position.count>20000)return; gira.set(m,id); tri(m.geometry,m.matrixWorld,id++)});
+ S.traverse(m=>{if(!m.isMesh||fora.has(m)||m.isInstancedMesh||m.material.isShaderMaterial||m.material.isMeshBasicMaterial||m.material.transparent)return; if(m.userData.cena)return; gira.set(m,id); tri(m.geometry,m.matrixWorld,id++)});
  const R=[]; for(const t in D.ENG)for(const e of D.ENG[t]){const n=D.V3(0,0,1).applyQuaternion(e.q);R.push([e.p.toArray(),n.toArray(),(e.t/2+.92)*e.m,.97*e.m,-1,`trem ${e.t} dentes`])}
  for(const [m] of D.spinners){const g=m.geometry;g.computeBoundingBox();const b=g.boundingBox,c=D.V3().setFromMatrixPosition(m.matrixWorld),n=D.V3(0,0,1).transformDirection(m.matrixWorld);R.push([c.toArray(),n.toArray(),b.max.x,.0,gira.get(m),'roda solta'])}
  let n=0;for(const a of T)n+=a.length;const q=new Float32Array(n);let k=0;for(const a of T){q.set(a,k);k+=a.length} await fetch('/dump/tri',{method:'POST',body:q}); return {I,fim:Z.fim,R}}"""
@@ -58,6 +57,7 @@ async def main(so):
         d=p-a; L_=np.linalg.norm(d); d/=max(L_,1e-9); P=np.array([p-d*min(s,L_*.85) for s in(0,.03,.06,.09,.12,.16,.2,.25,.3,.35,.42,.5)]); f=r+.04
         m=(lo<=P.max(0)+f).all(1)&(hi>=P.min(0)-f).all(1)&(ids!=n); e=perto(P,T[m]) if m.any() else np.full(12,9)
         if e.min()<=max(.03,r*.4): continue # o eixo do cano toca ou atravessa outra peça: está ligado
+        if tipo and L_<r*1.5 and e.min()<r: continue # flange: disco mais largo que comprido, com o cano passando por dentro
         ruim+=1; print(f'{"NO AR" if e.min()>r+.012 else "SÓ ENCOSTA"}  {"tubo" if tipo==0 else "haste"} de raio {r:.3f} termina em {np.round(p,2)}; o eixo passa a {e.min()*100:.0f} cm do mais próximo')
     print(ruim,'encontros ruins')
 if __name__=='__main__': asyncio.run(main('centro' in sys.argv))
