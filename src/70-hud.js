@@ -3,6 +3,23 @@
 const txt = (e, v) => { if (e._v !== v) { e._v = v; e.textContent = v; } };
 const MED = {gear: 'M20 4l3 5 6-2 0 6 6 1-3 6 3 6-6 1 0 6-6-2-3 5-3-5-6 2 0-6-6-1 3-6-3-6 6-1 0-6 6 2z', head: 'M20 6c7 0 11 5 11 11 0 5-2 7-3 9v6H12v-6c-1-2-3-4-3-9C9 11 13 6 20 6zM12 18h6v5h-6zM22 18h6v5h-6z', multi: 'M8 8l5 5-3 10 6 9-9-6zM20 5l4 6-2 12 3 12-9-9zM31 9l2 6-3 9 4 7-9-6z', long: 'M20 4a16 16 0 1 0 .1 0zM20 9a11 11 0 1 1-.1 0zM19 2h2v12h-2zM19 26h2v12h-2zM2 19h12v2H2zM26 19h12v2H26z', chave: 'M27 5l-5 6 2 5 5 2 6-5c2 6-3 12-9 10L13 36c-3 3-8-2-5-5l13-13c-2-6 1-12 6-13z', fim: 'M6 6l12 9-3 5L5 13zM34 6L22 15l3 5 10-7zM18 22l2 12 2-12z', ving: 'M20 34C8 25 5 18 8 12c3-5 9-4 12 1 3-5 9-6 12-1 3 6 0 13-12 22z'};
 let sf = 0; const alias = {zepW: 'zepelim', sentW: 'sentinela'};
+// Retículo de quadril: cada família de arma tem o seu desenho, que a ficha escolhe em reticulo. g: abertura da dispersão em pixels; ln, arc, dot: linhas, arco e ponto.
+const RETICULO = {
+  quadro({g, ln, dot}) { ln(-g - 11, 0, -g, 0, g, 0, g + 11, 0, 0, -g - 11, 0, -g, 0, g, 0, g + 11); ln(-g - 11, -3, -g - 11, 3, g + 11, -3, g + 11, 3); dot(.5); },
+  pregos(R) { const {g, ln} = R; for (let i = 0; i < 4; i++) { const r = i * PI / 2, x = Math.cos(r), y = Math.sin(r); ln(x * (g + 12) - y * 4, y * (g + 12) + x * 4, x * (g + 12) + y * 4, y * (g + 12) - x * 4); } RETICULO.quadro(R); },
+  cruz({g, ln, arc, dot}) { ln(-g - 9, 0, -g, 0, g, 0, g + 9, 0, 0, g, 0, g + 9); const e = g * .74; arc(g + 4, PI * 1.32, PI * 1.68); dot(.5); },
+  sinal({g, ln, arc, dot}) { arc(g + 8, 0, TAU); for (let i = 1; i < 4; i++) ln(-6 + i, g + 8 + i * 7, 6 - i, g + 8 + i * 7); dot(1.4); },
+  parenteses({g, ln, arc, dot}) { for (const s of [0, PI]) arc(g, s - .95, s + .95); ln(0, -g - 8, 0, -g + 1, 0, g - 1, 0, g + 8); dot(1); },
+  arcos({g, ln, arc, dot}) { for (let i = 0; i < 4; i++) arc(g, i * PI / 2 + .3, (i + 1) * PI / 2 - .3); for (const s of [-1, 1]) ln(s * (g + 3), 0, s * (g + 9), 0, 0, s * (g + 3), 0, s * (g + 9)); dot(1); },
+  cantos({g, ln, dot}) { const e = g * .8; for (const x of [-1, 1]) for (const y of [-1, 1]) ln(x * e, y * e, x * (e - 9), y * e, x * e, y * e, x * e, y * (e - 9)); dot(1); },
+  tres({g, ln, arc, dot}) { for (let i = 0; i < 3; i++) arc(g + 4, -PI / 2 + i * TAU / 3 + .35, -PI / 2 + (i + 1) * TAU / 3 - .35); ln(-g + 2, 0, -g - 7, 0, g - 2, 0, g + 7, 0, 0, g - 2, 0, g + 7); dot(1); },
+  canos({g, ln, arc, dot}) { for (let i = 0; i < 6; i++) { const r = vm.spin * .25 * P.giro + i * PI / 3; arc(g + 5, r + .2, r + PI / 3 - .2); } ln(-g + 1, 0, -g - 5, 0, g - 1, 0, g + 5, 0); dot(1); },
+  raio({g, ln, arc, dot}) { arc(g + 7, PI * .72, PI * 1.28); arc(g + 7, -PI * .28, PI * .28); ln(-4, g + 3, 1, g + 7, 1, g + 7, -2, g + 9, -2, g + 9, 4, g + 14); dot(1.2); },
+  polos({g, arc, dot}) { for (const s of [-1, 1]) { const m = s > 0 ? 0 : PI; arc(g + 3, m - .62, m + .62); arc(g + 9, m - .34, m + .34); } dot(1.1); },
+  laterais({g, arc, dot}) { arc(g + 3, PI * .8, PI * 1.2); arc(g + 3, -PI * .2, PI * .2); dot(1.4); },
+  tracos({g, ln, dot}) { ln(-g - 7, 0, -g, 0, g, 0, g + 7, 0); dot(1.2); },
+  maquina({g, ln, arc, dot}) { arc(g + 12, 0, TAU); for (let i = 0; i < 8; i++) { const r = i * PI / 4 + vm.spin * .12, s = Math.sin(r), o = Math.cos(r); ln(o * (g + 12), s * (g + 12), o * (g + 19), s * (g + 19)); } dot(1.6); }
+};
 const hud = {
   marca(hd, k) { const m = $('marca'); m.classList.toggle('k', !!k); this.mk = this.mT = k ? .46 : .24; this.mh = k ? 1.45 : hd ? 1.2 : 1; },
   dir(src) { if (!src || src === P) return; const i = document.createElement('i'); $('dirs').append(i); (this.ds || (this.ds = [])).push({i, p: src.pos.clone(), t: 1.3}); if (this.ds.length > 5) this.ds.shift().i.remove(); },
@@ -48,20 +65,7 @@ const hud = {
   reticulo(dt, w, a) {
     const c = this.xc || (this.xc = $('mira').getContext('2d')), mv = Math.hypot(P.vel.x, P.vel.z), ab = w.hip * (P.cr ? .75 : 1) * (1 + mv * .09) * (P.ground ? 1 : 1.6) + P.bl, px = clamp(ab / Math.tan(camera.fov * PI / 360) * innerHeight / 2, 5, 96); this.px = damp(this.px || px, px, 22, dt); this.ra = damp(this.ra || 0, this.al ? 1 : 0, 16, dt); c.setTransform(2, 0, 0, 2, 260, 260); c.clearRect(-130, -130, 260, 260); const al = P.alive && !this.mp ? clamp(1 - P.ads * 2, 0, 1) * (P.sprint ? .3 : 1) * (P.tro >= 0 || P.gt > 0 || P.mt > 0 ? .4 : 1) : 0;
     const g = this.px, cor = this.al ? '#ff5236' : '#f2f3f3', L = []; const ln = (...p) => { for (let i = 0; i < p.length; i += 4) L.push(q => { q.moveTo(p[i], p[i + 1]); q.lineTo(p[i + 2], p[i + 3]); }); }, arc = (r, s, e) => L.push(q => { q.moveTo(Math.cos(s) * r, Math.sin(s) * r); q.arc(0, 0, r, s, e); }), dot = r => L.push(q => { q.moveTo(r, 0); q.arc(0, 0, r, 0, TAU); }); let lw = 1.8;
-    const k = a.id; if (al > .01) {
-      if (k === 'rifle' || k === 'pregos') { if (k === 'pregos') { for (let i = 0; i < 4; i++) { const r = i * PI / 2, x = Math.cos(r), y = Math.sin(r); ln(x * (g + 12) - y * 4, y * (g + 12) + x * 4, x * (g + 12) + y * 4, y * (g + 12) - x * 4); } } ln(-g - 11, 0, -g, 0, g, 0, g + 11, 0, 0, -g - 11, 0, -g, 0, g, 0, g + 11); ln(-g - 11, -3, -g - 11, 3, g + 11, -3, g + 11, 3); dot(.5); }
-      else if (k === 'smg' || k === 'vespa') { ln(-g - 9, 0, -g, 0, g, 0, g + 9, 0, 0, g, 0, g + 9); const e = g * .74; arc(g + 4, PI * 1.32, PI * 1.68); dot(.5); }
-      else if (k === 'sinal') { arc(g + 8, 0, TAU); for (let i = 1; i < 4; i++) ln(-6 + i, g + 8 + i * 7, 6 - i, g + 8 + i * 7); dot(1.4); }
-      else if (k === 'bomba') { for (const s of [0, PI]) arc(g, s - .95, s + .95); ln(0, -g - 8, 0, -g + 1, 0, g - 1, 0, g + 8); dot(1); }
-      else if (k === 'bacamarte') { for (let i = 0; i < 4; i++) arc(g, i * PI / 2 + .3, (i + 1) * PI / 2 - .3); for (const s of [-1, 1]) ln(s * (g + 3), 0, s * (g + 9), 0, 0, s * (g + 3), 0, s * (g + 9)); dot(1); }
-      else if (k === 'agulha' || k === 'alavanca') { const e = g * .8; for (const x of [-1, 1]) for (const y of [-1, 1]) ln(x * e, y * e, x * (e - 9), y * e, x * e, y * e, x * e, y * (e - 9)); dot(1); }
-      else if (k === 'lewis') { for (let i = 0; i < 3; i++) arc(g + 4, -PI / 2 + i * TAU / 3 + .35, -PI / 2 + (i + 1) * TAU / 3 - .35); ln(-g + 2, 0, -g - 7, 0, g - 2, 0, g + 7, 0, 0, g - 2, 0, g + 7); dot(1); }
-      else if (k === 'gatling') { for (let i = 0; i < 6; i++) { const r = vm.spin * .25 * P.giro + i * PI / 3; arc(g + 5, r + .2, r + PI / 3 - .2); } ln(-g + 1, 0, -g - 5, 0, g - 1, 0, g + 5, 0); dot(1); }
-      else if (k === 'arco') { arc(g + 7, PI * .72, PI * 1.28); arc(g + 7, -PI * .28, PI * .28); ln(-4, g + 3, 1, g + 7, 1, g + 7, -2, g + 9, -2, g + 9, 4, g + 14); dot(1.2); }
-      else if (k === 'magneto') { for (const s of [-1, 1]) { const m = s > 0 ? 0 : PI; arc(g + 3, m - .62, m + .62); arc(g + 9, m - .34, m + .34); } dot(1.1); }
-      else if (k === 'revolver') { arc(g + 3, PI * .8, PI * 1.2); arc(g + 3, -PI * .2, PI * .2); dot(1.4); }
-      else if (k === 'mola') { ln(-g - 7, 0, -g, 0, g, 0, g + 7, 0); dot(1.2); }
-      else { arc(g + 12, 0, TAU); for (let i = 0; i < 8; i++) { const r = i * PI / 4 + vm.spin * .12, s = Math.sin(r), o = Math.cos(r); ln(o * (g + 12), s * (g + 12), o * (g + 19), s * (g + 19)); } dot(1.6); }
+    if (al > .01) { RETICULO[ARSENAL[a.id].reticulo]({g, ln, arc, dot});
       c.globalAlpha = al; c.lineCap = 'butt'; for (const [st, w2] of [['rgba(10,8,6,.75)', lw + 2.2], [cor, lw]]) { c.strokeStyle = st; c.lineWidth = w2; c.beginPath(); for (const f of L) f(c); c.stroke(); }
       if (this.ra > .02) { c.globalAlpha = al * this.ra * .8; c.strokeStyle = '#ff5236'; c.lineWidth = 1.4; const e = g + 20 - this.ra * 4; c.beginPath(); for (let i = 0; i < 4; i++) { const r = PI / 4 + i * PI / 2; c.moveTo(Math.cos(r - .12) * e, Math.sin(r - .12) * e); c.arc(0, 0, e, r - .12, r + .12); } c.stroke(); }
     }

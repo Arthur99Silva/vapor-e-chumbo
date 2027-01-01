@@ -29,7 +29,7 @@ function vidaNoAr(dt, t) {
 }
 /* Clima: bruma baixa nos trilhos e em volta da caldeira, e o cano que esquenta. Só imagem, em partículas próprias:
    a fumaça que atrapalha a visão na partida (frasco, válvula, granada) continua no conjunto dela. */
-let PB, brumaT = 0, flAnt = 0, fumT = 0, friT = 9; const _cl = V3(), CALOR = {}, QUENTE = {rifle: .05, smg: .045, vespa: .05, gatling: .035, lewis: .045, bacamarte: .3, bomba: .16, revolver: .1, alavanca: .1, agulha: .2};
+let PB, brumaT = 0, flAnt = 0, fumT = 0, friT = 9; const _cl = V3(), CALOR = {};
 function clima(dt) {
   arteU.tt.value = G.t; ouvido();
   if (!PB || arteU.aOn.value < .5) { if (PB) { PB.clear(); PB.step(dt); } arteU.calor.value.w = 0; return; }
@@ -38,8 +38,8 @@ function clima(dt) {
     else { const a = rnd(TAU), r = rnd(3.4, 6); PB.emit(Math.cos(a) * r, rnd(.15, .4), Math.sin(a) * r, Math.cos(a) * .22, .05, Math.sin(a) * .22, rnd(4, 6), 1, rnd(2.4, 3.4), 0xa08d72, .1); }
   }
   // cano quente: cada disparo esquenta, o tempo esfria; passa de um terço e solta um fio de fumaça
-  const v = vm.cur, id = v && v.id, k = QUENTE[id] || 0; for (const i in CALOR) CALOR[i] = Math.max(0, CALOR[i] - dt * (i === id ? .11 : .2)); friT += dt; if (vm.fl > flAnt && k) { CALOR[id] = Math.min(1, (CALOR[id] || 0) + k); friT = 0; } flAnt = vm.fl;
-  const h = CALOR[id] || 0, w = arteU.calor.value; w.w = 0; if (!k || !vm.root.visible || h < .02 || !v.d.muz) return; vm.root.localToWorld(_cl.set(...v.d.muz)); w.set(_cl.x, _cl.y, _cl.z, clamp((h - .35) / .65, 0, 1));
+  const v = vm.cur, id = v && v.id, k = v && v.f.esquenta || 0; for (const i in CALOR) CALOR[i] = Math.max(0, CALOR[i] - dt * (i === id ? .11 : .2)); friT += dt; if (vm.fl > flAnt && k) { CALOR[id] = Math.min(1, (CALOR[id] || 0) + k); friT = 0; } flAnt = vm.fl;
+  const h = CALOR[id] || 0, w = arteU.calor.value; w.w = 0; if (!k || !vm.root.visible || h < .02 ) return; _cl.setFromMatrixPosition(v.piv.muzzle.matrixWorld); w.set(_cl.x, _cl.y, _cl.z, clamp((h - .35) / .65, 0, 1));
   fumT -= dt; if (h > .3 && friT > .1 && friT < 2.6 && fumT <= 0) { fumT = .045; const t = Math.tan(camera.fov * PI / 360) / Math.tan(vmCam.fov * PI / 360), p = camera.localToWorld(_cl.set(_cl.x * t, _cl.y * t, _cl.z)); PB.emit(p.x, p.y, p.z, rnd(-.03, .03), rnd(.16, .3), rnd(-.03, .03), rnd(.7, 1.2), .018, rnd(.09, .15), 0xd9cfc0, .34 * h * (1 - .8 * P.ads), -.15, .5); }
 }
 
@@ -143,7 +143,7 @@ function ouvido() {
 /* Variação e camadas */
 const FIXO = new Set('hit head kill medalha serie bip alerta apito sino vitoria derrota carga helice assobio inspira ao-longe-trem ao-longe-martelo ao-longe-trovao'.split(' ')); // afinação e volume exatos
 const SECO = new Set('hit head kill medalha serie bip alerta vitoria derrota inspira sino apito'.split(' ')); // interface e música: sem eco do lugar
-const MECA = new Set('puxa empurra encaixe trava solta cartucho ferro clic dente'.split(' ')), PESO = {gatling: .84, lewis: .87, bacamarte: .9, bomba: .93, agulha: .94, magneto: .95, rifle: 1, alavanca: 1.02, arco: 1.04, pregos: 1.04, vespa: 1.07, smg: 1.13, revolver: 1.1, mola: 1.2, sinal: 1.12, colosso: .74}; // peça pesada soa mais grave
+const MECA = new Set('puxa empurra encaixe trava solta cartucho ferro clic dente'.split(' ')); // peça pesada soa mais grave
 const AO_LONGE = {rifle: 'longe-fuzil', alav: 'longe-precisao', sniper: 'longe-precisao', magneto: 'longe-precisao', gat: 'longe-pesado', lewis: 'longe-pesado', shot: 'longe-espingarda', bombeio: 'longe-espingarda', revolver: 'longe-fuzil', smg: 'longe-leve', vespa: 'longe-leve', prego: 'longe-leve', pistol: 'longe-leve', boom: 'longe-boom'};
 const passo = m => m === 'metal' ? 'stepM' : m === 'wood' ? 'stepW' : 'step';
 // Bala no cenário: o material decide o som; às vezes ela ricocheteia. No máximo um a cada 22 ms, para a chumbada não virar chiado.
@@ -184,7 +184,7 @@ function voz(k, p, v, d, dl, rt) {
 function snd(k, p, vol = 1, dl = 0) {
   if (!AC || AC.state !== 'running') return; if (DEV.som === 'sintese' || !BUF[k]) { if (SFX[k]) sintetiza(k, p, vol, dl); return; }
   let v = vol, d = 0, lg = 0; if (p) { d = Math.hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z); const L = AO_LONGE[k], r = FAR.has(k) ? 24 : 9; lg = L && BUF[L] ? suave(clamp((d - 9) / 24, 0, 1)) : 0; if (d > r * 8 && !lg) return; v *= 1 / (1 + (d / r) ** 1.7); }
-  if (voices > 52 || (voices > 30 && v < .07 && !lg)) return; const rt = (FIXO.has(k) ? 1 : rnd(.93, 1.07)) * (!p && MECA.has(k) ? PESO[P && P.wid] || 1 : 1), q = FIXO.has(k) ? 1 : rnd(.86, 1);
+  if (voices > 52 || (voices > 30 && v < .07 && !lg)) return; const rt = (FIXO.has(k) ? 1 : rnd(.93, 1.07)) * (!p && MECA.has(k) && P && ARSENAL[P.wid] ? ARSENAL[P.wid].timbre : 1), q = FIXO.has(k) ? 1 : rnd(.86, 1);
   if (lg > .04) voz(AO_LONGE[k], p, vol * q * lg / (1 + (d / 30) ** 1.7), d * .35, dl + Math.min(.16, d / 343), rt); // de longe chega a outra gravação, atrasada pela velocidade do som
   if (v * (1 - lg) < .012) return; const g = voz(k, p, v * q * (1 - lg * .85), d, dl, rt);
   if (!p && AO_LONGE[k]) { const u = ultimo[k], t = AC.currentTime; if (u && t - u[1] < .4) u[0].gain.setTargetAtTime(0, t + .03, .045); ultimo[k] = [g, t]; } // rajada própria: o tiro novo encurta a cauda do anterior

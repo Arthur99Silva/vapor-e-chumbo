@@ -29,7 +29,12 @@ O script só concatena os arquivos em ordem numérica e confere a sintaxe com o 
 |---|---|
 | `00-page.html` | Página, estilos, menus e HUD |
 | `10-base.js` | Utilidades, texturas procedurais, materiais e micro-acabamento (poças, umidade, ferrugem) |
-| `20-armas.js` | Dados do arsenal, modelos e animações das armas |
+| `18-pecas.js` | `Forja`: biblioteca de componentes das armas (canos, miras, coronhas, tanques, parafusos, gatilhos...) |
+| `19-ficha.js` | Contrato de pivôs, campos da ficha de arma e montagem da geometria |
+| `19-trilhas.js` | Poses da mão e trilhas de recarga, inspeção e saque |
+| `20-armas.js` | Números de combate (`W`), miras, granadas, classes e séries |
+| `21-<arma>.js` | Uma ficha por arma: pivôs, forma e animação |
+| `22-vista.js` | Cena da arma em primeira pessoa, com os nós `pivot_*`, e ícones |
 | `25-miras.js` | Miras e lunetas |
 | `28-luz.js` | Luz pré-calculada nos shaders, arte estilizada (meia-Lambert, contorno, névoa de altura) e a separação entre luz do céu e de lâmpada usada no clima sombrio |
 | `30-mapa.js` | Cenário, colisão e malha de navegação |
@@ -38,7 +43,8 @@ O script só concatena os arquivos em ordem numérica e confere a sintaxe com o 
 | `48-soldados.js` | Carga dos modelos, das mãos e das armas do Blender |
 | `49-anima.js` | Animação dos soldados: mistura de clipes, pés presos ao chão, mira, coice, reação ao tiro e mortes |
 | `50-atores.js` | Partida, atores, dano e comportamento dos autômatos |
-| `60-series.js` | Jogador, arma em primeira pessoa, câmera e séries de abates |
+| `58-camadas.js` | Movimento da arma em primeira pessoa, em camadas somadas |
+| `60-series.js` | Jogador, câmera, cápsulas e séries de abates |
 | `70-hud.js` | Interface e opções salvas |
 | `75-dev.js` | Menu dev |
 | `80-jogo.js` | Climas (`CLIMAS`: sombrio e claro), imagem final, partida, entrada e laço principal |
@@ -51,9 +57,9 @@ O cabelo é maciço, sem fios: `blender/cabelo.py` monta uma calota lisa e mecha
 
 ```sh
 cd blender
-python3 grava.py           # copia para armas.json as peças que estão em src/20-armas.js; rode depois do build
+python3 grava.py           # anota em armas.json as peças e os pivôs das fichas src/21-*.js; rode depois do build
 python encaixe.py          # acusa peça solta: o que não encosta em nada do resto da arma
-python armas.py todas      # as 15 armas
+python armas.py todas      # as 15 armas; `teste rifle` assa em 512 px, `ver rifle` só fotografa, `blend rifle` grava .blend e .glb com os pivôs
 python armas.py miras
 python maos.py
 python assa.py             # os seis soldados
@@ -68,7 +74,57 @@ sh ../build.sh
 
 Os cálculos levam cerca de uma hora e meia em dois núcleos. O empacotador usa numpy, Pillow e scipy.
 
-**Forma das armas.** A fonte é `GUN` em `src/20-armas.js`: o Blender só chanfra, soma o detalhe e assa a textura. `right` diz onde fica o punho e `rake` a inclinação dele; `jan` é a janela por onde a cápsula sai. Ferrolho, gatilho, cão, culatra e munição são peças separadas, para a animação mexer nelas. Para ver o resultado sem assar: `python3 testes/perfis.py rifle`, `python3 testes/visada.py` e `python3 testes/recargas.py rifle rec simples claro`.
+## Armas
+
+Cada arma é uma ficha em `src/21-<arma>.js`, registrada com `ficha(id, {...})`. O resto do jogo não pergunta o nome da arma, e sim o que está na ficha. Os campos estão explicados no alto de `src/19-ficha.js`; os números de combate ficam à parte, em `W` (`src/20-armas.js`).
+
+**Forma.** `forma({corpo, mira, pente...}, pivôs)` desenha com a `Forja`, em metros, com o punho na origem e o cano para −z. O Blender refaz as mesmas peças: `blender/usinagem.py` chanfra, aparafusa e esculpe a madeira, uma função por operação, e `armas.py` assa. Se `armas.json` não muda, não há o que assar de novo.
+
+**Pivôs.** Na cena e no Blender, as peças que se movem ficam penduradas em nós com nome fixo:
+
+| Pivô | O que é |
+|---|---|
+| `pivot_root` | Origem, na empunhadura |
+| `pivot_muzzle` | Boca do cano: clarão, fumaça, bala |
+| `pivot_iron_sight` | Ponto da linha de visada que fica no eixo da câmera ao mirar; `recuo` é a distância do olho |
+| `pivot_mag` | Pente, tambor ou cartucho; `pega` é onde a mão o segura |
+| `pivot_bolt` | Ferrolho, cão, alavanca ou manivela; `pega`, `curso` e `mao` |
+| `pivot_trigger` | Pino do gatilho |
+| `pivot_eject` | Saída da cápsula ou do vapor |
+| `pivot_hand_R`, `pivot_hand_L` | Apoio das mãos |
+| `pivot_coil`, `pivot_gauge`, `pivot_rail`, `pivot_hinge`, `pivot_breech`, `pivot_hammer` | Conforme a arma: peça rotativa, ponteiro, trilho de mira, dobradiça dos canos, culatra ou braço do tambor, cão separado |
+
+Para ver sem assar: `python3 testes/perfis.py rifle`, `python3 testes/visada.py` e `python3 testes/recargas.py rifle rec simples claro`.
+
+### Arma nova, desenhada com a Forja
+
+1. Copie a ficha mais parecida para `src/21-<id>.js` e mude pivôs, `forma` e animação. Se faltar um pivô obrigatório, o console avisa.
+2. Em `src/20-armas.js`, acrescente a linha em `W` e o id em `PRIM` ou `SEC` e em `MIRAS_DE`. Em `src/48-soldados.js`, acrescente o id em `TP.ord`, antes de `miras`.
+3. Gere e confira:
+
+```sh
+sh build.sh && cd blender
+python3 grava.py && python encaixe.py <id> && python armas.py <id> && python armas.py miras
+python3 empacota.py arma <id> && python3 empacota.py armas3p && sh ../build.sh
+cd .. && python3 testes/contrato.py <id>
+```
+
+`armas.py miras` só é preciso se `blender/out/` ainda não tiver as outras armas assadas: o atlas dos soldados junta todas.
+
+### Arma nova, a partir de uma malha `.glb` ou `.blend`
+
+O importador acerta escala, orientação e origem, joga fora os materiais da base, troca pela paleta do jogo, prende as sub-malhas aos pivôs e põe componentes da `Forja` por cima. `blender/receitas/exemplo.py` é uma receita comentada, com uma base de blocos feita de propósito fora do padrão; ela não está no jogo.
+
+```sh
+cd blender
+python importa.py lista base.glb               # objetos, materiais e medidas da base
+cp receitas/exemplo.py receitas/<id>.py        # escreva a receita: frente, cima, comprimento, punho, materiais, pecas, pivos, enxertos
+python importa.py receitas/<id>.py foto        # confere o contrato, escreve receitas/21-<id>.js e a foto a_<id>.png
+python3 ../testes/contrato.py                  # testa também as fichas que estão em receitas/
+cp receitas/21-<id>.js ../src/                 # e siga do passo 2 acima
+```
+
+A base pode ser `.glb`, `.gltf` ou `.blend`. Arquivos com compressão Draco ou Meshopt não abrem no módulo `bpy` do pip: exporte sem compressão. Confira a licença da base antes de publicar.
 
 ## Mexer nas animações
 
@@ -86,7 +142,11 @@ Uma marcha é uma linha de números: velocidade, passada, fração do ciclo com 
 
 No jogo, `Man.step` mistura os clipes pela velocidade real, acerta o ritmo do passo para ela, prende cada pé no ponto em que apoiou e soma por cima a mira, a inclinação da curva, o coice e a reação ao tiro. `Man.die` escolhe a queda pelo lado do golpe e pelo espaço livre em volta.
 
-**Primeira pessoa.** As trilhas ficam em `20-armas.js`: `TRI` (recarga), `CICLO` (ferrolho, bomba e alavanca entre tiros), `inspecao`, `saque` e `RECUO` (coice visual de cada arma). Cada linha é um instante de 0 a 1; a curva passa por todos sem parar neles. Os dedos têm quatro formas feitas em `blender/maos.py`: aberta, indicador fora do gatilho, pinça e concha.
+**Primeira pessoa.** A pose da arma é a soma das camadas de `CAMADAS`, em `src/58-camadas.js`: `base` (quadril e mira), `postura` (corrida, guardar), `passo`, `giro` (atraso ao virar), `inercia` (arrancar, pular, cair), `coice` e `acao` (recarga, inspeção, saque). Cada uma escreve só no próprio vetor. Para olhar uma de cada vez, no console dos testes: `vm.mudas = new Set(['coice', 'passo'])`.
+
+A ficha dá o peso de cada arma: `recuo`, `mira.salto`, `balanco` e `mec`, que escolhe como o ferrolho se move. A recarga é `[tipo, opções]`, com as fábricas em `src/19-trilhas.js`; o que é só de uma arma, como a alavanca da Repeater, fica na ficha dela. Cada linha de uma trilha é um instante de 0 a 1, e a curva passa por todos sem parar neles. `fases` dá nome aos estágios (destrava, retira, insere, trava, arma, guarda), e o teste de contrato confere um por um. Nada disso muda combate: dano, cadência, dispersão e tempos estão em `W`.
+
+Os dedos têm quatro formas feitas em `blender/maos.py`: aberta, indicador fora do gatilho, pinça e concha.
 
 ## Recalcular a luz
 
@@ -118,6 +178,7 @@ Os testes abrem o jogo no Chrome com o Playwright e gravam as imagens em `testes
 
 ```sh
 cd testes && npm install && pip install playwright && cd ..
+python3 testes/contrato.py           # as 15 armas: pivôs, mira alinhada, recarga completa e volta ao repouso; sai com erro se falhar
 python3 testes/partidas.py           # quatro partidas completas
 python3 testes/dev_teclado.py        # teclado e mouse do menu dev
 python3 testes/rostos.py             # as seis cabeças de perto

@@ -36,7 +36,6 @@ function alcanca(c, m, W, polo) {
   baseQ(c.D[m.a], VA[3].subVectors(M, S), n).multiply(m.q1); baseQ(c.D[m.a + 1], VA[3].subVectors(F, M), n).multiply(m.q2); return Math.max(0, r0 - L);
 }
 const MAO_BIND = ['mR', 'mL'].map(k => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().fromArray(JUN[k])).invert()), PUNHO = [V3(.03, -.012, .055), V3(-.03, -.012, .055)];
-const REC3P = {lewis: 'rec_prato', bomba: 'rec_cartucho', alavanca: 'rec_cartucho', bacamarte: 'rec_bascula', revolver: 'rec_bascula', sinal: 'rec_bascula'};
 const QCINTO = qE(-1.15, .5, .35), DIR8 = ['f', 't', 'd', 'e'], DIRV = [[0, 1], [0, -1], [1, 0], [-1, 0]]; // direita, frente
 // Mortes: para onde o corpo cai no espaço dele e o espaço livre que pede.
 const QUEDAS = {morre_tras: {x: 0, z: 1, l: 1.7}, morre_frente: {x: 0, z: -1, l: 1.75}, morre_esq: {x: -1, z: 0, l: 1.5}, morre_dir: {x: 1, z: 0, l: 1.5}, morre_joelhos: {x: 0, z: -1, l: 1.2}, morre_voo: {x: 0, z: 1, l: 1.1}};
@@ -47,14 +46,14 @@ class Man {
     this.a = a; this.n = -1; const G = () => { const g = new THREE.Group(); g.matrixAutoUpdate = false; return g; }; this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.c = new Corpo(); this.mx = new Mistura(); this.rm = new Mistura(); this.sn = new Float32Array(NC); this.os = REP.map(G); this.root.add(...this.os);
     this.pele = new THREE.SkinnedMesh(corpoGeo('pith', 1), SOLD.mat[a.team]); this.pele.castShadow = this.pele.receiveShadow = true; this.pele.bind(new THREE.Skeleton(this.os, INV_OSSO), new THREE.Matrix4()); this.root.add(this.pele);
     this.gun = new THREE.Mesh(armaTP('rifle'), matMan); this.pente = new THREE.Mesh(this.gun.geometry, matMan); for (const g of [this.gun, this.pente]) { g.castShadow = g.receiveShadow = true; g.matrixAutoUpdate = false; this.root.add(g); } this.pente.visible = false; scene.add(this.root);
-    this.ph = Math.random(); this.t0 = rnd(30); this.H = V3(...HOLD('rifle')); this.gp = V3(); this.gq = new THREE.Quaternion(); this.pes = [0, 1].map(() => ({on: false, x: 0, z: 0, r: 0, h: 0, ex: 0, ez: 0, er: 0, s: 0, ap: 0})); this.w4 = [1, 0, 0, 0];
+    this.ph = Math.random(); this.t0 = rnd(30); this.H = V3(...[.075, -.1, -.35]); this.gp = V3(); this.gq = new THREE.Quaternion(); this.pes = [0, 1].map(() => ({on: false, x: 0, z: 0, r: 0, h: 0, ex: 0, ez: 0, er: 0, s: 0, ap: 0})); this.w4 = [1, 0, 0, 0];
     for (const [k, r, c] of [['fx', 190, 15], ['fz', 190, 15], ['fy', 170, 15], ['hx', 130, 10], ['hz', 130, 10], ['px', 120, 15], ['pz', 120, 15], ['ag', 150, 15], ['kz', 300, 24], ['kx', 230, 18], ['kr', 200, 14]]) this[k] = new Mola(r, c); this.zera();
     if (a.team === 0) { this.tag = labelSprite(a.nome, TC[0].hud); this.tag.layers.set(1); scene.add(this.tag); }
   }
   zera() { Object.assign(this, {som: 0, vy: 0, am: 0, co: 0, tr: 0, cr: 0, pr: 0, ar: 0, hy: 0, sprint: 0, lf: 0, ll: 0, vx: 0, vz: 0, ol: 0, yw: this.a.yaw, rec: 0, rw: 0, rq: 0, rt: 0, tw: 0, tq: 0, by: 0, py: null, mov: false, esteira: null}); for (const k of ['fx', 'fz', 'fy', 'hx', 'hz', 'px', 'pz', 'ag', 'kz', 'kx', 'kr']) this[k].zera(); for (const p of this.pes) { p.on = false; p.ex = p.ez = p.er = p.h = p.s = p.ap = 0; } }
   dress() {
-    const a = this.a, id = a.wid, d = baixa(id); this.H.set(...HOLD(id)); this.H.z += .07; this.n = -1; this.hat = a.cls.hat; this.id = id; this.d = d; a.arr = 0; this.reset(); this.nivel(); this.larg = CICLASSE[this.hat].k;
-    this.Gp = V3(...(d.right || [0, -.043, .0205])); this.Gq = qPunho(d); this.E = V3(...d.left); this.Eq = POSE[d.pose || 'U']; this.Mq = d.mo || W[id].um ? POSE.F : POSE.V; this.Bq = FERR_DIR[id] ? POSE.B : POSE.S; this.Mp = V3(...(d.mp || d.left)); this.Bp = V3(...(d.bk || [0, 0, 0])).add(VA[0].set(...d.bp)); this.inMag = new THREE.Matrix4().compose(this.Mp, this.Mq, V3(1, 1, 1)).invert(); this.Mg = this.Mp.clone().add(VA[0].set(...(d.mo || [0, 0, 0]))); this.recT = REC3P[id] || 'rec_pente'; // Mp: onde a mão segura o pente; Mg: o mesmo ponto com ele encaixado
+    const a = this.a, id = a.wid, d = baixa(id); this.H.set(...d.f.boneco.segura); this.H.z += .07; this.n = -1; this.hat = a.cls.hat; this.id = id; this.d = d; a.arr = 0; this.reset(); this.nivel(); this.larg = CICLASSE[this.hat].k;
+    const {hand_R, hand_L, mag, bolt} = d.piv; this.Gp = V3(...hand_R.em); this.Gq = qPunho(d.piv); this.E = V3(...hand_L.em); this.Eq = POSE[hand_L.pose]; this.Mq = mag.avulso ? POSE.F : POSE.V; this.wd = bolt.mao === 'D'; this.Bq = this.wd ? POSE.B : POSE.S; this.Mp = V3(...mag.pega); this.Bp = V3(...(bolt.pega || [0, 0, 0])).add(VA[0].set(...bolt.em)); this.inMag = new THREE.Matrix4().compose(this.Mp, this.Mq, V3(1, 1, 1)).invert(); this.Mg = this.Mp.clone().add(VA[0].set(...mag.em)); this.recT = d.f.boneco.recarga; // Mp: onde a mão segura o pente; Mg: o mesmo ponto com ele encaixado
     // a mão recua no guarda-mão até o braço alcançar com folga
     const S = V3().copy(REP[6]).sub(REP[1]).sub(MEIO_OMBRO).applyAxisAngle(EY, -.35), pu = PUNHO[1].clone().applyQuaternion(this.Eq), L = (MEMBRO[1].l1 + MEMBRO[1].l2) * .95; for (let i = 0; i < 30 && this.E.clone().add(this.H).add(pu).distanceTo(S) > L; i++) this.E.z += .015;
   }
@@ -134,7 +133,7 @@ class Man {
   chao0(a) { const d = ray(a.pos.x, a.pos.y + .55, a.pos.z, 0, -1, 0, 1.6); return d >= 1.6 ? -99 : a.pos.y + .55 - d; }
   pisou(p, f) { this.som = f; }
   maos(rw, tw, R, mq) {
-    const c = this.c, {D, P: J} = c, gp = this.gp, gq = this.gq, H = VA[6], q = QA[1], wd = FERR_DIR[this.id], wf = rw * R[CME + 3], polo = VA[8];
+    const c = this.c, {D, P: J} = c, gp = this.gp, gq = this.gq, H = VA[6], q = QA[1], wd = this.wd, wf = rw * R[CME + 3], polo = VA[8];
     // direita: no punho, ou no ferrolho quando ele fica deste lado
     H.copy(this.Gp); q.copy(this.Gq); if (wd && wf > .01) { const k = suave(clamp(wf, 0, 1)); H.lerp(VA[7].copy(this.Bp).add(VA[9].set(0, 0, R[CME + 6] * rw)), k); q.slerp(this.Bq, k); } H.applyQuaternion(gq).add(gp); q.premultiply(gq); H.add(VA[7].copy(PUNHO[0]).applyQuaternion(q)); alcanca(c, MEMBRO[0], H, polo.set(.62, -1, .22).applyQuaternion(mq)); D[5].copy(q).multiply(MAO_BIND[0]);
     // esquerda: média das âncoras pelo peso que o clipe dá a cada uma
@@ -177,6 +176,6 @@ class Man {
   larga() { const g = this.gun, d = this.cai.d; this.root.updateMatrixWorld(true); scene.attach(g); g.matrixAutoUpdate = true; this.dead = {m: g, v: V3(d.x * 1.6 + rnd(-.8, .8), rnd(1.1, 2.2), d.z * 1.6 + rnd(-.8, .8)), w: V3(rnd(-5, 5), rnd(-4, 4), rnd(-5, 5)), r: .05}; }
   // Arma solta no chão.
   stepDead(dt) { const d = this.dead, p = d.m.position; if (this.dt > 4) d.m.scale.setScalar(Math.max(.001, 1 - (this.dt - 4) * 2)); if (d.fim) { if (d.q1) { d.k = Math.min(1, d.k + dt * 6); d.m.quaternion.slerpQuaternions(d.q0, d.q1, suave(d.k)); if (d.k >= 1) d.q1 = null; } return; } d.v.y -= 15 * dt; const l = d.v.length() * dt; if (l > 1e-4) { const n = d.v.clone().normalize(), h = ray(p.x, p.y, p.z, n.x, n.y, n.z, l + d.r); if (HIT.c && h < l + d.r) { const vn = d.v.x * HIT.nx + d.v.y * HIT.ny + d.v.z * HIT.nz; if (vn < 0) { d.v.x -= 1.3 * vn * HIT.nx; d.v.y -= 1.3 * vn * HIT.ny; d.v.z -= 1.3 * vn * HIT.nz; } d.v.multiplyScalar(.6); d.w.multiplyScalar(.5); if (HIT.ny > .5 && d.v.length() < .9) d.fim = 1; } else p.addScaledVector(d.v, dt); } d.m.quaternion.premultiply(_q.setFromEuler(_e.set(d.w.x * dt, d.w.y * dt, d.w.z * dt))); if (d.fim) { d.q0 = d.m.quaternion.clone(); d.q1 = qE(0, rumoQ(d.m.quaternion), 0).multiply(qE(0, 0, PI / 2 * .96)); d.k = 0; } }
-  muzzle(out) { const d = this.d; this.root.updateMatrix(); return out.set(...d.muz).applyMatrix4(this.gun.matrix).applyMatrix4(this.root.matrix); }
+  muzzle(out) { const d = this.d; this.root.updateMatrix(); return out.set(...d.piv.muzzle.em).applyMatrix4(this.gun.matrix).applyMatrix4(this.root.matrix); }
 }
 const B2 = V3(), re2 = new Mistura();

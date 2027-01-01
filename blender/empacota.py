@@ -100,19 +100,20 @@ def arma(id,qual=1):
     png(b''.join(B),G+f'arma-{id}.png'); pj=O+'armas_h.json'; T=json.load(open(pj)) if os.path.exists(pj) else {}; T[id]=H; json.dump(T,open(pj,'w')); pj=RAIZ+'src/48-soldados.js'; s=open(pj).read(); i=s.index('const ARMA_H ='); j=s.index('\n',i); open(pj,'w').write(s[:i]+'const ARMA_H = '+json.dumps(T,separators=(', ',': '))+';'+s[j:])
     L=lambda n:np.load(O+f'arma_{id}_{n}.npy').astype(np.float32); np.save(O+f'arma_{id}_masc.npy',np.zeros_like(L('orm')).astype(np.float16)); br=L('orm')[...,0].copy()
     cor,n,orm,m,ao,s,u8,q,sv=texturas('arma_'+id,None); h,w=cor.shape[:2]; cor=cor*(1-.28*(1-orm[...,2:3])*(1-np.clip(br*3,0,1)[...,None])); sv(Image.fromarray(u8(s(cor))),f'arma-{id}-cor.webp',88); sv(Image.fromarray(u8(np.concatenate([n[...,0],1-n[...,1]],0))).convert('RGB'),f'arma-{id}-rel.webp',86); orm[...,0]=ao; sv(Image.fromarray(u8(orm)),f'arma-{id}-orm.webp',84); m=np.zeros_like(orm); m[...,1]=brasa(id,br,cor); sv(q(Image.fromarray(u8(m)),(w//4,h//4)),f'arma-{id}-masc.webp',None)
-def brasa(id,br,cor): # força do brilho por arma: o tubo azul da Arc Carbine acende a um terço, sem apagar os pontos da mira
-    return np.where(cor[...,2]>cor[...,0]*1.6,br*.36,br) if id=='arco' else br
-ORD='rifle smg bacamarte agulha gatling arco magneto pregos vespa bomba alavanca lewis revolver mola sinal miras'.split()
+ARMAS=json.load(open(AQUI+'armas.json'))['arma'] if os.path.exists(AQUI+'armas.json') else {}
+def brasa(id,br,cor): # força do brilho azul por arma (brilho, na ficha): o tubo da Arc Carbine acende a um terço, sem apagar os pontos da mira
+    k=ARMAS.get(id,{}).get('brilho'); return np.where(cor[...,2]>cor[...,0]*1.6,br*k,br) if k else br
+ORD=open(RAIZ+'src/48-soldados.js').read().split("ord: '")[1].split("'")[0].split(); NG=int(np.ceil(len(ORD)**.5)) # ordem e lado da grade do atlas
 def armas3p():
-    # atlas único das armas na mão dos soldados: 4 x 4 células de 512 px
-    from scipy import ndimage as nd; from PIL import ImageDraw; C=512; A={k:np.zeros((C*4,C*4,3),np.float32) for k in('cor','n','orm','m')}
+    # atlas único das armas na mão dos soldados: NG x NG células de 512 px
+    from scipy import ndimage as nd; from PIL import ImageDraw; C=512; A={k:np.zeros((C*NG,C*NG,3),np.float32) for k in('cor','n','orm','m')}
     for i,id in enumerate(ORD):
         L=lambda n:np.load(O+f'arma_{id}_{n}.npy').astype(np.float32); br=L('orm')[...,0].copy(); cor,n,orm,m,ao,s,u8,q,sv=texturas('arma_'+id,None); cor=cor*(1-.28*(1-orm[...,2:3])*(1-np.clip(br*3,0,1)[...,None])); orm[...,0]=ao; m=np.zeros_like(orm); m[...,1]=brasa(id,br,cor); h,w=ao.shape; im=Image.new('L',(w,h)); dr=ImageDraw.Draw(im)
         for d in pickle.load(open(O+f'arma_{id}.pkl','rb')).values():
             for t in (np.asarray(d['u']).reshape(-1,3,2)*[w,h]): dr.polygon([(a,h-b) for a,b in t],fill=255,outline=255)
-        iy,ix=nd.distance_transform_edt(np.array(im)==0,return_distances=False,return_indices=True); f=w//C; y,x=(i//4)*C,(i%4)*C
+        iy,ix=nd.distance_transform_edt(np.array(im)==0,return_distances=False,return_indices=True); f=w//C; y,x=(i//NG)*C,(i%NG)*C
         for k,a in dict(cor=cor,n=n,orm=orm,m=m).items(): a=a[iy,ix] if k!='m' else a; A[k][y:y+C,x:x+C]=a.reshape(C,f,C,f,3).mean((1,3))
-    n=A['n']; sv(Image.fromarray(u8(s(A['cor']))),'armas-cor.webp',88); sv(Image.fromarray(u8(np.concatenate([n[...,0],1-n[...,1]],0))).convert('RGB'),'armas-rel.webp',86); sv(Image.fromarray(u8(A['orm'])),'armas-orm.webp',85); sv(q(Image.fromarray(u8(A['m'])),(1024,1024)),'armas-masc.webp',None)
+    n=A['n']; sv(Image.fromarray(u8(s(A['cor']))),'armas-cor.webp',88); sv(Image.fromarray(u8(np.concatenate([n[...,0],1-n[...,1]],0))).convert('RGB'),'armas-rel.webp',86); sv(Image.fromarray(u8(A['orm'])),'armas-orm.webp',85); sv(q(Image.fromarray(u8(A['m'])),(C*NG//2,C*NG//2)),'armas-masc.webp',None)
 def junta(quais):
     # troca no atlas só os módulos assados à parte (assa.py so=...)
     from PIL import ImageDraw; from scipy import ndimage as nd

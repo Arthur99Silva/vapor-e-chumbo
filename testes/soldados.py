@@ -2,7 +2,7 @@
 from base import *
 from PIL import Image
 import sys
-SET="""(o)=>{const P=D.P,b=D.A[o.t?8:2]; for(const a of D.A)if(!a.isP){a.pos.set(36,0,22);a.man.step(.01)} b.alive=true;b.cls={...b.cls,hat:o.h};b.wid=o.w;D.camera.position.set(-33.6,1.35,4.8);b.pos.set(-31,0,4.8);b.man.dress();b.vel.set(0,0,0);b.yaw=o.yaw;b.man.fy=b.yaw;b.rl=0;b.cr=!!o.cr;b.sprint=false;b.ground=true;b.hp=100;
+SET="""(o)=>{const P=D.P,b=D.A[o.t?8:2]; for(const a of D.A)if(!a.isP){a.pos.set(36,0,22);a.man.step(.01)} b.alive=true;b.cls={...b.cls,hat:o.h};b.wid=o.w;D.camera.position.set(-33.6,1.35,4.8);b.pos.set(-31,0,4.8);b.man.dress();b.vel.set(0,0,0);b.yaw=o.yaw;b.man.zera();b.rl=0;b.cr=!!o.cr;b.sprint=false;b.ground=true;b.hp=100;
  for(let i=0;i<20;i++){b.pos.set(-31,0,4.8);b.man.step(1/60);D.ambiente(1/60,D.G.t);D.G.t+=1/60;} if(b.man.tag)b.man.tag.visible=false; D.camera.lookAt(-31,.98,4.8);D.camera.fov=o.f||46;D.camera.updateProjectionMatrix(); D.desenha(); return b.man.pele.geometry.index.count/3}"""
 async def main(C,out,cols=3,wh=(640,900)):
     make()

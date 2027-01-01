@@ -15,8 +15,8 @@ def ilhas(v,f):
 def confere(id,mostra=1):
     nova(); d=G['arma'][id]; I=[]
     for k,p in monta(id).items():
-        if not p.L or k=='bala' or (k=='mag' and id in('bacamarte','bomba','alavanca','revolver','sinal')): continue # cartucho avulso não fica na arma
-        o=np.array(ONDE(d,k) or (0,0,0),float)
+        if not p.L or k=='bala' or k=='mag' and d['piv']['mag'].get('avulso'): continue # cartucho avulso não fica na arma
+        o=pivos.onde(d,k)
         for v,f,m,l,b in p.L:
             v=np.asarray(v)+o
             for g in ilhas(v,f):
@@ -50,4 +50,4 @@ def confere(id,mostra=1):
         for i in L[:6]: k,m,w,_,a,b=I[i]; print(f'      {k:8s} {m:12.12s} centro ({(a[0]+b[0])/2:.3f} {(a[1]+b[1])/2:.3f} {(a[2]+b[2])/2:.3f}) tamanho ({b[0]-a[0]:.3f} {b[1]-a[1]:.3f} {b[2]-a[2]:.3f})')
     return sum(map(len,S))
 if __name__=='__main__':
-    t=sum(confere(i) for i in (sys.argv[1:] or list(G['arma'])[:15])); print('total de peças soltas:',t); sys.exit(1 if t else 0)
+    t=sum(confere(i) for i in (sys.argv[1:] or ARMAS)); print('total de peças soltas:',t); sys.exit(1 if t else 0)

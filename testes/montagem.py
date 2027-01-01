@@ -20,8 +20,8 @@ COLA="""
  window.__tb=f=>function(m,x0,y0,z0,x1,y1,z1,...k){Z.tb.push([x0,y0,z0,x1,y1,z1,pil()]);return f(m,x0,y0,z0,x1,y1,z1,...k)};}
 """
 JS="""async()=>{const S=D.scene;S.updateMatrixWorld(true);const T=[],H=[];const put=(g,M,o)=>{const p=g.attributes.position,x=g.index,n=x?x.count:p.count,a=new Float32Array(n*3),v=D.V3();for(let i=0;i<n;i++){v.fromBufferAttribute(p,x?x.getX(i):i);if(M)v.applyMatrix4(M);a[i*3]=v.x;a[i*3+1]=v.y;a[i*3+2]=v.z}T.push(a);H.push({...o,n:n/3})};
- const E=[];for(const t of [0,1]){const n0=S.children.length;new D.Sentinela(t,D.P,D.V3(200+t*9,0,200),0);new D.Zepelim(t);new D.Coruja(t);for(const o of S.children.slice(n0)){o.traverse(m=>{m.userData.ent=E.length});E.push(1)}} S.updateMatrixWorld(true); for(const k in D.GRAN)D.grenadeGeo(k); D.GUN.colosso&&D.GUN.colosso();
- const OT=[];for(const id of [...D.PRIM,...D.SEC]){const d=D.montaGun(id),ms=D.SEC.includes(id)?['ferro']:D.MIRAS_DE[id];for(const m of ms){if(m==='ferro')continue;const q=D.optica(m);OT.push([id,m,d.rail]);put(d.body,null,{t:'corpoArma',w:id,i:m});const M=new (d.body.boundingSphere.center.constructor)();const g=q.geo.clone();g.translate(0,d.rail[0],d.rail[1]);put(g,null,{t:'mira',w:id,i:m})}}
+ const E=[];for(const t of [0,1]){const n0=S.children.length;new D.Sentinela(t,D.P,D.V3(200+t*9,0,200),0);new D.Zepelim(t);new D.Coruja(t);for(const o of S.children.slice(n0)){o.traverse(m=>{m.userData.ent=E.length});E.push(1)}} S.updateMatrixWorld(true); for(const k in D.GRAN)D.grenadeGeo(k);
+ const OT=[];for(const id of [...D.PRIM,...D.SEC]){const d=D.montaGun(id),ms=D.SEC.includes(id)?['ferro']:D.MIRAS_DE[id];for(const m of ms){if(m==='ferro')continue;const q=D.optica(m);OT.push([id,m,d.piv.rail.em]);put(d.geo.body,null,{t:'corpoArma',w:id,i:m});const M=new (d.geo.body.boundingSphere.center.constructor)();const g=q.geo.clone();g.translate(0,d.piv.rail.em[0],d.piv.rail.em[1]);put(g,null,{t:'mira',w:id,i:m})}}
  const wp=D.prop.__w,wd=D.det.__w; Z.p.forEach((q,i)=>put(q.g,null,{t:'peca',w:q.w===wp?'prop':q.w===wd?'det':q.w,i,s:q.s}));
  const fora=new Set(); for(const a of D.A)a.man&&a.man.root.traverse(o=>fora.add(o)); const resto=[];
  S.traverse(m=>{if(!m.isMesh||fora.has(m))return; const w=m.geometry.userData.w; if(w===wp||w===wd)return; if(w===undefined){const b=(m.geometry.computeBoundingBox(),m.geometry.boundingBox);resto.push([m.type,m.material.type,m.geometry.type,m.geometry.attributes.position.count,m.userData.wb||'',m.count||1,b.min.toArray(),b.max.toArray(),m.position.toArray()]);return}
@@ -149,11 +149,11 @@ def conta():
     n=0
     for w,ix in sorted(Wk.items()):
         lo=np.min([P[k]['lo'] for k in ix],0);hi=np.max([P[k]['hi'] for k in ix],0); T_=float(max(hi-lo)); nome=onde(P[ix[0]]['s']); tol=max(.0009,min(.012,T_*.004))
-        if nome[0].startswith('20-armas') and T_<2 and '60' not in nome[0]: tol=.0012
+        if nome[0].startswith(('18-','19-','20-','21-','22-')) and T_<2 and '60' not in nome[0]: tol=.0012
         G,_=grupos(ix,tol); n+=1
         if len(G)>1:
             g=sorted(G.values(),key=len,reverse=True)
-            if nome[0].startswith('20-armas'): continue # as armas já têm o encaixe.py
+            if nome[0].startswith(('18-','19-','20-','21-','22-')): continue # as armas já têm o encaixe.py
             for x in g[1:]:
                 l=np.min([P[k]['lo'] for k in x],0);h=np.max([P[k]['hi'] for k in x],0); o=onde(P[x[0]]['s']); print(f'DENTRO pintor {w} ({nome[0]}, {T_:.2f} m, {len(ix)} pç): solto {len(x)} pç tam {np.round(h-l,3)} em {np.round((l+h)/2,3)} | {o[0]} {o[1][:120]}')
     print('modelos conferidos',n)
