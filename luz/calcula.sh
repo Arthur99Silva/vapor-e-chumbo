@@ -5,6 +5,6 @@ set -e
 cd "$(dirname "$0")"
 g++ -O3 -march=native -fopenmp luz.cpp -o luz # sem -ffast-math: em alguns processadores ele gera valores inválidos
 python3 exporta.py
-./luz "$1"
+./luz "${1:-1}"
 python3 empacota.py
 sh ../build.sh

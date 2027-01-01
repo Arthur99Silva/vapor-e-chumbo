@@ -5,7 +5,7 @@
    O sol direto continua dinâmico. Mudou a geometria do mapa ou uma lâmpada? A luz precisa ser calculada de novo (LUZ_H deixa de bater). */
 const LUZES = [], luz = (x, y, z, I, c = 0xffc27c) => LUZES.push([x, y, z, I, ...new THREE.Color(c).toArray()]);
 const LMR = [], LM_W = 1024, GRADE = {o: [-39.75, .2, -25.75], p: [.5, .55, .5], n: [160, 12, 104]}, E_MAX = 14, CHAO_K = 12;
-const LUZ_H = 33334719; // assinatura da geometria usada no cálculo
+const LUZ_H = -2013706097; // assinatura da geometria usada no cálculo
 let lmH = 4, luzAr = null; const luzU = {luzOn: {value: 0}, luzA: {value: null}, luzB: {value: null}, luzC: {value: null}, luzD: {value: null}, luzP: {value: null}, luzG: {value: null}};
 // Cada face visível de cada bloco ganha um retângulo próprio no mapa das paredes.
 function empacota() {

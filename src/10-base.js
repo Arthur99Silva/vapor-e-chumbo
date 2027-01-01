@@ -185,7 +185,7 @@ const STY = {
   latao: [0xb8893f, 1, .3], cobre: [0x8f5438, 1, .38], azul: [0x4d5153, .95, .38], velho: [0x55595a, .9, .52], tubo: [0x40474a, .62, .6], loco: [0x1e3a31, .45, .36], patina: [0x5f8c7d, .25, .75], cal: [0xa9a69c, 0, .9], oliva: [0x46553f, .3, .52],
   wood: [0x6b3b20, 0, .42, -1], woodL: [0x71604c, 0, .7, -1], woodD: [0x2e2019, 0, .5, -1], leather: [0x46301f, 0, .66, -3], leatherD: [0x261c16, 0, .74, -3], leatherR: [0x5a1c18, 0, .6, -3], bronze: [0x4a3524, .92, .42], glove: [0x4a3626, 0, .72, -3], cloth: [0x34383a, 0, .92, -2], coatA: [0x3a4246, 0, .88, -2], coatB: [0x4a2a21, 0, .88, -2], linho: [0x9d9482, 0, .92, -2], pele: [0x7d6a52, 0, .95, -2], la: [0x46433e, 0, .95, -2],
   verdi: [0x3f4f49, .4, .6], enamel: [0xd6d1c3, 0, .4], red: [0x93241a, .1, .52], stone: [0x6a675f, 0, .92], soot: [0x161616, .2, .9], rubber: [0x151515, 0, .9], vidro: [0x223033, .3, .06],
-  teal: [0x9fd2f2, 0, .4, 2.6], ember: [0xff4318, 0, .4, 3.4], lamp: [0xffc482, 0, .4, 3.6], arc: [0x9fdcff, 0, .3, 2], merc: [0xff3a22, 0, .3, 2.6], lit: [0xff8a3a, 0, .5, 1.5]
+  teal: [0x9fd2f2, 0, .4, 2.6], ember: [0xff4318, 0, .4, 3.4], lamp: [0xffc482, 0, .4, 3.6], arc: [0x9fdcff, 0, .3, 2], arco: [0x2c6c92, 0, .3, .75], merc: [0xff3a22, 0, .3, 2.6], lit: [0xff8a3a, 0, .5, 1.5]
 };
 /* Troca de materiais por contexto: o mesmo modelo muda de acabamento sem reescrever cada peça. */
 const AL_MAPA = {brass: 'velho', brassD: 'gun', ouro: 'velho', copper: 'tubo', verdi: 'loco'}, AL_ARMA = {brass: 'azul', brassD: 'latao', ouro: 'latao', copper: 'cobre'}, AL_ROUPA = {brass: 'azul', brassD: 'gun', ouro: 'latao', copper: 'gun'}, AL_GUILDA = {brass: 'latao', brassD: 'gun', ouro: 'latao', copper: 'cobre'},
@@ -203,6 +203,11 @@ function gearGeo(r, teeth, depth, hole = .3, spokes = 0, bevel = .06) {
 }
 // DET reduz os segmentos das curvas: 1 para o que fica perto da câmera, menos para bonecos.
 let DET = 1; const sg = (n, m = 6) => Math.max(m, Math.round(n * DET));
+// Contorno fechado [z, y]: pontos com um terceiro valor são atravessados em curva, os outros são canto vivo.
+function tracado(P, n = 5) {
+  const R = [], N = P.length, at = i => P[(i + N) % N], un = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+  for (let i = 0; i < N; i++) { const a = at(i), b = at(i + 1); R.push([a[0], a[1]]); if (!a[2] && !b[2]) continue; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), A = un(a[2] ? at(i - 1) : a, b), B = un(a, b[2] ? at(i + 2) : b); for (let k = 1; k < n; k++) { const t = k / n, q = t * t, c = q * t, h0 = 2 * c - 3 * q + 1, h1 = c - 2 * q + t, h2 = 3 * q - 2 * c, h3 = c - q; R.push([0, 1].map(e => h0 * a[e] + h1 * A[e] * L + h2 * b[e] + h3 * B[e] * L)); } } return R;
+}
 class Painter {
   constructor() { this.g = []; this.m = new THREE.Matrix4(); this.st = []; }
   push(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) { this.st.push(this.m.clone()); this.m.multiply(new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V3(s, s, s))); return this; }
@@ -226,6 +231,11 @@ class Painter {
   tube(pts, r, s, seg = 14, rs = 7) { return this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), false, 'catmullrom', .35), sg(seg), r, sg(rs, 4)), s); }
   gear(r, t, d, s, x, y, z, ax = 'z', hole, sp) { if (!ENFEITE) return this; const g = gearGeo(r, t, d, hole, sp); if (ax === 'x') g.rotateY(PI / 2); if (ax === 'y') g.rotateX(PI / 2); return this.add(g, s, x, y, z); }
   limb(a, b, r1, r2, s, seg = 9) { const A = V3(...a), B = V3(...b), d = B.clone().sub(A), l = d.length(), g = new THREE.CylinderGeometry(r2, r1, l, sg(seg)); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_up, d.normalize())); A.add(B).multiplyScalar(.5); return this.add(g, s, A.x, A.y, A.z); }
+  // Peça recortada de perfil: contorno [z, y] com espessura e no eixo x e quinas boleadas de raio r. Em madeira o raio é grande e a peça sai esculpida.
+  perfil(P, e, s, x = 0, r = .0016) { const T = tracado(P, DET < 1 ? 2 : 4), f = new THREE.Shape(); T.forEach(([z, y], i) => i ? f.lineTo(-z, y) : f.moveTo(-z, y)); f.closePath(); const b = Math.min(r, e * .44), g = new THREE.ExtrudeGeometry(f, {depth: e - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b * .9, bevelOffset: -b * .9, bevelSegments: r > .004 && DET ? 3 : 1, curveSegments: 1}); g.translate(0, 0, -(e - b * 2) / 2); g.rotateY(PI / 2); return this.add(g, s, x, 0, 0); }
+  // Painel quadriculado nas duas faces de um cabo; o relevo só existe no modelo do Blender.
+  zigrina(P, e, x = 0) { for (const k of [-1, 1]) this.perfil(P, .0012, 'woodD', x + k * e / 2, .0003); return this; }
+  firme(v = 1) { this.fm = v; return this; } // peças finas que precisam existir também no modelo do jogo, e não só no relevo assado
   // Referencial com +z de a para b (devolve o comprimento) e enxerto de geometria pronta.
   eixo(a, b) { const A = V3(...a), d = V3(...b).sub(A), l = d.length(); this.st.push(this.m.clone()); this.m.multiply(new THREE.Matrix4().compose(A, new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), d.normalize()), V3(1, 1, 1))); return l; }
   junta(g, pos = [0, 0, 0], q = new THREE.Quaternion(), k = 1) { const c = g.clone(); c.morphAttributes = {}; c.applyMatrix4(new THREE.Matrix4().compose(V3(...pos), q, V3(k, k, k)).premultiply(this.m)); this.g.push(c); return this; }

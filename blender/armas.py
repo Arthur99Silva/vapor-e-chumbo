@@ -35,7 +35,7 @@ def talha(p,w,h,d,mat,t,R,cheio=1):
                     u=(j/n*2-1)*.62; x=np.zeros(3); x[ax]=(q-.5)*L; gr=[k for k in o if k!=fino][0]; A=max(a,b); B=min(a,b); x[gr]=u*A; x[fino]=(B*(1+.035*sin(pi*q)))*(1-abs(u)**3.6)**(1/3.6)+.0006; v.append(x)
             F=grade(m+1,n+1); nn=normais(np.array(v),F).sum(0); return v,F if nn[fino]>0 else [f[::-1] for f in F]
         ost=p.soh; p.soh=True; p.par(qd,'madeira_q',t,R); D2=np.eye(3); D2[fino,fino]=-1; p.push(t,R@D2); p.par(qd,'madeira_q'); p.pop(); p.soh=ost
-WOOD=[]
+WOOD=[]; FI=0 # FI: a peça foi marcada firme() no jogo
 def esculpe(p):
     """funde os blocos de madeira que se tocam em uma peça só, com transições suaves"""
     B=WOOD[:]; WOOD.clear(); gr=[]
@@ -52,8 +52,8 @@ def esculpe(p):
 def bloco(p,w,h,d,mat,t,R,r=None):
     D=sorted((w,h,d)); 
     if mat in MADEIRA and D[2]>.045 and D[0]>.012: return talha(p,w,h,d,mat,t,R)
-    if mat=='madeira_e' and D[2]<.02 and p.nome!='mag': return
-    o=p.soh; p.soh=o or D[2]<.013 or D[1]<.0052 or (D[0]<.003 and D[2]<.05) or mat=='madeira_e' and D[2]<.03; b=min(r or max(.0009,D[0]*.13),D[0]*.42,.006); p.caixa(w,h,d,mat,t,R,b=b,lo=1 if D[0]>.016 else 0)
+    if mat=='madeira_e' and D[2]<.02 and p.nome!='mag' and not FI: return
+    o=p.soh; p.soh=o or not FI and (D[2]<.013 or D[1]<.0052 or (D[0]<.003 and D[2]<.05) or mat=='madeira_e' and D[2]<.03); b=min(r or max(.0009,D[0]*.13),D[0]*.42,.006); p.caixa(w,h,d,mat,t,R,b=b,lo=1 if D[0]>.016 else 0)
     if mat in METAL and D[1]>.034 and D[2]>.06 and D[0]>.012 and not p.soh: # tampa aparafusada nas faces grandes
         q=[w,h,d]; ax=int(np.argmin(q)); o2=[i for i in range(3) if i!=ax]; A,B=q[o2[0]],q[o2[1]]; m=.0052; tam=[0,0,0]; tam[ax]=.0016; tam[o2[0]]=A-2*m; tam[o2[1]]=B-2*m; p.soh=True; p.push(t,R)
         for sg in(-1,1):
@@ -71,24 +71,52 @@ def anel(p,R,r,mat,t,ax,arco):
         p.par(fn,mat,t,Q)
     else: p.push(t,Q); p.tubo([(R*cos(arco*i/8),R*sin(arco*i/8),0) for i in range(9)],r,mat,n=(4,1),seg=(14,5)); p.pop()
 def nseg(r): return int(min(28,max(7,8+r*520)))
+def afasta(P,m):
+    """contorno recuado m para dentro (para sobrechapas)"""
+    P=np.array(P); A=np.sum(P[:,0]*np.roll(P[:,1],-1)-np.roll(P[:,0],-1)*P[:,1]); s=1 if A>0 else -1; a=np.roll(P,1,0); b=np.roll(P,-1,0); u=P-a; v=b-P; u/=np.linalg.norm(u,axis=1)[:,None]+1e-12; v/=np.linalg.norm(v,axis=1)[:,None]+1e-12; n1=np.stack([-u[:,1],u[:,0]],1)*s; n2=np.stack([-v[:,1],v[:,0]],1)*s; n=n1+n2; n/=np.linalg.norm(n,axis=1)[:,None]+1e-12; return P+n*m/np.clip((n*n1).sum(1),.45,1)[:,None]
+def enxuga(P,t):
+    """tira pontos quase alinhados (Douglas-Peucker em contorno fechado)"""
+    P=[tuple(x) for x in P]
+    def dp(L):
+        if len(L)<3: return L
+        a,b=np.array(L[0]),np.array(L[-1]); d=b-a; l=np.linalg.norm(d)+1e-12; D=[abs((q[0]-a[0])*d[1]-(q[1]-a[1])*d[0])/l for q in L]; i=int(np.argmax(D)); return dp(L[:i+1])[:-1]+dp(L[i:]) if D[i]>t else [L[0],L[-1]]
+    k=int(np.argmax([np.hypot(x-P[0][0],y-P[0][1]) for x,y in P])); return dp(P[:k+1])[:-1]+dp(P[k:]+P[:1])[:-1]
+def lamina(P,e,x=0.,r=0.,seg=3):
+    """prisma do contorno P (z, y) com espessura e; quinas do perímetro boleadas"""
+    n=len(P); v=[(x-e/2,y,z) for z,y in P]+[(x+e/2,y,z) for z,y in P]; A=sum(P[i][0]*P[(i+1)%n][1]-P[(i+1)%n][0]*P[i][1] for i in range(n)); f=[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[(i,i+n,(i+1)%n+n,(i+1)%n) for i in range(n)]
+    if A<0: f=[t[::-1] for t in f]
+    if not r: return np.array(v,float),f
+    me=bpy.data.meshes.new('l'); me.from_pydata(v,[],f); ob=bpy.data.objects.new('l',me); bpy.context.scene.collection.objects.link(ob); b=ob.modifiers.new('b','BEVEL'); b.width=r; b.segments=seg; b.limit_method='ANGLE'; b.angle_limit=.72; b.use_clamp_overlap=False; m=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); a=np.array([q.co for q in m.vertices]); g=[tuple(q.vertices) for q in m.polygons]; bpy.data.objects.remove(ob); return a,g
+def perfil(p,P,e,mat,x,r):
+    if mat in MADEIRA: v,f=lamina(P,e,x,min(r,e*.44),5); M_=p.M; WOOD.append(((v@M_[:3,:3].T+M_[:3,3],f),mat,p.osso)); return
+    L_=enxuga(P,.0005); zs=[a for a,_ in P]; ys=[b for _,b in P]; W_,H_=max(zs)-min(zs),max(ys)-min(ys); o=p.soh; p.soh=o or not FI and (max(W_,H_)<.013 or min(W_,H_)<.0045)
+    p.malha(lamina(P,e,x,min(r,e*.3)),lamina(L_,e,x,min(r,e*.3) if r>.0024 else 0,1),mat)
+    if mat in METAL and e>.02 and min(W_,H_)>.03 and not p.soh: # sobrechapa rasa com parafusos, acompanhando o contorno
+        p.soh=True; Q=enxuga(afasta(P,.0062),.0003)
+        if abs(sum(Q[i][0]*Q[(i+1)%len(Q)][1]-Q[(i+1)%len(Q)][0]*Q[i][1] for i in range(len(Q))))>.0012: p.malha(lamina(Q,e+.0017,x,.0006),None,mat)
+    p.soh=o
 def op(p,q):
-    n=q['op']; m=np.array(q['m'],float).reshape(4,4).T if 'm' in q else np.eye(4); st=p.M.copy(); p.M=p.M@m; a=q.get('a',[])+[None]*12; o=p.soh
+    global FI; FI=q.get('f',0); n=q['op']; m=np.array(q['m'],float).reshape(4,4).T if 'm' in q else np.eye(4); st=p.M.copy(); p.M=p.M@m; a=q.get('a',[])+[None]*12; o=p.soh
     try:
         if n in('box','rb'): bloco(p,a[0],a[1],a[2],mt(a[3]),[x or 0 for x in a[4:7]],eul(a[7:10]),a[10] if n=='rb' else None)
+        elif n=='perfil': perfil(p,a[0],a[1],mt(a[2]),a[3] or 0,.0016 if a[4] is None else a[4])
+        elif n=='zigrina':
+            p.soh=True
+            for k in(-1,1): p.malha(lamina(a[0],.0011,(a[2] or 0)+k*(a[1]/2-.0001),.0003,1),None,'madeira_q')
         elif n=='cyl':
-            r1,r2,h,s,x,y,z,ax,sg,ab=a[:10]; M_=mt(s); r=max(r1,r2); p.soh=o or r<.0032 or (h<.004 and r<.008); sg=sg or 14; sgs=(sg,sg) if sg<8 else (64 if r>.02 else 40,nseg(r)); b=min(.0014,h*.2,r*.2)
+            r1,r2,h,s,x,y,z,ax,sg,ab=a[:10]; M_=mt(s); r=max(r1,r2); p.soh=o or not FI and (r<.0032 or (h<.004 and r<.008)); sg=sg or 14; sgs=(sg,sg) if sg<8 else (64 if r>.02 else 40,nseg(r)); b=min(.0014,h*.2,r*.2)
             if ab: e=.0014; P_=[(r2-e,-h/2),(r2,-h/2),(r1,h/2),(r1-e,h/2),(r2-e,-h/2)]
             else: P_=[(0,-h/2),(r2,-h/2),(r1,h/2),(0,h/2)]
             p.rev(P_,M_,(x or 0,y or 0,z or 0),SX[ax or 'y'],sgs,b if sg>=8 else 0)
-        elif n=='sph': r,s,x,y,z,ex,ey,ez=a[:8]; p.soh=o or r<.0052; p.esf(r,mt(s),(x,y,z),(ex or 1,ey or 1,ez or 1),seg=(36 if r>.01 else 16,nseg(r)))
-        elif n=='dome': r,s,x,y,z,k,RX,RY,RZ=a[:9]; k=1 if k is None else k; p.soh=o or r<.005; p.rev([(r*cos(u),r*k*sin(u)) for u in np.linspace(0,pi/2,9)][::1]+[],mt(s),(x,y,z),R=eul((RX,RY,RZ)),seg=(48,nseg(r)),b=0)
-        elif n=='tor': R,r,s,x,y,z,ax,arco=a[:8]; p.soh=o or r<.0013 and R<.03; anel(p,R,r,mt(s),(x or 0,y or 0,z or 0),ax,arco)
+        elif n=='sph': r,s,x,y,z,ex,ey,ez=a[:8]; p.soh=o or not FI and r<.0052; p.esf(r,mt(s),(x,y,z),(ex or 1,ey or 1,ez or 1),seg=(36 if r>.01 else 16,nseg(r)))
+        elif n=='dome': r,s,x,y,z,k,RX,RY,RZ=a[:9]; k=1 if k is None else k; p.soh=o or not FI and r<.005; p.rev([(r*cos(u),r*k*sin(u)) for u in np.linspace(0,pi/2,9)][::1]+[],mt(s),(x,y,z),R=eul((RX,RY,RZ)),seg=(48,nseg(r)),b=0)
+        elif n=='tor': R,r,s,x,y,z,ax,arco=a[:8]; p.soh=o or not FI and r<.0013 and R<.03; anel(p,R,r,mt(s),(x or 0,y or 0,z or 0),ax,arco)
         elif n=='cap': r,l,s,x,y,z,RX,RY,RZ=a[:9]; c=[(r*sin(u),-l/2-r*cos(u)) for u in np.linspace(0,pi/2,6)]; p.rev(c+[(u,-v) for u,v in c[::-1]],mt(s),(x,y,z),R=eul((RX,RY,RZ)),seg=(32,nseg(r)),b=0)
         elif n=='lathe':
-            pts,s,x,y,z,ax,sg,sx,sz=a[:9]; sg=sg or 18; r=max(u for u,_ in pts); p.soh=o or r<.004; p.rev(pts,mt(s),(x or 0,y or 0,z or 0),ax or 'y',((sg,sg) if sg<8 else (64 if r>.02 else 40,nseg(r))),b=min(.0012,r*.12) if sg>=8 else 0,sx=sx or 1,sz=sz or 1)
-        elif n=='tube': pts,r,s=a[:3]; p.soh=o or r<.0012; p.tubo(pts,r,mt(s),n=(8,2),seg=(18,6 if r>.004 else 5))
-        elif n=='gear': r,t,d,s,x,y,z,ax,fu,sp=a[:10]; p.soh=o or r<.0065; p.eng(r,int(t),d,mt(s),(x or 0,y or 0,z or 0),ax or 'z',furo=fu or .34,raios=int(sp or 0),b=min(.0007,d*.2),lo=r>.02)
-        elif n=='limb': A,B,r1,r2,s=a[:5]; p.soh=o or max(r1,r2)<.0022; p.haste(A,B,r1,mt(s),r2=r2,seg=(28,nseg(max(r1,r2))),bv=min(.0008,r1*.2))
+            pts,s,x,y,z,ax,sg,sx,sz=a[:9]; sg=sg or 18; r=max(u for u,_ in pts); p.soh=o or not FI and r<.004; p.rev(pts,mt(s),(x or 0,y or 0,z or 0),ax or 'y',((sg,sg) if sg<8 else (64 if r>.02 else 40,nseg(r))),b=min(.0012,r*.12) if sg>=8 else 0,sx=sx or 1,sz=sz or 1)
+        elif n=='tube': pts,r,s=a[:3]; p.soh=o or not FI and r<.0012; p.tubo(pts,r,mt(s),n=(8,2),seg=(18,6 if r>.004 else 5))
+        elif n=='gear': r,t,d,s,x,y,z,ax,fu,sp=a[:10]; p.soh=o or not FI and r<.0065; p.eng(r,int(t),d,mt(s),(x or 0,y or 0,z or 0),ax or 'z',furo=fu or .34,raios=int(sp or 0),b=min(.0007,d*.2),lo=r>.02)
+        elif n=='limb': A,B,r1,r2,s=a[:5]; p.soh=o or not FI and max(r1,r2)<.0022; p.haste(A,B,r1,mt(s),r2=r2,seg=(28,nseg(max(r1,r2))),bv=min(.0008,r1*.2))
         elif n=='paraf':
             r,x,y,z,ax,s=a[:6]; ax=ax or 'x'; d={'x':V(1,0,0),'y':V(0,1,0),'z':V(0,0,1)}[ax.replace('-','')]*(-1 if ax[0]=='-' else 1); p.paraf((x,y,z),d,r*1.12,mt(s),g=x*300+z*170)
         elif n=='mola': R,r,l,vt,s,x,y,z,ax=a[:9]; d={'x':V(1,0,0),'y':V(0,1,0),'z':V(0,0,1)}[ax or 'z']*l/2; c=V(x,y,z); p.mola(c-d,c+d,R,r,vt,mt(s))
@@ -137,13 +165,14 @@ def assa_arma(id,partes,px,spp,so_malha=False):
     import pickle; pickle.dump(R,open(OUT+f'arma_{id}.pkl','wb')); HI=[]
     for i,k in enumerate(LO): h=para_blender(partes[k].H,'hi_'+k); h.location=(i*2,0,3); LO[k].location=(i*2,0,3); HI.append(h)
     bake(HI,list(LO.values()),'arma_'+id,px,px,('cor','orm','normal','ao'),spp,.0032,.009,.05); log('pronta',id)
+ONDE=lambda d,k:d[dict(spin='gp',bolt='bp',cano='H',gat='gt',culatra='fp',cao='hp').get(k,'')] if k in('spin','bolt','cano','gat','culatra','cao') else (0,0,0) # origem de cada peça móvel
 def nova(): limpa(); M.clear(); m_saidas.clear(); kit.KL=1.0
 if __name__=='__main__':
     a=sys.argv[1:]
     if a[0]=='ver':
         for id in a[1:]:
             nova(); L=Peca(); d=G['arma'][id]
-            for k,p in monta(id).items(): T=T4(d['gp'] if k=='spin' else d['bp'] if k=='bolt' else d['H'] if k=='cano' else (0,0,0)); L.junta(p,T)
+            for k,p in monta(id).items(): T=T4(ONDE(d,k)); L.junta(p,T)
             log(id,L.conta()); para_blender(L.H,'h'); luzes(.35)
             for l in list(bpy.data.objects):
                 if l.type=='LIGHT': q=V(*l.location)-V(0,1.1,0); l.location=V(0,0,-.2)+q*.3; olha(l,l.location,(0,0,-.2)); l.data.energy*=.12; l.data.size*=.4

@@ -201,19 +201,24 @@ def bracoH(p,mat='pele0'):
     for i in(1,3,5):
         P,Q=L[i]; p.fita(P+Q*.004,Q,.014,.0028,'couro',n=(3,1),fechada=True); fivela(p,P[2]+Q[2]*.008,Q[2],P[3]-P[2],.013)
     p.placa_br=(L,el,d)
+def parte(A,t):
+    """fração t de uma rotação"""
+    if t>=1: return A
+    if t<=0: return np.eye(3)
+    from mathutils import Matrix; e,a=Matrix(A.tolist()).to_quaternion().to_axis_angle(); return np.array(Matrix.Rotation(a*t,3,e))
 def maoH(p,mat='pele0',f=1):
-    """mão direita humana fechada no referencial do punho, com luva sem dedos"""
+    """mão direita humana no referencial do punho, com luva sem dedos. f: 1 fechada, 0 aberta, ou um valor por dedo {1: polegar ... 5: mínimo}"""
+    fd_=f if isinstance(f,dict) else dict.fromkeys(range(1,6),f)
     v0,J0=humano(musculo=.78,peso=.5,escala=.975); w0=J0[cabeca('wrist.R')]; F=lambda i,k:J0[cabeca(f'finger{i}-{k}.R')]
     # base anatômica: dedos, dorso
     fd=norm(F(3,1)-w0); lat=norm(F(2,1)-F(5,1)); dor=norm(np.cross(fd,lat)); 
     A=np.stack([np.cross(lat,fd)*1,lat,-fd],1); A[:,0]=norm(np.cross(A[:,1],A[:,2])); A[:,1]=np.cross(A[:,2],A[:,0]); G=A.T  # leva dedos para -z, indicador para +y, dorso para +x
-    a=lambda x,y:x+(y-x)*f; R={}
-    cur={1:None,2:(a(.12,.95),a(.18,1.45),a(.1,.85)),3:(a(.08,.95),a(.18,1.5),a(.1,.9)),4:(a(.1,.98),a(.2,1.5),a(.1,.9)),5:(a(.16,1.0),a(.22,1.45),a(.12,.85))}
+    R={}; cur={i:tuple(x+(y-x)*fd_[i] for x,y in L) for i,L in {2:((.12,.95),(.18,1.45),(.1,.85)),3:((.08,.95),(.18,1.5),(.1,.9)),4:((.1,.98),(.2,1.5),(.1,.9)),5:((.16,1.0),(.22,1.45),(.12,.85))}.items()}
     ey=G.T@V(0,1,0)
     for i in(2,3,4,5):
         for k in(1,2,3): R[f'finger{i}-{k}.R']=rot(ey,cur[i][k-1])
     J_=lambda k:J0[cabeca(k)] if k!='fim' else J0[cauda('finger1-3.R')]; Rp=np.eye(3)
-    for b_,c_,al in(('finger1-1.R','finger1-2.R',(-.50,.42,-.62)),('finger1-2.R','finger1-3.R',(-.86,.02,-.50)),('finger1-3.R','fim',(-.42,-.14,-.90))): d0=norm(J_(c_)-J_(b_)); A_=entre(d0,G.T@norm(V(*al))); A_=A_ if f>=1 else np.eye(3); R[b_]=Rp.T@A_; Rp=A_
+    for b_,c_,al in(('finger1-1.R','finger1-2.R',(-.50,.42,-.62)),('finger1-2.R','finger1-3.R',(-.86,.02,-.50)),('finger1-3.R','fim',(-.42,-.14,-.90))): d0=norm(J_(c_)-J_(b_)); A_=entre(d0,G.T@norm(V(*al))); A_=parte(A_,fd_[1]); R[b_]=Rp.T@A_; Rp=A_
     v,J2=posa(v0,J0,R); nm=lambda q:sum(W0[list(q)][:,i].mean() for i,b in enumerate(nomes) if b.endswith('.R') and b.startswith(('wrist','finger','metacarpal'))) 
     FA=[q for q in faces_de('body') if nm(q)>.45]; vv,ff,ix=sub(v,FA); X=(vv-w0)@G.T; pu=V(.03,-.012,.055); X=X+pu
     # aproxima o punho do eixo do cabo

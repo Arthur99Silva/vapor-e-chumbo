@@ -27,11 +27,14 @@ def ante_m(p):
     """antebraço esquerdo mecânico (construído como direito e espelhado no jogo)"""
     L_=mec.FA; p.push((0,0,L_+.004),rx(pi/2)); mec.antebraco(p); mec.cotovelo(p); p.push((0,.0,0),rx(.35)); mec.braco_sup_fp(p) if hasattr(mec,'braco_sup_fp') else None; p.pop(); p.pop()
     p.push((0,0,L_+.03)); p.rev([(.02,0),(.05,.0),(.058,.02),(.062,.12),(.07,.36),(.02,.36)],'time',ax='z',seg=(60,22),b=.006); p.rev([(.05,-.006),(.0605,-.004),(.0605,.016),(.055,.018)],'couro_e',ax='z',seg=(60,22)); p.pop()
+# Formas que o jogo mistura sobre a mão fechada. Um valor por dedo: 1 fechado, 0 esticado (polegar, indicador, médio, anelar, mínimo).
+FORMAS=[('aberta',(0,0,0,0,0)),('indicador',(1,.1,1,1,1)),('pinca',(.78,.6,.66,1,1.04)),('concha',(.3,.46,.5,.54,.58))]
 if __name__=='__main__':
     teste='teste' in sys.argv; limpa(); M.clear(); m_saidas.clear(); kit.KL=1.7; mods={}
     for n,fn in(('mD',lambda p,f=1:maoH(p,'pele4',f)),('mE',lambda p,f=1:mec.mao_mec(p,f)),('aD',ante_h),('aE',ante_m)): p=Peca(n); fn(p); mods[n]=p; log(n,p.conta())
-    aberta={}
-    for n,fn in(('mD',lambda p:maoH(p,'pele4',0)),('mE',lambda p:mec.mao_mec(p,0))): p=Peca(n); fn(p); aberta[n]=np.concatenate([q[0] for q in p.L])
+    formas={}
+    for n,fn in(('mD',lambda p,f:maoH(p,'pele4',f)),('mE',mec.mao_mec)):
+        for _,f in FORMAS: p=Peca(n); fn(p,dict(zip(range(1,6),f))); formas.setdefault(n,[]).append(np.concatenate([q[0] for q in p.L]))
     def lo2(nome,p):
         V_=[];F_=[];SL=[];o=0
         for v,f,m,l,b in p.L: V_.append(v);F_+=[tuple(i+o for i in q) for q in f];SL+=[acertar(v,f,m)]*len(f);o+=len(v)
@@ -40,9 +43,9 @@ if __name__=='__main__':
     for n,o in LO.items():
         def dados(v):
             me=o.data; me.vertices.foreach_set('co',v.ravel()); me.update(); lv=np.zeros(len(me.loops),int); me.loops.foreach_get('vertex_index',lv); u=np.zeros(len(me.loops)*2); me.uv_layers.active.data.foreach_get('uv',u); return v[lv],np.array([x.vector for x in me.corner_normals]),u.reshape(-1,2)
-        v0=np.zeros(len(o.data.vertices)*3); o.data.vertices.foreach_get('co',v0); v0=v0.reshape(-1,3); a=aberta.get(n)
-        if a is not None: assert a.shape==v0.shape,(a.shape,v0.shape); va,na,_=dados(a)
-        v,nn,u=dados(v0); R[n]=dict(v=v,n=nn,u=u,**(dict(va=va,na=na) if a is not None else {})); log(n,len(o.data.polygons))
+        v0=np.zeros(len(o.data.vertices)*3); o.data.vertices.foreach_get('co',v0); v0=v0.reshape(-1,3); fs=[]
+        for a in formas.get(n,[]): assert a.shape==v0.shape,(a.shape,v0.shape); fs.append(dados(a)[:2])
+        v,nn,u=dados(v0); R[n]=dict(v=v,n=nn,u=u,formas=fs); log(n,len(o.data.polygons))
     import pickle; pickle.dump(R,open(OUT+'maos.pkl','wb')); HI=[]
     for i,(n,p) in enumerate(mods.items()): h=para_blender(p.H,'hi_'+n); h.location=(i*2,0,3); LO[n].location=(i*2,0,3); HI.append(h)
     w=512 if teste else 2048; bake(HI,list(LO.values()),'maos',w,w,('cor','orm','masc','normal','ao'),dict(cor=1 if teste else 4,orm=1 if teste else 3,masc=1 if teste else 2,normal=1 if teste else 4,ao=4 if teste else 16),dao=.07); log('fim')

@@ -61,8 +61,8 @@ def falange(p,l,r,i=0):
     for v in(.16,.84): p.rebite((r*1.13,0,-(r*.75+(l-r*1.55)*v)),(1,0,0),.0014,'aco')
     p.sext((0,r*.86,0),(0,1,0),r*.5,'latao'); p.sext((0,-r*.86,0),(0,-1,0),r*.5,'latao')
 def mao_mec(p,f=1):
-    """mão no referencial do punho do jogo: eixo do cabo em y, dedos para -z, dorso em +x. f: 1 fechada, 0 aberta"""
-    L=lambda a,b:a+(b-a)*f
+    """mão no referencial do punho do jogo: eixo do cabo em y, dedos para -z, dorso em +x. f: 1 fechada, 0 aberta, ou um valor por dedo {1: polegar ... 5: mínimo}"""
+    D=f if isinstance(f,dict) else dict.fromkeys(range(1,6),f); L=lambda a,b,d:a+(b-a)*D[d]
     # palma: chassi, dorso em placas, tendões
     p.push((.031,-.002,.018),ry(-.22)); p.caixa(.02,.078,.056,'gun',(-.002,0,0),b=.005,lo=1); p.placa([(-.028,-.036),(.03,-.04),(.034,-.012),(.034,.03),(.012,.042),(-.028,.038)],.005,'latao',(.0112,0,0),ry(pi/2),b=.0014,cantos=.006)
     p.placa([(-.02,-.026),(.016,-.028),(.02,.0),(.016,.024),(-.02,.026)],.004,'time',(.0148,0,-.002),ry(pi/2),b=.0012,cantos=.005); p.eng(.0105,10,.004,'ouro',(.0182,0,-.004),'x',furo=.3); p.sext((.02,0,-.004),(1,0,0),.0042)
@@ -72,8 +72,8 @@ def mao_mec(p,f=1):
     for i in range(4):
         k=[1,1.06,1,.82][i]; r=.0098-i*.0004; y=.031-i*.0208; a,b,c=.034*k,.024*k,.019*k
         o=p.soh; p.haste((.0445,y*.8,.038),(.0425,y,-.004),.0018,'aco',seg=(12,5)); p.soh=o; p.esf(.0072,'gun',(.031,y,-.012),seg=(20,8))
-        p.push((.031,y,-.012),ry(L(.03,.44))); falange(p,a,r); p.push((0,0,-a),ry(L(.14,1.42))); falange(p,b,r*.95); p.push((0,0,-b),ry(L(.12,1.16))); falange(p,c,r*.9); p.esf(r*.78,'borracha',(-.001,0,-c+r*.5),(1,1,1.1),seg=(20,8)); p.pop(); p.pop(); p.pop()
-    p.push((.021,.031,.03),ry(L(.45,1.1))@rx(.1)); p.esf(.011,'gun',seg=(20,8)); falange(p,.034,.011); p.push((0,0,-.034),ry(L(-.1,-1.0))); falange(p,.027,.0102); p.esf(.0082,'borracha',(0,0,-.023),(1,1,1.1),seg=(20,8)); p.pop(); p.pop()
+        p.push((.031,y,-.012),ry(L(.03,.44,i+2))); falange(p,a,r); p.push((0,0,-a),ry(L(.14,1.42,i+2))); falange(p,b,r*.95); p.push((0,0,-b),ry(L(.12,1.16,i+2))); falange(p,c,r*.9); p.esf(r*.78,'borracha',(-.001,0,-c+r*.5),(1,1,1.1),seg=(20,8)); p.pop(); p.pop(); p.pop()
+    p.push((.021,.031,.03),ry(L(.45,1.1,1))@rx(.1)); p.esf(.011,'gun',seg=(20,8)); falange(p,.034,.011); p.push((0,0,-.034),ry(L(-.1,-1.0,1))); falange(p,.027,.0102); p.esf(.0082,'borracha',(0,0,-.023),(1,1,1.1),seg=(20,8)); p.pop(); p.pop()
     # punho
     p.push((.03,-.012,.055),rx(pi/2)); p.rev([(0,.014),(.021,.014),(.0235,.008),(.0235,-.004),(.021,-.01),(0,-.012)],'latao_v',seg=(40,12)); p.pop()
 

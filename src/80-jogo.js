@@ -115,7 +115,7 @@ function aquece() {
 (async () => {
   const b = $('jogar'), tick = async k => { b.textContent = `Acendendo a caldeira, ${Math.round(k * 100)}%`; await new Promise(r => setTimeout(r)); };
   try {
-    await tick(.05); await Promise.race([Promise.all(['400 40px "League Gothic"', '600 20px "Libre Franklin"', '700 20px "Libre Franklin"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}); const sol = Promise.all([carregaSoldados(), carregaMaos(), carregaArmas3p()]); await buildWorld(tick); await sol; montaOssos(); initFx(); initView(); montaReflexos(); ligaClima(1); buildNav(); buildMapImg(); await tick(.95); renderIcons(renderer); menuUI(); qualidade(); await tick(.98); aquece(); clearTimeout(window.__t); b.textContent = 'Iniciar partida'; b.disabled = false; requestAnimationFrame(quadro);
+    await tick(.05); await Promise.race([Promise.all(['400 40px "League Gothic"', '600 20px "Libre Franklin"', '700 20px "Libre Franklin"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}); const sol = Promise.all([carregaSoldados(), carregaMaos(), carregaArmas3p()]); await buildWorld(tick); await sol; initFx(); initView(); montaReflexos(); ligaClima(1); buildNav(); buildMapImg(); await tick(.95); renderIcons(renderer); menuUI(); qualidade(); await tick(.98); aquece(); clearTimeout(window.__t); b.textContent = 'Iniciar partida'; b.disabled = false; requestAnimationFrame(quadro);
   } catch (e) { console.error(e); clearTimeout(window.__t); b.textContent = 'Este navegador não conseguiu iniciar o WebGL'; }
 })();
 </script>
