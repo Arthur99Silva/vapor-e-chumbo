@@ -4,7 +4,7 @@ FPS steampunk de navegador: mata-mata em equipe, 6 contra 6, contra autômatos. 
 
 ## Rodar
 
-O jogo está pronto em `jogo/`. Ele carrega modelos e texturas por `fetch`, então precisa de um servidor local; abrir o arquivo direto não funciona.
+O jogo está pronto em `jogo/`. Ele carrega modelos, texturas e sons por `fetch`, então precisa de um servidor local; abrir o arquivo direto não funciona.
 
 ```sh
 cd jogo
@@ -34,7 +34,7 @@ O script só concatena os arquivos em ordem numérica e confere a sintaxe com o 
 | `28-luz.js` | Luz pré-calculada nos shaders, arte estilizada (meia-Lambert, contorno, névoa de altura) e a separação entre luz do céu e de lâmpada usada no clima sombrio |
 | `30-mapa.js` | Cenário, colisão e malha de navegação |
 | `35-detalhes.js` | Válvulas, engrenagens e outros detalhes do mapa |
-| `40-efeitos.js` | Partículas e som |
+| `40-efeitos.js` | Partículas e som: carga dos `.ogg`, áudio 3D, loops do cenário, eco e a síntese antiga de reserva |
 | `48-soldados.js` | Carga dos modelos do Blender e esqueleto |
 | `50-atores.js` | Soldados, partida, dano e comportamento dos autômatos |
 | `60-series.js` | Jogador e séries de abates |
@@ -75,6 +75,20 @@ sh luz/calcula.sh
 
 Precisa de `g++` com OpenMP e dos testes instalados, porque a geometria é exportada pelo próprio jogo.
 
+## Refazer os sons
+
+Os 182 arquivos de `jogo/sons/` saem de um script. Ele baixa do GitHub gravações CC0 em versões fixas (armas de fogo reais, ferramentas, metal, máquinas), soma camadas de síntese física e grava em `.ogg`:
+
+```sh
+python3 sons/gera.py             # todos, em uns três minutos; na primeira vez baixa cerca de 300 MB em ~/.cache/vaporized-sons
+python3 sons/gera.py rifle boom  # só alguns
+sh build.sh
+```
+
+Cada linha de `R` em `sons/gera.py` é um som: a receita de cada variação e o volume final em dB. O script também atualiza a tabela `SONS` em `src/40-efeitos.js`, que diz quantas variações existem e o ganho de cada som. Pede `git`, `ffmpeg` com libvorbis, numpy e scipy.
+
+Para ouvir um por um, ou comparar com a síntese antiga: menu dev, aba **Som**. Para pôr uma gravação sua, troque o arquivo em `jogo/sons/` mantendo o nome.
+
 ## Testar
 
 Os testes abrem o jogo no Chrome com o Playwright e gravam as imagens em `testes/saida/`.
@@ -87,6 +101,7 @@ python3 testes/rostos.py             # as seis cabeças de perto
 python3 testes/cantos.py             # portas, túneis, becos e veículos do mapa
 python3 testes/arte.py cena cena.png # arte estilizada desligada e ligada, lado a lado (ou: rosto)
 python3 testes/coplanares.py         # faces sobrepostas, que piscam ao andar
+python3 testes/som.py                # sons: referências, decodificação, emenda dos loops e reserva
 ```
 
 Se o Chrome não estiver em `/usr/bin/google-chrome`, informe o caminho na variável `CHROME`.
@@ -95,4 +110,5 @@ Se o Chrome não estiver em `/usr/bin/google-chrome`, informe o caminho na vari�
 
 - [three.js](https://threejs.org) 0.170 (MIT)
 - Malha humana do MakeHuman (CC0)
+- Sons: The Free Firearm Sound Library, Kenney, rubberduck e Ben Burnes (CC0), lista completa em `sons/CREDITOS.md`
 - Fontes League Gothic e Libre Franklin (SIL Open Font License)

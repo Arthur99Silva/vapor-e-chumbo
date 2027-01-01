@@ -25,13 +25,13 @@ function vidaNoAr(dt, t) {
   faiT -= dt; if (faiT <= 0) { faiT = .06; const [x, y, z, r] = pick(fogos) || []; if (r && perto(x, z, 30)) { const a = rnd(TAU), e = rnd(r); PA.emit(x + Math.cos(a) * e, y, z + Math.sin(a) * e, rnd(-.3, .3), rnd(.7, 2.1), rnd(-.3, .3), rnd(.9, 2.3), rnd(.018, .034), .006, pick([0xff8a30, 0xff5a18, 0xffb050]), 1.6, -.12, .35); } }
   rajT -= dt; if (rajT <= 0) { rajT = rnd(3.5, 8); const [x, y, z, r] = pick(fogos) || []; if (r && perto(x, z, 30)) spark(x + rnd(-r, r) * .7, y, z + rnd(-r, r) * .7, 9, 2.1, 0xff9a3c); }
   greT -= dt; if (greT <= 0) { greT = .16; for (const [x, z] of grelhas) if (Math.random() < .3 && perto(x, z, 28)) PB.emit(x + rnd(-.45, .45), .08, z + rnd(-.3, .3), rnd(-.05, .25), rnd(.35, .8), rnd(-.1, .1), rnd(1.8, 3.2), .18, rnd(1, 1.7), 0xdfe2da, .2, -.05, .5); }
-  for (const J of juntas) { const f = (t / J[6] + J[7]) % 1; if (f > .2 || !perto(J[0], J[2], 26) || Math.random() > dt * 46) continue; const v = J[8] * (1 - f * 3) * rnd(.8, 1.2); PB.emit(J[0], J[1], J[2], J[3] * v + rnd(-.16, .16), J[4] * v + rnd(-.1, .22), J[5] * v + rnd(-.16, .16), rnd(.45, .95), .035, rnd(.3, .62), 0xf1f2ec, .36, -.5, 2.2); }
+  for (const J of juntas) { const f = (t / J[6] + J[7]) % 1; if (f < J.f && perto(J[0], J[2], 15)) snd('jato', V3(J[0], J[1], J[2])); J.f = f; if (f > .2 || !perto(J[0], J[2], 26) || Math.random() > dt * 46) continue; const v = J[8] * (1 - f * 3) * rnd(.8, 1.2); PB.emit(J[0], J[1], J[2], J[3] * v + rnd(-.16, .16), J[4] * v + rnd(-.1, .22), J[5] * v + rnd(-.16, .16), rnd(.45, .95), .035, rnd(.3, .62), 0xf1f2ec, .36, -.5, 2.2); }
 }
 /* Clima: bruma baixa nos trilhos e em volta da caldeira, e o cano que esquenta. Só imagem, em partículas próprias:
    a fumaça que atrapalha a visão na partida (frasco, válvula, granada) continua no conjunto dela. */
 let PB, brumaT = 0, flAnt = 0, fumT = 0, friT = 9; const _cl = V3(), CALOR = {}, QUENTE = {rifle: .05, smg: .045, vespa: .05, gatling: .035, lewis: .045, bacamarte: .3, bomba: .16, revolver: .1, alavanca: .1, agulha: .2};
 function clima(dt) {
-  arteU.tt.value = G.t;
+  arteU.tt.value = G.t; ouvido();
   if (!PB || arteU.aOn.value < .5) { if (PB) { PB.clear(); PB.step(dt); } arteU.calor.value.w = 0; return; }
   if (arteU.dOn.value) vidaNoAr(dt, G.t); const c = camera.position; brumaT -= dt; if (brumaT <= 0) {
     brumaT = q.n ? .17 : .4; const x = c.x + rnd(-20, 20), noTrilho = Math.random() < .68; if (noTrilho) { if (Math.abs(x) < 38) PB.emit(x, rnd(.2, .45), 18.5 + rnd(-2.4, 2.4), rnd(.12, .4), .03, rnd(-.1, .1), rnd(5, 8), rnd(1.2, 1.8), rnd(3, 4.4), 0x8e7c63, .12); }
@@ -45,6 +45,7 @@ function clima(dt) {
 
 const POOL = {};
 function initFx() {
+  carregaSons();
   PA = new Parts(1100, true); PN = new Parts(700, false); PB = new Parts(360, false); PB.m.uniforms.k = PN.m.uniforms.k; PB.o.renderOrder = 4; // mesma escala, também na luneta
   const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(.5, .12, 1, 5).rotateX(PI / 2), new THREE.MeshBasicMaterial({transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}), 90); for (let i = 0; i < 90; i++) tr.setColorAt(i, COR_TR); POOL.tr = {m: tr, a: Array.from({length: 90}, () => ({l: 0})), i: 0};
   const h = cv(64), g = h.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(8,6,5,1)'); g.addColorStop(.3, 'rgba(14,11,9,.95)'); g.addColorStop(.42, 'rgba(150,135,110,.4)'); g.addColorStop(1, 'rgba(20,15,10,0)'); h.fillStyle = g; h.fillRect(0, 0, 64, 64);
@@ -68,16 +69,16 @@ function rastro(a, b) {
 }
 function decal(p, n, s = .09) { const P = POOL.dc; P.i = (P.i + 1) % P.m.count; _q.setFromUnitVectors(V3(0, 0, 1), n); _m4.compose(p.clone().addScaledVector(n, .012), _q, V3(s, s, s)); P.m.setMatrixAt(P.i, _m4); P.m.instanceMatrix.needsUpdate = true; }
 function crava(p, d) { const P = POOL.prego; P.i = (P.i + 1) % P.m.count; _q.setFromUnitVectors(V3(0, 0, 1), d); _m4.compose(p, _q, V3(1, 1, 1)); P.m.setMatrixAt(P.i, _m4); P.m.instanceMatrix.needsUpdate = true; } // pregos ficam cravados na parede
-function debris(k, p, v, s, life = 5) { const P = POOL[k], d = P.a[P.i = (P.i + 1) % P.a.length]; d.p.copy(p); d.v.copy(v); d.w.set(rnd(-14, 14), rnd(-14, 14), rnd(-14, 14)); d.q.random(); d.s = s; d.l = life; }
+function debris(k, p, v, s, life = 5) { const P = POOL[k], d = P.a[P.i = (P.i + 1) % P.a.length]; d.p.copy(p); d.v.copy(v); d.w.set(rnd(-14, 14), rnd(-14, 14), rnd(-14, 14)); d.q.random(); d.s = s; d.l = life; d.c = 0; }
 function gears(p, n, sp) { for (let i = 0; i < n; i++) debris('gear', p, V3(rnd(-sp, sp), rnd(sp * .3, sp * 1.1), rnd(-sp, sp)), rnd(.035, .11), rnd(3, 6)); }
 function stepFx(dt) {
   PA.step(dt); PN.step(dt); clima(dt); PB.step(dt); const T = POOL.tr; for (let i = 0; i < T.a.length; i++) { const t = T.a[i]; if (t.l <= 0) continue; if (t.fx) { t.l -= dt; const k = Math.max(0, t.l / t.fx) ** 1.5 * t.w; _m4.compose(t.a.clone().addScaledVector(t.d, t.L / 2), _q.setFromUnitVectors(V3(0, 0, 1), t.d), V3(k, k, k ? t.L : 0)); T.m.setMatrixAt(i, _m4); continue; } t.x += t.sp * dt; const e = Math.min(t.x, t.L), s = Math.max(0, t.x - 6.5); if (s >= t.L) { t.l = 0; _m4.makeScale(0, 0, 0); } else { const m = (e + s) / 2; _m4.compose(t.a.clone().addScaledVector(t.d, m), _q.setFromUnitVectors(V3(0, 0, 1), t.d), V3(t.w, t.w, Math.max(.01, e - s))); } T.m.setMatrixAt(i, _m4); } T.m.instanceMatrix.needsUpdate = true;
-  for (const k of ['gear', 'shell']) { const P = POOL[k]; for (let i = 0; i < P.a.length; i++) { const d = P.a[i]; if (d.l <= 0) continue; d.l -= dt; if (d.v.lengthSq() > .002) { d.v.y -= 16 * dt; const sp = d.v.length() * dt; if (sp > 1e-4) { const n = d.v.clone().normalize(), h = ray(d.p.x, d.p.y, d.p.z, n.x, n.y, n.z, sp + .03); if (HIT.c && h < sp + .03) { d.p.addScaledVector(n, Math.max(0, h - .03)); const vn = d.v.x * HIT.nx + d.v.y * HIT.ny + d.v.z * HIT.nz; d.v.x -= 1.45 * vn * HIT.nx; d.v.y -= 1.45 * vn * HIT.ny; d.v.z -= 1.45 * vn * HIT.nz; d.v.multiplyScalar(.62); d.w.multiplyScalar(.6); if (d.v.length() < .5 && HIT.ny > .5) d.v.set(0, 0, 0); } else d.p.addScaledVector(d.v, dt); } _q.setFromEuler(_e.set(d.w.x * dt, d.w.y * dt, d.w.z * dt)); d.q.premultiply(_q); } const s = d.l <= 0 ? 0 : d.s * Math.min(1, d.l * 2); _m4.compose(d.p, d.q, V3(s, s, s)); P.m.setMatrixAt(i, _m4); } P.m.instanceMatrix.needsUpdate = true; }
+  for (const k of ['gear', 'shell']) { const P = POOL[k]; for (let i = 0; i < P.a.length; i++) { const d = P.a[i]; if (d.l <= 0) continue; d.l -= dt; if (d.v.lengthSq() > .002) { d.v.y -= 16 * dt; const sp = d.v.length() * dt; if (sp > 1e-4) { const n = d.v.clone().normalize(), h = ray(d.p.x, d.p.y, d.p.z, n.x, n.y, n.z, sp + .03); if (HIT.c && h < sp + .03) { d.p.addScaledVector(n, Math.max(0, h - .03)); const vn = d.v.x * HIT.nx + d.v.y * HIT.ny + d.v.z * HIT.nz; if (k === 'shell') somCapsula(d, -vn); d.v.x -= 1.45 * vn * HIT.nx; d.v.y -= 1.45 * vn * HIT.ny; d.v.z -= 1.45 * vn * HIT.nz; d.v.multiplyScalar(.62); d.w.multiplyScalar(.6); if (d.v.length() < .5 && HIT.ny > .5) d.v.set(0, 0, 0); } else d.p.addScaledVector(d.v, dt); } _q.setFromEuler(_e.set(d.w.x * dt, d.w.y * dt, d.w.z * dt)); d.q.premultiply(_q); } const s = d.l <= 0 ? 0 : d.s * Math.min(1, d.l * 2); _m4.compose(d.p, d.q, V3(s, s, s)); P.m.setMatrixAt(i, _m4); } P.m.instanceMatrix.needsUpdate = true; }
   const B = POOL.bolt, a = B.m.geometry.attributes.position; let n = 0; B.a = B.a.filter(b => (b.l -= dt) > 0); for (const b of B.a) { const L = b.b.clone().sub(b.a), k = 18; let p = b.a.clone(); for (let i = 1; i <= k; i++) { const q = b.a.clone().addScaledVector(L, i / k); if (i < k) q.add(V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(b.amp)); a.setXYZ(n++, p.x, p.y, p.z); a.setXYZ(n++, q.x, q.y, q.z); p = q; } } B.m.geometry.setDrawRange(0, n); a.needsUpdate = true;
   flashL.intensity = Math.max(0, flashL.intensity - dt * flashL.intensity * 18 - dt * 4);
 }
 function flash(p, i, col = 0xffb35c) { if (i < flashL.intensity) return; flashL.position.copy(p); flashL.color.set(col); flashL.intensity = i; }
-function impact(p, n, mat, big = 1) { if (mat === 'metal') spark(p.x, p.y, p.z, 5 * big, 4, 0xffc070, n.x, n.y, n.z); else { spark(p.x, p.y, p.z, 1, 2.5, 0xffa050, n.x, n.y, n.z); PN.emit(p.x, p.y, p.z, n.x * .8, n.y * .8 + .3, n.z * .8, .6, .08, .5 * big, mat === 'wood' ? 0x7a5636 : 0xa08c72, .55, 0, 2); } decal(p, n, rnd(.07, .11)); }
+function impact(p, n, mat, big = 1) { if (mat === 'metal') spark(p.x, p.y, p.z, 5 * big, 4, 0xffc070, n.x, n.y, n.z); else { spark(p.x, p.y, p.z, 1, 2.5, 0xffa050, n.x, n.y, n.z); PN.emit(p.x, p.y, p.z, n.x * .8, n.y * .8 + .3, n.z * .8, .6, .08, .5 * big, mat === 'wood' ? 0x7a5636 : 0xa08c72, .55, 0, 2); } decal(p, n, rnd(.07, .11)); somBala(p, mat); }
 let shake = 0;
 function boomFx(p, r) {
   flash(p.clone().setY(p.y + 1), 90 * r); for (let i = 0; i < 26; i++) { const a = rnd(TAU), e = rnd(-.2, 1), s = rnd(1, 3.6) * r * .5; PA.emit(p.x, p.y + .3, p.z, Math.cos(a) * s, e * s + 1, Math.sin(a) * s, rnd(.22, .55), .5 * r * .4, rnd(1.2, 2.4) * r * .34, pick([0xff7a22, 0xffb040, 0xff5210]), 2.4, 0, 3); }
@@ -85,16 +86,71 @@ function boomFx(p, r) {
   spark(p.x, p.y + .3, p.z, 34, 11); gears(p.clone().setY(p.y + .4), 9, 7); const d = p.distanceTo(camera.position); shake = Math.max(shake, clamp(1.5 - d / (r * 5), 0, 1.2)); snd('boom', p, clamp(r / 5, .6, 1.5));
 }
 
-/* ═════════ Som: tudo sintetizado ═════════ */
-let AC = null, master, noiseB, voices = 0;
-function initAudio() {
-  if (AC) { AC.resume(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-  const cp = AC.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 7; master = AC.createGain(); master.gain.value = opt.vol; master.connect(cp).connect(AC.destination);
-  noiseB = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  // ambiente: ronco da caldeira e batida das máquinas
-  const n = AC.createBufferSource(); n.buffer = noiseB; n.loop = true; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 150; const g = AC.createGain(); g.gain.value = .16; n.connect(f).connect(g).connect(master); n.start();
-  setInterval(() => { if (!AC || AC.state !== 'running' || G.estado === 'pausa') return; const t = AC.currentTime; for (const k of [0, .42]) { nz(t + k, .09, 420, 3, .035, 'bandpass', master); osc(t + k, 74, 52, .16, .05, 'sine', master); } if (Math.random() < .3) nz(t + .7, 1.1, 5200, .7, .012, 'highpass', master); }, 1680);
+/* ═════════ Som ═════════ */
+/* Gravações em sons/<nome>-<n>.ogg, montadas por sons/gera.py (fontes CC0 e síntese física; créditos em sons/CREDITOS.md).
+   SONS: nome: [variações, ganho]. O ganho leva cada som ao volume certo na mixagem quando snd() pede volume 1.
+   Se um arquivo faltar, não abrir ou o navegador não ler .ogg, aquele som cai na síntese antiga (SFX, mais abaixo). */
+const SONS = {rifle: [3, 0.694], smg: [4, 0.579], vespa: [3, 0.635], shot: [3, 0.974], bombeio: [3, 0.879], sniper: [3, 0.917], alav: [3, 0.834], gat: [3, 0.695], lewis: [3, 0.721], revolver: [3, 0.8], pistol: [3, 0.392], prego: [3, 0.528], arc: [3, 0.497], magneto: [2, 0.641], sinal: [2, 0.528], 'longe-leve': [3, 0.274], 'longe-fuzil': [3, 0.278], 'longe-pesado': [3, 0.234], 'longe-precisao': [2, 0.586], 'longe-espingarda': [2, 0.385], puxa: [3, 0.397], empurra: [3, 0.35], encaixe: [3, 0.411], trava: [3, 0.403], solta: [2, 0.282], cartucho: [3, 0.331], ferro: [2, 0.236], clic: [2, 0.246], dente: [4, 0.192], capsula: [4, 0.125], carga: [1, 0.285], step: [5, 0.395], stepM: [5, 0.411], stepW: [5, 0.264], land: [2, 0.239], golpe: [3, 0.263], zunido: [4, 0.222], pancada: [2, 0.453], hurt: [3, 0.34], quica: [3, 0.166], bateM: [4, 0.464], bateP: [4, 0.377], bateW: [3, 0.47], ricochete: [4, 0.197], boom: [3, 1.308], 'longe-boom': [2, 1.275], chiado: [2, 0.336], valvula: [1, 1.244], jato: [3, 0.181], chama: [1, 0.718], morre: [3, 0.514], hit: [2, 0.39], head: [2, 0.59], kill: [1, 0.282], medalha: [1, 0.154], serie: [1, 0.23], bip: [1, 0.243], inspira: [1, 0.053], alerta: [1, 0.173], apito: [1, 0.312], assobio: [1, 0.266], helice: [3, 0.378], sino: [1, 1.034], vitoria: [1, 0.345], derrota: [1, 0.311], 'lp-patio': [1, 0.119], 'lp-caldeira': [1, 0.46], 'lp-fornalha': [1, 0.382], 'lp-engrenagens': [1, 0.332], 'lp-bomba': [1, 0.265], 'lp-grelha': [1, 0.143], 'lp-relogio': [1, 0.385], 'lp-giro': [1, 0.32], 'ao-longe-trem': [1, 0.105], 'ao-longe-martelo': [2, 0.09], 'ao-longe-trovao': [2, 0.173], 'eco-patio': [1, 1], 'eco-galpao': [1, 1]}; // gerado por sons/gera.py
+const BUF = {}, somCarga = {total: 0, prontos: 0, falhas: [], eco: {}}; let somP = null;
+// Busca em segundo plano, oito por vez, sem segurar a tela de início. Os ecos esperam o AudioContext: o convolver exige a taxa dele.
+function carregaSons() {
+  if (somP) return somP; const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, fila = []; for (const k in SONS) for (let i = 1; i <= SONS[k][0]; i++) fila.push([k, i]); somCarga.total = fila.length; if (!OC) return somP = Promise.resolve();
+  const oc = new OC(1, 1, 44100), um = async () => { while (fila.length) { const [k, i] = fila.shift(), f = `sons/${k}-${i}.ogg`; try { const r = await fetch(f); if (!r.ok) throw new Error(r.status); const a = await r.arrayBuffer(); if (k.startsWith('eco-')) somCarga.eco[k] = a; else { const b = await oc.decodeAudioData(a); (BUF[k] || (BUF[k] = [])).push(b); } somCarga.prontos++; } catch (e) { somCarga.falhas.push(f); } } };
+  return somP = Promise.all(Array.from({length: 8}, um)).then(() => { if (somCarga.falhas.length) console.info(`Sons: ${somCarga.falhas.length} de ${somCarga.total} não carregaram; esses usam a síntese`); montaLugar(); });
 }
+
+let AC = null, master, noiseB, voices = 0, mundo, ambB, ecoE, ecoS = {}, lacos = [], giroL = null, lugarOk = false, zumbeL = null;
+function initAudio() {
+  if (AC) { AC.resume(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'interactive'}); } catch { return; }
+  // mundo e interface entram no mesmo compressor; um limitador no fim segura a soma de tiros e explosões
+  const comp = (lim, r, a, s, k) => { const c = AC.createDynamicsCompressor(); c.threshold.value = lim; c.ratio.value = r; c.attack.value = a; c.release.value = s; c.knee.value = k; return c; }, no = (v, d) => { const g = AC.createGain(); g.gain.value = v; g.connect(d); return g; };
+  const cp = comp(-15, 3.2, .004, .16, 14), li = comp(-2.5, 20, .001, .08, 0); cp.connect(li).connect(AC.destination); master = no(opt.vol, cp); mundo = no(1, master); ambB = no(0, mundo); ecoE = AC.createGain(); ecoE.channelCount = 1; ecoE.channelCountMode = 'explicit';
+  noiseB = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const n = AC.createBufferSource(), f = AC.createBiquadFilter(); n.buffer = noiseB; n.loop = true; f.type = 'lowpass'; f.frequency.value = 150; zumbeL = no(0, master); n.connect(f).connect(zumbeL); n.start(); // ronco da reserva, mudo quando há gravação
+  const h = AC.createPanner(); h.panningModel = 'HRTF'; h.connect(no(0, master)); nz(AC.currentTime, .05, 400, 1, .001, 'bandpass', h); // acorda a tabela de áudio 3D antes do primeiro tiro
+  document.addEventListener('visibilitychange', () => { if (document.hidden) AC.suspend(); else AC.resume(); });
+  setInterval(climaSom, 200); montaLugar();
+}
+
+/* Cenário: fundo do pátio e máquinas em loop, cada uma no seu lugar do mapa. [som, x, y, z, alcance, volume] */
+const LACOS = [['lp-caldeira', 0, 2.2, 0, 3.4, 1], ['lp-fornalha', 0, 1.7, -18, 3, 1], ['lp-fornalha', 8.4, 1.3, -18.1, 1.5, .5], ['lp-fornalha', -8.4, 1.3, -18.1, 1.5, .5], ['lp-engrenagens', -13.1, 3.5, -11.7, 2.2, 1], ['lp-engrenagens', 19.7, 2.7, -3.7, 1.8, .8], ['lp-engrenagens', 28, 11.6, -25.4, 5, 1], ['lp-engrenagens', 11, 5.8, 1.4, 1.8, .55], ['lp-engrenagens', -11, 5.8, 1.4, 1.8, .55], ['lp-bomba', 24, 1, 0, 2.6, 1], ['lp-bomba', -24, 1, 0, 2.6, 1], ['lp-relogio', 0, 15, -36, 15, 1]];
+function montaLugar() {
+  if (!AC || lugarOk || !BUF['lp-patio']) return; lugarOk = true;
+  const laco = (k, d, v) => { const s = AC.createBufferSource(), g = AC.createGain(), b = BUF[k][0]; s.buffer = b; s.loop = true; g.gain.value = v * SONS[k][1]; s.connect(g).connect(d); s.start(0, rnd(b.duration)); return [s, g]; };
+  for (const l of [-.85, .85]) { const p = AC.createStereoPanner(); p.pan.value = l; p.connect(ambB); laco('lp-patio', p, .8); } // o mesmo fundo em dois pontos diferentes: abre o estéreo
+  for (const [k, x, y, z, r, v] of [...LACOS, ...grelhas.map(([x, z]) => ['lp-grelha', x, .1, z, 1.1, 1])]) { if (!BUF[k]) continue; const p = AC.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = r; p.rolloffFactor = 1.7; poe(p, x, y, z); p.connect(ambB); lacos.push(laco(k, p, v)); }
+  if (BUF['lp-giro']) { giroL = laco('lp-giro', mundo, 0); }
+  for (const k in somCarga.eco) AC.decodeAudioData(somCarga.eco[k]).then(b => { const c = AC.createConvolver(), g = AC.createGain(); c.buffer = b; g.gain.value = 0; ecoE.connect(c).connect(g).connect(mundo); ecoS[k] = g; }).catch(() => somCarga.falhas.push(k));
+}
+const poe = (o, x, y, z) => { if (o.positionX) { o.positionX.value = x; o.positionY.value = y; o.positionZ.value = z; } else o.setPosition(x, y, z); };
+// Cinco vezes por segundo: volume do ambiente por tela, eco de dentro ou de fora e o que acontece além dos muros.
+let longeT = 9;
+function climaSom() {
+  if (!AC || AC.state !== 'running') return; const t = AC.currentTime, E = G.estado, v = (g, x, k = .25) => g.gain.setTargetAtTime(x, t, k), rec = DEV.som !== 'sintese'; v(ambB, rec ? {jogo: .68, acaba: .4, menu: .4, pausa: .12}[E] ?? .22 : 0);
+  const c = camera.position, den = Math.abs(c.x) < 16 && c.z < -12 && c.z > -26; if (ecoS['eco-patio']) v(ecoS['eco-patio'], den ? .08 : .4); if (ecoS['eco-galpao']) v(ecoS['eco-galpao'], den ? .5 : 0);
+  if (giroL && E !== 'jogo') v(giroL[1], 0, .05);
+  if (rec && E !== 'pausa' && (longeT -= .2) <= 0) { longeT = rnd(11, 26); const a = rnd(TAU), k = pick(arteU.sOn.value ? ['ao-longe-trem', 'ao-longe-martelo', 'ao-longe-trovao', 'ao-longe-trovao'] : ['ao-longe-trem', 'ao-longe-martelo', 'ao-longe-martelo']); if (BUF[k]) snd(k, V3(c.x + Math.sin(a) * 6, c.y + 2, c.z + Math.cos(a) * 6), 1); }
+  const res = !BUF['lp-patio'] || !rec; v(zumbeL, res ? .16 : 0); if (res) { if (E === 'pausa' || (climaSom.n = (climaSom.n || 0) + 1) % 8) return; for (const k of [0, .42]) { nz(t + k, .09, 420, 3, .035, 'bandpass', master); osc(t + k, 74, 52, .16, .05, 'sine', master); } } // sem as gravações, a batida sintetizada das máquinas
+}
+// A cada quadro: o ouvido acompanha a câmera; motor das armas de manivela e cano giratório sobe de tom com o giro.
+const _ov = V3(), _oc = V3();
+function ouvido() {
+  if (!AC || AC.state !== 'running') return; const L = AC.listener, p = camera.position; _ov.set(0, 0, -1).applyQuaternion(camera.quaternion); _oc.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  if (L.positionX) { L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z; L.forwardX.value = _ov.x; L.forwardY.value = _ov.y; L.forwardZ.value = _ov.z; L.upX.value = _oc.x; L.upY.value = _oc.y; L.upZ.value = _oc.z; } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(_ov.x, _ov.y, _ov.z, _oc.x, _oc.y, _oc.z); }
+  if (giroL) { const g = G.estado === 'jogo' && P && P.alive && W[P.wid] && W[P.wid].giro && DEV.som !== 'sintese' ? P.giro : 0, t = AC.currentTime; giroL[1].gain.setTargetAtTime(g * .9 * SONS['lp-giro'][1], t, .03); giroL[0].playbackRate.setTargetAtTime(.45 + g * .75, t, .04); }
+}
+
+/* Variação e camadas */
+const FIXO = new Set('hit head kill medalha serie bip alerta apito sino vitoria derrota carga helice assobio inspira ao-longe-trem ao-longe-martelo ao-longe-trovao'.split(' ')); // afinação e volume exatos
+const SECO = new Set('hit head kill medalha serie bip alerta vitoria derrota inspira sino apito'.split(' ')); // interface e música: sem eco do lugar
+const MECA = new Set('puxa empurra encaixe trava solta cartucho ferro clic dente'.split(' ')), PESO = {gatling: .84, lewis: .87, bacamarte: .9, bomba: .93, agulha: .94, magneto: .95, rifle: 1, alavanca: 1.02, arco: 1.04, pregos: 1.04, vespa: 1.07, smg: 1.13, revolver: 1.1, mola: 1.2, sinal: 1.12, colosso: .74}; // peça pesada soa mais grave
+const AO_LONGE = {rifle: 'longe-fuzil', alav: 'longe-precisao', sniper: 'longe-precisao', magneto: 'longe-precisao', gat: 'longe-pesado', lewis: 'longe-pesado', shot: 'longe-espingarda', bombeio: 'longe-espingarda', revolver: 'longe-fuzil', smg: 'longe-leve', vespa: 'longe-leve', prego: 'longe-leve', pistol: 'longe-leve', boom: 'longe-boom'};
+const passo = m => m === 'metal' ? 'stepM' : m === 'wood' ? 'stepW' : 'step';
+// Bala no cenário: o material decide o som; às vezes ela ricocheteia. No máximo um a cada 22 ms, para a chumbada não virar chiado.
+let balaT = 0, capT = 0;
+function somBala(p, mat) { if (!AC) return; const t = AC.currentTime; if (t - balaT < .022) return; balaT = t; snd(mat === 'metal' ? 'bateM' : mat === 'wood' ? 'bateW' : 'bateP', p); if (Math.random() < (mat === 'metal' ? .2 : mat === 'wood' ? 0 : .08)) snd('ricochete', p, .9, .012); }
+function somCapsula(d, v) { if (!AC || d.c || v < 1.1) return; d.c = 1; const t = AC.currentTime; if (t - capT < .05) return; capT = t; snd('capsula', d.p, clamp(v / 4, .35, 1)); }
+
 function nz(t, dur, fr0, q, g, type, out, fr1) { const s = AC.createBufferSource(); s.buffer = noiseB; const f = AC.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(fr0, t); if (fr1) f.frequency.exponentialRampToValueAtTime(fr1, t + dur); f.Q.value = q; const a = AC.createGain(); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0006, t + dur); s.connect(f).connect(a).connect(out); s.start(t, Math.random()); s.stop(t + dur + .02); }
 function osc(t, f0, f1, dur, g, type, out) { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur); const a = AC.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .004); a.gain.exponentialRampToValueAtTime(.0006, t + dur); o.connect(a).connect(out); o.start(t); o.stop(t + dur + .02); }
 const SFX = {
@@ -116,9 +172,25 @@ const SFX = {
   morre(t, o) { nz(t, .5, 2600, .5, .4, 'highpass', o); for (let i = 0; i < 7; i++) osc(t + i * .045, rnd(600, 2600), rnd(400, 1800), .09, .09, 'triangle', o); osc(t, 200, 50, .3, .3, 'sawtooth', o); }, assobio(t, o) { osc(t, 1700, 380, 1.1, .14, 'sine', o); }, helice(t, o) { for (let i = 0; i < 5; i++) nz(t + i * .1, .09, 190, 2, .6, 'bandpass', o); osc(t, 52, 50, .5, .3, 'sawtooth', o); },
   sino(t, o) { for (const [f, g] of [[82, .9], [164, .5], [197, .45], [246, .35], [329, .3], [492, .2], [690, .1]]) osc(t, f, f * .996, 3.6, g * .5, 'sine', o); nz(t, .1, 900, 1, .4, 'bandpass', o); }, serie(t, o) { [523, 659, 784, 1046].forEach((f, i) => { osc(t + i * .09, f, f, .3, .16, 'triangle', o); osc(t + i * .09, f * 2, f * 2, .16, .05, 'square', o); }); }, alerta(t, o) { for (const k of [0, .32, .64]) { osc(t + k, 460, 620, .26, .2, 'sawtooth', o); } }, medalha(t, o) { osc(t, 880, 880, .12, .13, 'triangle', o); osc(t + .08, 1318, 1318, .25, .13, 'triangle', o); }, vitoria(t, o) { [392, 523, 659, 784, 659, 784, 1046].forEach((f, i) => { for (const m of [1, .5, 1.5]) osc(t + i * .17, f * m, f * m, i > 5 ? 1.5 : .3, .1, 'sawtooth', o); }); }, derrota(t, o) { [392, 370, 311, 262].forEach((f, i) => { for (const m of [1, .5]) osc(t + i * .36, f * m, f * m * .98, i > 2 ? 1.6 : .5, .13, 'sawtooth', o); }); }, apito(t, o) { for (const f of [587, 740, 880]) osc(t, f, f * 1.01, 1, .09, 'triangle', o); nz(t, 1, 3000, 1, .12, 'bandpass', o); }
 };
-const FAR = new Set(['boom', 'sniper', 'magneto', 'sino', 'apito', 'helice', 'assobio']);
+const FAR = new Set(['boom', 'sniper', 'magneto', 'sino', 'apito', 'helice', 'assobio']), ultimo = {};
+/* Uma voz: gravação → ganho → ar (o agudo some com a distância) → posição 3D → mundo, com uma parte para o eco do lugar. */
+function voz(k, p, v, d, dl, rt) {
+  const L = BUF[k], n = L.length; L.u = n > 1 ? ((L.u ?? 0) + 1 + (Math.random() * (n - 1) | 0)) % n : 0; const t = AC.currentTime + dl, s = AC.createBufferSource(), g = AC.createGain(); s.buffer = L[L.u]; s.playbackRate.value = rt; g.gain.value = v * SONS[k][1]; s.connect(g); let o = g;
+  if (d > 7) { const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = clamp(17000 * Math.exp(-d / 30), 900, 17000); o.connect(lp); o = lp; }
+  if (!SECO.has(k)) { const e = AC.createGain(); e.gain.value = k.startsWith('longe-') || k.startsWith('ao-') ? .06 : .17 + Math.min(.25, d / 60); o.connect(e).connect(ecoE); s.fx = e; }
+  if (p && d > .35) { const pn = AC.createPanner(); pn.panningModel = voices < 20 ? 'HRTF' : 'equalpower'; pn.distanceModel = 'linear'; pn.rolloffFactor = 0; poe(pn, p.x, p.y, p.z); o.connect(pn); o = pn; } // a queda com a distância já está no ganho: aqui só a direção
+  o.connect(mundo); voices++; s.onended = () => { voices--; o.disconnect(); if (s.fx) s.fx.disconnect(); }; s.start(t); return g;
+}
 function snd(k, p, vol = 1, dl = 0) {
-  if (!AC || AC.state !== 'running' || voices > 26) return; const g = AC.createGain(); let v = vol;
+  if (!AC || AC.state !== 'running') return; if (DEV.som === 'sintese' || !BUF[k]) { if (SFX[k]) sintetiza(k, p, vol, dl); return; }
+  let v = vol, d = 0, lg = 0; if (p) { d = Math.hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z); const L = AO_LONGE[k], r = FAR.has(k) ? 24 : 9; lg = L && BUF[L] ? suave(clamp((d - 9) / 24, 0, 1)) : 0; if (d > r * 8 && !lg) return; v *= 1 / (1 + (d / r) ** 1.7); }
+  if (voices > 52 || (voices > 30 && v < .07 && !lg)) return; const rt = (FIXO.has(k) ? 1 : rnd(.93, 1.07)) * (!p && MECA.has(k) ? PESO[P && P.wid] || 1 : 1), q = FIXO.has(k) ? 1 : rnd(.86, 1);
+  if (lg > .04) voz(AO_LONGE[k], p, vol * q * lg / (1 + (d / 30) ** 1.7), d * .35, dl + Math.min(.16, d / 343), rt); // de longe chega a outra gravação, atrasada pela velocidade do som
+  if (v * (1 - lg) < .012) return; const g = voz(k, p, v * q * (1 - lg * .85), d, dl, rt);
+  if (!p && AO_LONGE[k]) { const u = ultimo[k], t = AC.currentTime; if (u && t - u[1] < .4) u[0].gain.setTargetAtTime(0, t + .03, .045); ultimo[k] = [g, t]; } // rajada própria: o tiro novo encurta a cauda do anterior
+}
+function sintetiza(k, p, vol, dl) {
+  if (voices > 26) return; const g = AC.createGain(); let v = vol;
   if (p) { const dx = p.x - camera.position.x, dy = p.y - camera.position.y, dz = p.z - camera.position.z, d = Math.hypot(dx, dy, dz), rng = FAR.has(k) ? 24 : 9; if (d > rng * 8) return; v *= 1 / (1 + (d / rng) ** 1.7); if (v < .012) return; const r = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / (d || 1), pn = AC.createStereoPanner(); pn.pan.value = clamp(r * .8, -1, 1) * Math.min(1, d / 3); const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = clamp(17000 * Math.exp(-d / 26), 700, 17000); g.connect(lp).connect(pn).connect(master); } else g.connect(master);
   g.gain.value = v; voices++; setTimeout(() => voices--, 320); SFX[k](AC.currentTime + dl, g);
 }

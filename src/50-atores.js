@@ -88,7 +88,7 @@ function shoot(a, wid, o, d, mz) {
   else if (R.e) { spark(end.x, end.y, end.z, 5, 4); R.e.hurt(dm(Math.min(R.t, w.alc[0])), a, wid); hit = {e: R.e}; }
   else if (wc) { if (wc.barrel !== undefined) hitBarrel(wc.barrel, dm(wt), a); if (wc.valv !== undefined) abreValvula(wc.valv, a); impact(end, n, wc.mat); if (wid === 'pregos') crava(end, d); }
   for (const q of alem) { if (q.a) hurt(q.a, dm(q.t) * (q.z === 'c' ? 2 : q.z === 'p' ? .85 : 1), a, wid, {hd: q.z === 'c', dir: d, dist: q.t}); else if (q.e) q.e.hurt(dm(Math.min(q.t, w.alc[0])), a, wid); else if (wc) { if (wc.barrel !== undefined) hitBarrel(wc.barrel, dm(wt), a); if (wc.valv !== undefined) abreValvula(wc.valv, a); impact(fim, n, wc.mat); } }
-  if (P && P.alive && a.team !== P.team && !(R.a === P)) { const e = camera.position, t = clamp(e.clone().sub(mz).dot(d), 0, R.t), q = mz.clone().addScaledVector(d, t).distanceTo(e); if (q < 1.4 && t > 3 && Math.random() < .5) snd('golpe', null, .16); }
+  if (P && P.alive && a.team !== P.team && !(R.a === P)) { const e = camera.position, t = clamp(e.clone().sub(mz).dot(d), 0, R.t), q = mz.clone().addScaledVector(d, t).distanceTo(e); if (q < 1.4 && t > 3 && Math.random() < .5) snd('zunido', mz.clone().addScaledVector(d, t), .8); }
   a.shown = G.t; return hit;
 }
 function hitBarrel(i, dmg, src) { const b = barrels[i]; if (!b.alive) return; b.hp -= dmg; if (b.hp > 0) return; killBarrel(i); setTimeout(() => explode(V3(b.x, b.y + .5, b.z), 5.2, 130, src, 'barril'), 60); }
@@ -164,5 +164,5 @@ function stepBot(b, dt) {
   const dy = wrapA(yw - b.yaw), mt = D.tu * dt; b.yaw += clamp(dy * Math.min(1, dt * 14), -mt, mt); b.pitch = clamp(damp(b.pitch, pw, 11, dt), -1.2, 1.2);
   for (const q of A) if (q !== b && q.alive && Math.abs(q.pos.y - b.pos.y) < 1) { const dx = b.pos.x - q.pos.x, dz = b.pos.z - q.pos.z, d = dx * dx + dz * dz; if (d < .8 && d > 1e-6) { mv.x += dx / d * .5; mv.z += dz / d * .5; if (!sp) sp = 1.5; } }
   sp *= w.vel * (b.cls.v === 'botas' ? 1.09 : 1); const l = Math.hypot(mv.x, mv.z) || 1; b.vel.x = damp(b.vel.x, mv.x / l * sp, 10, dt); b.vel.z = damp(b.vel.z, mv.z / l * sp, 10, dt); moveBody(b, dt);
-  b.stuck += dt; if (b.stuck > .9) { b.stuck = 0; if (sp > 2 && b.path && b.lp.distanceTo(b.pos) < .35) { if (b.ground) b.vel.y = 6.4; b.path = null; } b.lp.copy(b.pos); } b.stp = (b.stp || 0) + Math.hypot(b.vel.x, b.vel.z) * dt; if (b.stp > 2.1 && b.ground) { b.stp = 0; if (b.pos.distanceTo(camera.position) < 22 && b.team !== P.team) snd(b.on.mat === 'metal' ? 'stepM' : 'step', b.pos, b.sprint ? .8 : .4); } b.man.step(dt);
+  b.stuck += dt; if (b.stuck > .9) { b.stuck = 0; if (sp > 2 && b.path && b.lp.distanceTo(b.pos) < .35) { if (b.ground) b.vel.y = 6.4; b.path = null; } b.lp.copy(b.pos); } b.stp = (b.stp || 0) + Math.hypot(b.vel.x, b.vel.z) * dt; if (b.stp > 2.1 && b.ground) { b.stp = 0; if (b.pos.distanceTo(camera.position) < 22 && b.team !== P.team) snd(passo(b.on.mat), b.pos, b.sprint ? .8 : .4); } b.man.step(dt);
 }
