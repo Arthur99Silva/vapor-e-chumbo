@@ -5,6 +5,7 @@ import {sairColosso} from './colosso.ts';
 import {hurt} from './combate.ts';
 import {G, P} from './estado.ts';
 import {emite} from './eventos.ts';
+import {MAPA} from './mapa.ts';
 
 export interface Badalada {
   dono: Actor;
@@ -13,8 +14,7 @@ export interface Badalada {
   n: number;
 }
 
-const TOQUES = [0.3, 1.7, 3.1],
-  TORRE = -43;
+const TOQUES = [0.3, 1.7, 3.1];
 /** Raio da onda, em metros, com o relógio da badalada em t. */
 export const onda = (t: number) => (t - TOQUES[2]) * 62;
 
@@ -32,9 +32,10 @@ export function stepSino(dt: number) {
     emite('sino', {n: s.n});
   }
   if (s.n < 3) return;
-  const r = onda(s.t);
+  const r = onda(s.t),
+    [x, z] = MAPA.sino;
   for (const e of enemies(s.dono.team))
-    if (Math.hypot(e.pos.x, e.pos.z - TORRE) < r) {
+    if (Math.hypot(e.pos.x - x, e.pos.z - z) < r) {
       e.prot = 0;
       if (e.isP && P.mech) sairColosso(true);
       hurt(e, 9999, s.dono, 'badalada', {dir: V3(0, 0, 1), big: true, dist: 0});

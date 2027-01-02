@@ -1,27 +1,36 @@
-// Monta o mundo inteiro e anima o que se move nele.
+// Desenha o mapa em uso, tira da cena o que estava lá e anima o que se move nele.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {PI} from '../nucleo/util.ts';
+import {MAPA, PLANTA} from '../regras/mapa.ts';
 import {HX, HZ} from '../regras/medidas.ts';
 import {blot, tex, toTex} from '../render/textura.js';
 import {worldMat} from '../render/materiais.js';
-import {scene, sky, skyMat} from '../render/cena.js';
+import {AL_MAPA, comAlias} from '../render/paleta.ts';
+import {apagaBrasa, cenario, scene, sky, skyMat} from '../render/cena.js';
 import {makeEnv} from '../render/ambiente.js';
-import {carregaLuz, empacota} from '../render/luz.js';
+import {LUZES} from '../render/lampadas.js';
+import {carregaLuz, empacota, esqueceLuz} from '../render/luz.js';
 import {texBrick, texCobble, texFacade, texIron, texRoof, texWood} from './texturas.js';
-import {movers, spinners} from './pontos.js';
-import {TILE, WB} from './pecas.js';
 import {montaBarris} from './barris.js';
-import {montaHalos} from './halos.js';
-import {montaFumaca, smokeS} from './fumaca.js';
-import {buildMap} from './patio.js';
-import {groundLayer} from './chao.js';
-import {giraEng, montaEng} from './engrenagens.js';
-import {montaVolantes} from './valvulas.js';
-import {montaCartazes} from './cartazes.js';
+import {TILE, WB} from './basicas.js';
 import {montaProps} from './blocos.js';
+import {cartL, montaCartazes} from './cartazes.js';
+import {DESENHA} from './catalogo.js';
+import {groundLayer} from './chao.js';
+import {ENG, giraEng, montaEng} from './engrenagens.js';
+import {montaFumaca, smokeS} from './fumaca.js';
+import {montaHalos} from './halos.js';
+import {buildMapImg} from './mapa.js';
+import {tiraTorre} from './pecas/torre.js';
+import {limpaPontos, movers, spinners} from './pontos.js';
+import {montaVolantes} from './valvulas.js';
 
-export async function buildWorld(tick) {
+/** Material de cada textura de bloco, e o do chão. Os mesmos em todo mapa. */
+const M = {};
+
+/** Céu, reflexos e texturas: uma vez só. */
+export async function preparaMundo(tick) {
   scene.add(sky);
   makeEnv();
   await tick(0.12);
@@ -38,7 +47,7 @@ export async function buildWorld(tick) {
   await tick(0.5);
   T.fac2 = texFacade(57, [1]);
   await tick(0.58);
-  const st = tex(
+  T.stone = tex(
     256,
     (a, h, S) => {
       a.fillStyle = '#6e6b64';
@@ -55,50 +64,60 @@ export async function buildWorld(tick) {
     },
     2,
   );
-  T.stone = st;
-  buildMap();
-  await tick(0.68);
-  empacota();
-  const M = {
+  Object.assign(M, {
     brick: worldMat(T.brick),
     iron: worldMat(T.iron, {metalness: 0.3, roughness: 0.56}),
     wood: worldMat(T.wood, {roughness: 0.72}),
     roof: worldMat(T.roof, {metalness: 0.55, roughness: 0.58, noGrime: 1}),
     stone: worldMat(T.stone, {roughness: 0.9}),
-  };
-  for (const f of ['fac1', 'fac2'])
+    cobble: worldMat(T.cobble, {noGrime: 1, roughness: 0.56, luz: 2}),
+    longe: new THREE.MeshStandardMaterial({color: 0x34383a, roughness: 1}),
+  });
+  for (const f of ['fac1', 'fac2']) {
     M[f] = worldMat(T[f], {
       emissiveMap: toTex(T[f].e, true),
       emissive: new THREE.Color(0xffffff),
       emissiveIntensity: 1.9,
     });
-  for (const k in WB)
-    if (Array.isArray(WB[k])) {
-      const m = new THREE.Mesh(mergeGeometries(WB[k]), M[k]);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      m.material.shadowSide = THREE.DoubleSide;
-      m.userData.wb = k;
-      scene.add(m);
-    }
-  const gt = T.cobble;
-  const gm = worldMat(gt, {noGrime: 1, roughness: 0.56, luz: 2});
-  const G = new THREE.PlaneGeometry(HX * 2 + 20, HZ * 2 + 20),
-    u = G.attributes.uv,
-    p = G.attributes.position;
+    T[f].e = null;
+  }
+}
+
+function blocos() {
+  for (const k in WB) {
+    const m = new THREE.Mesh(mergeGeometries(WB[k]), M[k]);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.material.shadowSide = THREE.DoubleSide;
+    m.userData.wb = k;
+    cenario.add(m);
+  }
+}
+
+function chao() {
+  const g = new THREE.PlaneGeometry(HX * 2 + 20, HZ * 2 + 20),
+    u = g.attributes.uv,
+    p = g.attributes.position;
   for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / TILE.cobble, p.getY(i) / TILE.cobble);
-  const ground = new THREE.Mesh(G, gm);
-  ground.rotation.x = -PI / 2;
-  ground.userData.wb = 'cobble';
-  ground.receiveShadow = true;
-  scene.add(ground);
-  const far = new THREE.Mesh(
-    new THREE.CircleGeometry(190, 40),
-    new THREE.MeshStandardMaterial({color: 0x34383a, roughness: 1}),
-  );
-  far.rotation.x = -PI / 2;
-  far.position.y = -0.1;
-  scene.add(far);
+  const m = new THREE.Mesh(g, M.cobble);
+  m.rotation.x = -PI / 2;
+  m.userData.wb = 'cobble';
+  m.receiveShadow = true;
+  const longe = new THREE.Mesh(new THREE.CircleGeometry(190, 40), M.longe);
+  longe.rotation.x = -PI / 2;
+  longe.position.y = -0.1;
+  cenario.add(m, longe);
+}
+
+/** Desenha o mapa que as regras estão usando (regras/mapa.ts). */
+export async function montaMundo(tick = async () => {}) {
+  comAlias(AL_MAPA, true, () => {
+    for (const p of PLANTA) DESENHA[p.tipo]?.(p);
+  });
+  await tick(0.68);
+  empacota();
+  blocos();
+  chao();
   montaProps();
   await tick(0.76);
   montaEng();
@@ -109,9 +128,25 @@ export async function buildWorld(tick) {
   montaBarris();
   montaHalos();
   montaFumaca();
-  await carregaLuz();
-  T.fac1.e = T.fac2.e = null;
+  buildMapImg();
+  await carregaLuz(MAPA.id);
   await tick(0.9);
+}
+
+/** Tira o mapa da cena e da placa de vídeo. */
+export function desmontaMundo() {
+  cenario.traverse(o => {
+    if (o.isInstancedMesh) o.dispose();
+    if (o.isSprite) o.material.dispose();
+    else o.geometry?.dispose();
+  });
+  cenario.clear();
+  for (const L of [WB, ENG]) for (const k in L) delete L[k];
+  cartL.length = LUZES.length = 0;
+  limpaPontos();
+  tiraTorre();
+  apagaBrasa();
+  esqueceLuz();
 }
 
 export function animWorld(dt, t) {

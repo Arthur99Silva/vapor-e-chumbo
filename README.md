@@ -19,7 +19,8 @@ O navegador tem de ser de computador e ter WebGL 2. As fontes vêm do Google Fon
 | `npm run build`   | Gera o jogo pronto em `jogo/`, que roda em qualquer servidor de arquivos e de qualquer pasta |
 | `npm run preview` | Abre o que o build gerou                                                                     |
 | `npm run lint`    | ESLint, tipos do TypeScript e conferência da formatação                                      |
-| `npm run regras`  | Testa as regras da partida sem navegador, em menos de meio minuto                            |
+| `npm run regras`  | Testa as regras da partida sem navegador, em menos de um minuto                              |
+| `npm run luz`     | Recalcula a luz dos mapas em que uma parede ou lâmpada mudou                                 |
 | `npm run format`  | Formata tudo com o Prettier; os scripts em Python, com `ruff format`                         |
 | `npm test`        | Tudo: lint, regras, build e os testes no navegador (veja [Testar](#testar))                  |
 
@@ -32,7 +33,7 @@ index.html      página, menus e HUD
 src/            o código, em módulos
 publico/        malhas, texturas e sons, copiados como estão para o build
 blender/        gera os soldados, as mãos e as armas
-luz/            calcula a luz do cenário
+luz/            calcula a luz dos mapas
 sons/           monta os sons
 testes/         abrem o jogo no Chrome
 ferramentas/    o que os scripts acima têm em comum
@@ -45,7 +46,8 @@ Em `src/`, cada pasta é um assunto e cada arquivo começa dizendo o que tem:
 | `regras/`  | A partida em si, sem tela: atores, tiro, dano, inteligência, granadas, séries, colisão, navegação e os números das armas |
 | `nucleo/`  | Contas de número e vetor, molas e sorteio                                                                                |
 | `render/`  | Cena, materiais, `Painter`, luz pré-calculada, climas, arte estilizada, imagem final e o desenho entre dois passos       |
-| `mundo/`   | O pátio peça a peça, válvulas e engrenagens                                                                              |
+| `mapas/`   | Um arquivo por mapa, o formato deles e o corpo (blocos e colisão) das peças com nome                                     |
+| `mundo/`   | O desenho do mapa: o que é comum a todos e, em `pecas/`, cada peça com nome                                              |
 | `armas/`   | `Forja`, contrato da ficha (`ficha.ts`), trilhas, miras e uma ficha por arma em `fichas/`                                |
 | `atores/`  | O corpo dos soldados: malhas, clipes, `Man` (o boneco que se move) e a tropa                                             |
 | `jogador/` | O que o jogador vê de si: câmera, mouse e as camadas da arma em primeira pessoa                                          |
@@ -62,7 +64,7 @@ O jogo começa em `src/inicio.js`, e o laço está em `src/laco.js`. A cada pass
 
 **Regras dos módulos**
 
-- `regras/` só importa `regras/`, `nucleo/` e os vetores do three.js. Não conhece página, som, desenho, `setTimeout` nem `Math.random`; o lint recusa.
+- `regras/` e `mapas/` só importam um ao outro, `nucleo/` e os vetores do three.js. Não conhecem página, som, desenho, `setTimeout` nem `Math.random`; o lint recusa.
 - Nenhum módulo importa outro em círculo. Se acontecer, o build para e mostra o caminho.
 - Uma variável que muda só é escrita no módulo dela. Quem está de fora usa a função que ele oferece: `poeJogador`, `semeia`, `treme`, `trocaClima`.
 
@@ -96,7 +98,42 @@ Uma medalha nova é uma linha em `premios.ts`, outra em `ui/reacoes.js` e o nome
 
 **O que acontece daqui a pouco** usa `daqui(segundos, f)`, que respeita a pausa e a câmera lenta.
 
-**TypeScript.** `regras/`, as fichas das armas, a `Forja` e o `Painter` já são `.ts`; o resto continua `.js` e migra quando fizer sentido. `npm run tipos` confere. Campo esquecido, material que não existe na paleta ou pivô com nome errado aparecem no editor. Os tipos são só anotação: nada de `enum` nem de propriedade no construtor, porque o Node e os testes rodam os arquivos direto.
+**TypeScript.** `regras/`, `mapas/`, as fichas das armas, a `Forja` e o `Painter` já são `.ts`; o resto continua `.js` e migra quando fizer sentido. `npm run tipos` confere. Campo esquecido, material que não existe na paleta ou pivô com nome errado aparecem no editor. Os tipos são só anotação: nada de `enum` nem de propriedade no construtor, porque o Node e os testes rodam os arquivos direto.
+
+## Mapas
+
+Um mapa é um arquivo de dados em `src/mapas/`. Ele diz o tamanho, onde cada time nasce, para onde a câmera olha no menu e uma lista de **partes**. As colisões, as rotas dos autômatos, o radar, o desenho, a luz e o som saem todos dessa lista. Hoje há dois: `patio.ts`, o da partida, e `campo-de-tiro.ts`, que se abre no menu dev, aba **Cenário**.
+
+```ts
+partes: [
+  bloco('brick', [8.4, 0, 9.4], [11.6, 1.15, 9.85]), // de um canto ao outro: x para leste, y para cima, z para o sul
+  espelho(caixote(17.2, 11.6, 1.3), lampiao(8.5, 7.2)), // aparece dos dois lados de x = 0
+  valvula(5.2, -12, 'sul'), // encostada numa parede que olha para o sul
+  peca('locomotiva', 8, 0, -10.9, {giro: 180}), // qual, onde e virada para que lado
+],
+```
+
+| Parte                                             | O que é                                                                                  |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `bloco`, `oco`, `barreira`, `poste`               | Parede ou piso; o mesmo só desenhado; só a colisão, em caixa; só a colisão, redonda      |
+| `escada`, `corrimao`, `caixote`, `tanque`, `cano` | O que o nome diz                                                                         |
+| `lampiao`, `arandela`                             | Lampião de poste e de parede, com a luz                                                  |
+| `barril`, `valvula`                               | Os que reagem a tiro                                                                     |
+| `som`, `galpao`, `piso`                           | Máquina que se ouve, área com eco de galpão, mancha de brita ou fuligem no chão          |
+| `predio`, `chamine`                               | O que fecha o mapa                                                                       |
+| `peca`                                            | Peça com nome. O editor completa os nomes e sublinha a que não existe ou está incompleta |
+
+O mapa é fechado sozinho por quatro paredes invisíveis, no tamanho declarado. Giro é sempre em quartos de volta, porque as colisões são caixas retas.
+
+**Mapa novo.** Copie `campo-de-tiro.ts`, mude o `id` e acrescente-o em `mapas/todos.ts`. `npm run dev` com `#mapa=<id>` no fim do endereço abre direto nele. Quando as paredes estiverem no lugar, `npm run luz`; até lá, o jogo usa uma luz simples e avisa no console.
+
+**Peça nova.** São três lugares:
+
+1. Em `mapas/formato.ts`, o nome e o que ela aceita, na interface `Pecas`.
+2. Em `mapas/corpos/`, os blocos e as colisões, se ela tiver. `pivo` é o ponto que o mapa posiciona.
+3. Em `mundo/pecas/`, o desenho, e uma linha em `mundo/catalogo.js`. Lâmpada, brilho, vapor e objeto solto passam pelas funções de `mundo/pose.js`, que levam tudo para o lugar e o giro certos.
+
+Peça com sorteio (carvão, entulho, prédios ao longe) começa com `semeia(...)`: assim, mudar uma não muda as outras.
 
 ## Refazer os modelos
 
@@ -197,13 +234,15 @@ Os dedos têm quatro formas feitas em `blender/maos.py`: aberta, indicador fora 
 
 ## Recalcular a luz
 
-Sempre que a geometria do cenário mudar:
+A sombra de contato, a luz que rebate e a de cada lâmpada são calculadas fora do jogo e gravadas em três imagens por mapa, `publico/luz-<mapa>-*`. Mexeu numa parede ou numa lâmpada:
 
 ```sh
-sh luz/calcula.sh
+npm run luz                     # só os mapas em que algo mudou
+npm run luz -- campo-de-tiro    # esse, de qualquer jeito
+npm run luz -- --raios 3        # menos grão, três vezes mais tempo
 ```
 
-Precisa de `g++` com OpenMP e dos testes instalados, porque a geometria é exportada pelo próprio jogo.
+Leva de três a dez minutos por mapa. Precisa de `g++`, numpy, Pillow e dos testes instalados, porque a geometria é exportada pelo próprio jogo. O jogo reconhece a luz velha por uma assinatura das paredes e das lâmpadas (`src/dados/luz.json`), passa a usar uma luz simples e avisa no console. Adereço pequeno não entra na assinatura: se um novo fizer falta na sombra, passe o nome do mapa.
 
 ## Refazer os sons
 
@@ -220,14 +259,14 @@ Para ouvir um por um, ou comparar com a síntese antiga: menu dev, aba **Som**. 
 
 ## Testar
 
-**Regras, no Node.** Partidas inteiras, dano, cadência, recarga, séries e movimento, sem navegador e em menos de meio minuto. É o que rodar enquanto se mexe em `src/regras/`:
+**Regras, no Node.** Partidas inteiras, dano, cadência, recarga, séries, movimento e mapas, sem navegador e em menos de um minuto. É o que rodar enquanto se mexe em `src/regras/`:
 
 ```sh
 npm run regras
 node --test testes/regras/armas.test.ts   # um arquivo só
 ```
 
-`testes/regras/palco.ts` monta o pátio a partir de `mapa.json`, que guarda só as colisões. Mexeu no cenário, refaça: `python3 testes/mapa.py grava`. O teste `mapa.py` avisa se você esquecer.
+Eles jogam nos mesmos arquivos de mapa que o jogo. `mapas.test.ts` confere se todo lugar de nascer alcança os outros e se a colisão de cada peça gira junto com ela.
 
 **O jogo, no Chrome.** Os outros testes abrem o jogo com o Playwright. Não precisam de servidor nem de build: a página roda os módulos de `src/` direto do disco, e um erro aponta o arquivo e a linha.
 
@@ -244,7 +283,7 @@ Reprovam sozinhos, e rodam no GitHub a cada push (`.github/workflows/conferir.ym
 | `contrato.py`                                          | As 15 armas: pivôs, mira alinhada, recarga completa e volta ao repouso             |
 | `partidas.py`                                          | Partidas inteiras entre autômatos, sem erro e sem ninguém fora do mapa             |
 | `passo_fixo.py`                                        | De 20 a 240 quadros por segundo: a mesma partida, movimento liso e mira sem atraso |
-| `mapa.py`                                              | As colisões que os testes de regras usam são as do jogo                            |
+| `mapas.py`                                             | Cada mapa monta inteiro e com a luz em dia; ir de um a outro não deixa sobra       |
 | `pausa_e_revanche.py`, `dev_teclado.py`, `dev_abas.py` | Jogar, pausar, acabar e jogar de novo; o menu dev inteiro                          |
 | `encontros.py`                                         | Engrenagem que gira por dentro de outra peça e cano que termina no ar              |
 | `vazados.py`                                           | Teto, abajur ou cano que some quando visto por dentro                              |
@@ -268,7 +307,7 @@ python3 testes/som.py                # sons: referências, decodificação, emen
 python3 testes/custo.py              # tempo de carga e custo por quadro
 ```
 
-`JOGO=/outra/copia python3 testes/custo.py` roda o mesmo teste em outra cópia do repositório, para comparar duas versões.
+`JOGO=/outra/copia python3 testes/custo.py` roda o mesmo teste em outra cópia do repositório, para comparar duas versões. `MAPA=campo-de-tiro python3 testes/encontros.py` roda em outro mapa.
 
 Se o Chrome não estiver em `/usr/bin/google-chrome`, informe o caminho na variável `CHROME`.
 

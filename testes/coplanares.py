@@ -8,7 +8,7 @@ async def main():
     make(
         ANOTA,
         {
-            'mundo/pecas.js': [
+            'mundo/basicas.js': [
                 (
                     '  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);',
                     "  window.__B.push(['tb ' + m, x0, y0, z0, x1, y1, z1]);\n  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);",

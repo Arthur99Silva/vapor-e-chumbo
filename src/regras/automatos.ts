@@ -12,6 +12,7 @@ import {A, G, P} from './estado.ts';
 import {emite} from './eventos.ts';
 import {lancaBot} from './granadas.ts';
 import {findPath, NAV, nearNode, OKN, walkLine, type No, type Rota} from './navegacao.ts';
+import {HX} from './medidas.ts';
 import {spawnAt} from './nascimento.ts';
 import {ehBlindada} from './serie.ts';
 
@@ -212,7 +213,7 @@ function novaMeta(b: Automato) {
     return goTo(b, best);
   }
   let n = noQualquer();
-  for (let i = 0; i < 5 && Math.abs(n.x) > 26; i++) n = noQualquer();
+  for (let i = 0; i < 5 && Math.abs(n.x) > HX * 0.65; i++) n = noQualquer();
   goTo(b, n);
 }
 

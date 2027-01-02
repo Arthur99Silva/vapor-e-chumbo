@@ -7,6 +7,7 @@ import {HIT, ray} from '../regras/colisao.ts';
 import {cv, toTex} from '../render/textura.js';
 import {matProp} from '../render/materiais.js';
 import {Painter} from '../render/pintor.ts';
+import {MAPA} from '../regras/mapa.ts';
 import {camera, flashL, scene} from '../render/cena.js';
 import {snd, somBala, somCapsula} from '../audio/toca.js';
 import {carregaSons} from '../audio/motor.js';
@@ -328,7 +329,7 @@ export function impact(p, n, mat, big = 1) {
       2,
     );
   }
-  decal(p, n, rnd(0.07, 0.11));
+  decal(p, n, rnd(0.07, 0.11) * MAPA.marcas);
   somBala(p, mat);
 }
 

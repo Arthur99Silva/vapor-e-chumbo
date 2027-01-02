@@ -5,7 +5,7 @@ import {G, P} from '../regras/estado.ts';
 import {arteU} from '../render/arte.js';
 import {camera, vmCam} from '../render/cena.js';
 import {q} from '../render/qualidade.js';
-import {fogos, grelhas, juntas} from '../mundo/pontos.js';
+import {brumas, fogos, grelhas, juntas} from '../mundo/pontos.js';
 import {snd} from '../audio/toca.js';
 import {ouvido} from '../audio/lugar.js';
 import {PA, Parts, PN, spark} from './particulas.js';
@@ -132,6 +132,47 @@ export function criaBruma() {
   PB.o.renderOrder = 4; // mesma escala, também na luneta
 }
 
+// Um floco de bruma: dois em três nas faixas, perto de quem olha; o resto nas rodas.
+function sopraBruma(c) {
+  const naFaixa = Math.random() < 0.68,
+    b = pick(brumas.filter(b => !!b.meio === naFaixa));
+  if (!b) return;
+  if (naFaixa) {
+    const u = (b.deitada ? c.z - b.z : c.x - b.x) + rnd(-20, 20),
+      v = rnd(-b.largo, b.largo);
+    if (Math.abs(u) < b.meio)
+      PB.emit(
+        b.x + (b.deitada ? v : u),
+        rnd(0.2, 0.45),
+        b.z + (b.deitada ? u : v),
+        rnd(0.12, 0.4),
+        0.03,
+        rnd(-0.1, 0.1),
+        rnd(5, 8),
+        rnd(1.2, 1.8),
+        rnd(3, 4.4),
+        0x8e7c63,
+        0.12,
+      );
+  } else {
+    const a = rnd(TAU),
+      r = rnd(b.r0, b.r1);
+    PB.emit(
+      b.x + Math.cos(a) * r,
+      rnd(0.15, 0.4),
+      b.z + Math.sin(a) * r,
+      Math.cos(a) * 0.22,
+      0.05,
+      Math.sin(a) * 0.22,
+      rnd(4, 6),
+      1,
+      rnd(2.4, 3.4),
+      0xa08d72,
+      0.1,
+    );
+  }
+}
+
 export function clima(dt) {
   arteU.tt.value = G.t;
   ouvido();
@@ -148,40 +189,7 @@ export function clima(dt) {
   brumaT -= dt;
   if (brumaT <= 0) {
     brumaT = q.n ? 0.17 : 0.4;
-    const x = c.x + rnd(-20, 20),
-      noTrilho = Math.random() < 0.68;
-    if (noTrilho) {
-      if (Math.abs(x) < 38)
-        PB.emit(
-          x,
-          rnd(0.2, 0.45),
-          18.5 + rnd(-2.4, 2.4),
-          rnd(0.12, 0.4),
-          0.03,
-          rnd(-0.1, 0.1),
-          rnd(5, 8),
-          rnd(1.2, 1.8),
-          rnd(3, 4.4),
-          0x8e7c63,
-          0.12,
-        );
-    } else {
-      const a = rnd(TAU),
-        r = rnd(3.4, 6);
-      PB.emit(
-        Math.cos(a) * r,
-        rnd(0.15, 0.4),
-        Math.sin(a) * r,
-        Math.cos(a) * 0.22,
-        0.05,
-        Math.sin(a) * 0.22,
-        rnd(4, 6),
-        1,
-        rnd(2.4, 3.4),
-        0xa08d72,
-        0.1,
-      );
-    }
+    sopraBruma(c);
   }
   // cano quente: cada disparo esquenta, o tempo esfria; passa de um terço e solta um fio de fumaça
   const v = vm.cur,

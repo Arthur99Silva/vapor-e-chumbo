@@ -3,7 +3,8 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 
 // As regras da partida rodam sem navegador: nos testes, no Node, e um dia talvez num servidor.
-// Por isso src/regras só conhece a si mesma e as contas de src/nucleo; o resto do jogo ouve os eventos que ela emite.
+// Por isso src/regras só conhece a si mesma, os mapas (src/mapas, que são dados) e as contas de src/nucleo; o resto do jogo ouve os
+// eventos que ela emite.
 const PROIBIDO = {
   document: 'quem mexe na página é ui/',
   window: 'quem mexe na página é ui/',
@@ -37,14 +38,14 @@ export default [
     },
   },
   {
-    files: ['src/regras/**', 'src/nucleo/*.ts'],
+    files: ['src/regras/**', 'src/mapas/**', 'src/nucleo/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              regex: '^(?!three$|\\./|\\.\\./nucleo/)',
+              regex: '^(?!three$|\\./|\\.\\./(nucleo|mapas|regras)/|\\.\\./[\\w-]+\\.ts$)',
               message: 'As regras não importam desenho, som nem tela: emita um evento (regras/eventos.ts).',
             },
             {regex: 'nucleo/(acaso|dom)', message: 'As regras sorteiam com dado(), de regras/dado.ts.'},

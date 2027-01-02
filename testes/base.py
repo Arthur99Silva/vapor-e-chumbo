@@ -5,13 +5,14 @@ aponta o arquivo e a linha de verdade. O resultado do build tem um teste só del
 
     make(antes, troca)    prepara a página
         antes             JavaScript que roda com os módulos já carregados e antes de o mundo ser montado
-        troca             {'mundo/pecas.js': [(texto, texto novo), ...]}, para anotar o que um módulo faz por dentro
+        troca             {'mundo/basicas.js': [(texto, texto novo), ...]}, para anotar o que um módulo faz por dentro
     page(pw, w, h)        abre e espera o botão de iniciar
 
 Na página, D tem tudo o que os módulos exportam, sempre com o valor do momento: D.P, D.G, D.simula()...
 Erro de JavaScript na página faz o teste terminar com falha.
 
-JOGO=/outra/copia python3 custo.py    roda o mesmo teste em outra cópia do repositório, para comparar
+JOGO=/outra/copia python3 custo.py            roda o mesmo teste em outra cópia do repositório, para comparar
+MAPA=campo-de-tiro python3 encontros.py       roda o mesmo teste em outro mapa (src/mapas/todos.ts)
 """
 
 import asyncio  # noqa: F401  (os testes usam o que este arquivo importa)
@@ -30,6 +31,7 @@ L = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.abspath(os.environ.get('JOGO', os.path.dirname(L)))
 os.makedirs(L + '/saida', exist_ok=True)
 os.chdir(L + '/saida')  # as imagens dos testes ficam aqui
+MAPA_DO_TESTE = os.environ.get('MAPA')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 ARGS_CHROME = [
     '--use-gl=angle',
@@ -61,7 +63,7 @@ FONTES = (
         for p in (500, 600, 700)
     )
 )
-# JavaScript: onde em src/ esta peça foi pedida, ['mundo/patio.js', linha, coluna], pulando o Pintor e os arquivos em pula
+# JavaScript: onde em src/ esta peça foi pedida, ['mundo/pecas/caldeira.js', linha, coluna], pulando o Pintor e os arquivos em pula
 ONDE = r"""const onde=(...pula)=>{const n=Error.stackTraceLimit;Error.stackTraceLimit=14;const s=new Error().stack;Error.stackTraceLimit=n;
  return [...s.matchAll(/\/src\/([\w./-]+):(\d+):(\d+)/g)].map(m=>[m[1],+m[2],+m[3]]).find(q=>!['render/pintor.ts',...pula].includes(q[0]))||null};"""
 ERROS = []
@@ -191,7 +193,7 @@ async def page(pw, w=1280, h=720, **k):
     p = await c.new_page()
     ouve(p)
     await p.route('**/*', route)
-    await p.goto('http://g.local/')
+    await p.goto('http://g.local/' + (f'#mapa={MAPA_DO_TESTE}' if MAPA_DO_TESTE else ''))
     await p.wait_for_function(
         "window.PAROU||!document.getElementById('jogar').disabled||/não conseguiu/.test(document.getElementById('jogar').textContent)",
     )

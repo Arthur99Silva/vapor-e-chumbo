@@ -1,8 +1,8 @@
 // Arte estilizada: meia-Lambert, contorno e a separação entre luz do céu e de lâmpada.
 import * as THREE from 'three';
 import {clamp} from '../nucleo/util.ts';
-import {HX, HZ, SUN} from '../regras/medidas.ts';
-import {E_MAX, GRADE, luzU, vec} from './luz-dados.js';
+import {SUN} from '../regras/medidas.ts';
+import {E_MAX, luzU, vec} from './luz-dados.js';
 import {AMBAR, ARDOSIA, ARTE_U, arteU} from './arte.js';
 import {renderer, scene, vmScene} from './cena.js';
 
@@ -104,15 +104,15 @@ export function ligaLuz(s, modo) {
   s.fragmentShader = s.fragmentShader
     .replace(
       '#include <common>',
-      `#include <common>${ARTE_U}uniform float luzOn;uniform sampler3D luzA,luzB,luzC,luzD;uniform sampler2D luzP,luzG;${modo === 1 ? 'varying vec2 vLm;' : ''}${SOMBRIO_GL}float molha=0.;`,
+      `#include <common>${ARTE_U}uniform float luzOn;uniform sampler3D luzA,luzB,luzC,luzD;uniform sampler2D luzP,luzG;uniform vec3 luzO,luzN;uniform vec2 luzT;${modo === 1 ? 'varying vec2 vLm;' : ''}${SOMBRIO_GL}float molha=0.;`,
     )
     .replace(
       '#include <lights_fragment_maps>',
       `#include <lights_fragment_maps>
       if(luzOn>.5){vec3 wp=cameraPosition+vFogDir,wn=inverseTransformDirection(normal,viewMatrix),wg=inverseTransformDirection(nonPerturbedNormal,viewMatrix),wr=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
-        vec3 q=((wp+wg*.3-${vec(GRADE.o)})/${vec(GRADE.p)}+.5)/${vec(GRADE.n)};vec3 e0=texture(luzA,q).rgb;e0*=e0*${E_MAX.toFixed(1)};vec3 ex=texture(luzB,q).rgb*4.-2.,ey=texture(luzC,q).rgb*4.-2.,ez=texture(luzD,q).rgb*4.-2.;
+        vec3 q=(wp+wg*.3-luzO)/luzN;vec3 e0=texture(luzA,q).rgb;e0*=e0*${E_MAX.toFixed(1)};vec3 ex=texture(luzB,q).rgb*4.-2.,ey=texture(luzC,q).rgb*4.-2.,ez=texture(luzD,q).rgb*4.-2.;
         vec3 En=e0*max(vec3(.06),1.+ex*wn.x+ey*wn.y+ez*wn.z);
-        ${modo ? `vec3 Eg=e0*max(vec3(.06),1.+ex*wg.x+ey*wg.y+ez*wg.z),Em=texture2D(${modo === 1 ? 'luzP,vLm' : `luzG,(wp.xz+vec2(${HX}.,${HZ}.))/vec2(${HX * 2}.,${HZ * 2}.)`}).rgb;Em*=Em*${E_MAX.toFixed(1)};En=Em*clamp(En/max(Eg,vec3(.001)),.45,1.7);` : ''}
+        ${modo ? `vec3 Eg=e0*max(vec3(.06),1.+ex*wg.x+ey*wg.y+ez*wg.z),Em=texture2D(${modo === 1 ? 'luzP,vLm' : 'luzG,(wp.xz+luzT)/(luzT*2.)'}).rgb;Em*=Em*${E_MAX.toFixed(1)};En=Em*clamp(En/max(Eg,vec3(.001)),.45,1.7);` : ''}
         if(aOn>0.){ // remapeia: luz quente de lâmpada e fornalha fica âmbar, o resto esfria; o que é escuro ganha um fundo ardósia
           float aL=dot(En,vec3(.3,.5,.2)),aQ=smoothstep(1.55,3.1,En.r/max(En.b,.03));vec3 aE=En*mix(${vec(ARDOSIA)},${vec(AMBAR)},aQ)+vec3(.055,.08,.165)*(1.-smoothstep(0.,1.1,aL));if(sOn>0.)aE=mix(aE,sombrio(En),sOn);En=mix(En,aE,aOn);}
         irradiance=vec3(0.);iblIrradiance=En;vec3 Er=e0*max(vec3(.06),1.+ex*wr.x+ey*wr.y+ez*wr.z);float sA=sOn*aOn;if(sA>0.)Er=mix(Er,sombrio(Er),sA);float oc=dot(Er,vec3(.3,.5,.2));radiance=radiance*mix(vec3(oc),Er,.45)/(oc+.0001)*mix(clamp(.3*oc+.4*sqrt(oc),.06,1.12),clamp(.5*oc+.8*sqrt(oc),.12,1.35),sA)*(1.-.25*material.roughness)+Er*(.03+.16*material.roughness+sA*(.07+.24*molha));${modo ? 'float om=dot(Em,vec3(.3,.5,.2))/max(dot(Eg,vec3(.3,.5,.2)),.001);radiance*=clamp(om,.15,1.);' : ''}}`,

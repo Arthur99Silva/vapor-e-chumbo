@@ -1,8 +1,6 @@
-// Correntes de elos, ganchos e engates dos vagões.
+// Correntes de elos.
 import * as THREE from 'three';
 import {PI, TAU, V3} from '../nucleo/util.ts';
-import {prop} from './pecas.js';
-import {det} from './engrenagens.js';
 
 /* Corrente de elos de verdade: cada elo oval passa por dentro do seguinte, girado 90°. Segue a curva de peso próprio e deita no chão se chegar a ele. */
 function eloGeo(L, R, r) {
@@ -52,57 +50,4 @@ export function corrente(D, a, b, sag, k = 1, s = 'steel', chao = -9) {
       .pop()
       .pop();
   }
-}
-
-// Gancho, para-choques de mola e correntes entre os vagões.
-function gancho(x, y, z, d) {
-  det
-    .box(0.05, 0.34, 0.26, 'gun', x, y, z)
-    .limb([x, y, z], [x + d * 0.16, y, z], 0.035, 0.03, 'steel', 8)
-    .tor(0.055, 0.02, 'steel', x + d * 0.2, y + 0.02, z, 'z', TAU * 0.78, 14);
-}
-
-function paraChoque(x, y, z, d) {
-  for (const k of [-0.7, 0.7])
-    prop
-      .lathe(
-        [
-          [0, 0],
-          [0.13, 0],
-          [0.13, 0.06],
-          [0.085, 0.09],
-          [0.07, 0.3],
-          [0, 0.3],
-        ],
-        'gun',
-        x,
-        y,
-        z + k,
-        d > 0 ? 'x' : '-x',
-        14,
-      )
-      .cyl(0.2, 0.2, 0.045, 'iron', x + d * 0.32, y, z + k, 'x', 20);
-}
-
-export function engates() {
-  const Y = 0.92,
-    Z = 18.5;
-  gancho(-5.2, Y, Z, 1);
-  prop.limb([-1.3, 1.12, Z], [-1.92, 0.86, Z], 0.05, 0.04, 'gun', 8);
-  det.tor(0.06, 0.022, 'steel', -1.97, 0.84, Z, 'z', TAU, 14);
-  corrente(det, [-4.98, Y, Z], [-1.99, 0.82, Z], 0.72, 1.25, 'steel', 0.15);
-  paraChoque(-5.2, Y, Z, 1);
-  paraChoque(-14.2, Y, Z, -1);
-  gancho(-14.2, Y, Z, -1);
-  corrente(det, [-14.4, Y - 0.03, Z], [-14.43, 0.3, Z], 0, 1.1);
-  gancho(9.52, 1, Z, 1);
-  gancho(10.3, 1, Z, -1);
-  corrente(det, [9.72, 0.98, Z], [10.1, 0.98, Z], 0.1, 1.05);
-  for (const z of [-0.62, 0.62]) {
-    det.tor(0.03, 0.01, 'steel', 9.55, 1.12, Z + z * 1.3, 'z', TAU, 10);
-    corrente(det, [9.56, 1.1, Z + z * 1.3], [10.29, 1.1, Z + z * 1.3], 0.26, 0.6);
-  }
-  paraChoque(14, Y, Z, 1);
-  gancho(14, Y, Z, 1);
-  corrente(det, [14.2, Y - 0.03, Z], [14.23, 0.3, Z], 0, 1.1);
 }

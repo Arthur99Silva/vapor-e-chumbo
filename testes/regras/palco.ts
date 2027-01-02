@@ -1,25 +1,20 @@
-// Monta o pátio sem navegador: só colisão, barris, válvulas e rotas. É tudo de que as regras precisam.
-import {readFileSync} from 'node:fs';
+// Monta o pátio sem navegador, do mesmo arquivo de mapa que o jogo usa: colisão, barris, válvulas e rotas.
+import {MAPAS} from '../../src/mapas/todos.ts';
 import {ajustes} from '../../src/regras/ajustes.ts';
 import {W, type IdArma} from '../../src/regras/armas.ts';
 import {barrels} from '../../src/regras/barris.ts';
-import {COL, clear, type Colisor} from '../../src/regras/colisao.ts';
+import {clear} from '../../src/regras/colisao.ts';
 import {A, G, keys, mouse, P} from '../../src/regras/estado.ts';
 import {classes, opt} from '../../src/regras/escolhas.ts';
 import {emite, quando, type Eventos} from '../../src/regras/eventos.ts';
-import {buildNav, NAV, OKN, walkLine} from '../../src/regras/navegacao.ts';
+import {NAV, OKN, walkLine} from '../../src/regras/navegacao.ts';
+import {usaMapa} from '../../src/regras/mapa.ts';
 import {montaPartida} from '../../src/regras/partida.ts';
 import {passoRegras} from '../../src/regras/passo.ts';
-import {VALV, type Valvula} from '../../src/regras/valvulas.ts';
 import type {Automato} from '../../src/regras/automatos.ts';
 import {V3} from '../../src/nucleo/util.ts';
 
-const mapa: {col: Colisor[]; barris: [number, number, number, number][]; valvulas: Omit<Valvula, 't' | 'pr'>[]} =
-  JSON.parse(readFileSync(new URL('./mapa.json', import.meta.url), 'utf8'));
-COL.push(...mapa.col);
-for (const [x, y, z, i] of mapa.barris) barrels.push({x, y, z, c: COL[i], hp: 45, alive: true});
-for (const v of mapa.valvulas) VALV.push({...v, t: 0, pr: -99});
-buildNav();
+usaMapa(MAPAS.patio);
 
 /** Partida nova, com ninguém apertando nada. */
 export function partida(o: Partial<Parameters<typeof montaPartida>[0]> = {}) {

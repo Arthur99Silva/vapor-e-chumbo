@@ -37,7 +37,7 @@ export const DEV0 = {
   anim: 'parado',
   gira: 0,
   lod: 'auto',
-  lugar: 'patio',
+  lugar: 'sol',
   foco: 'corpo',
 };
 

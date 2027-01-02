@@ -3,13 +3,12 @@ import * as THREE from 'three';
 import {clamp, TAU, V3} from '../nucleo/util.ts';
 import {rnd} from '../nucleo/acaso.ts';
 import {_m4, _q, _up, _v1, _v2} from '../nucleo/rascunho.ts';
-import {addBox} from '../regras/colisao.ts';
 import {VALV} from '../regras/valvulas.ts';
 import {matProp} from '../render/materiais.js';
 import {Painter} from '../render/pintor.ts';
-import {scene} from '../render/cena.js';
-import {prop} from './pecas.js';
-import {_ez, det, ZE} from './engrenagens.js';
+import {cenario} from '../render/cena.js';
+import {_ez, ZE} from './engrenagens.js';
+import {det, prop} from './pinceis.js';
 import {chapaParede} from './cartazes.js';
 import {snd} from '../audio/toca.js';
 import {PN} from '../efeitos/particulas.js';
@@ -27,15 +26,14 @@ export function volante(P, r, x, y, z, nx, nz, s = 'iron') {
   P.pop();
 }
 
-let volM = null;
-const giro = [], // ângulo de cada roda, e quanto falta para o jato chiar de novo
+let volM = null,
+  giro = [], // ângulo de cada roda, e quanto falta para o jato chiar de novo
   chia = [];
 
-/* Válvula de alívio. O que o jato faz fica em regras/valvulas.ts. */
-export function valvula(x, z, nx, nz, y = 0, baixa = 0) {
+/** Válvula de alívio encostada na parede em x, z. O que o jato faz fica em regras/valvulas.ts. */
+export function desenhaValvula(x, y, z, nx, nz, baixa) {
   // latão e vermelho de verdade: precisa ser vista de longe
-  const i = VALV.length,
-    cx = x + nx * 0.24,
+  const cx = x + nx * 0.24,
     cz = z + nz * 0.24,
     tx = -nz,
     tz = nx;
@@ -76,33 +74,18 @@ export function valvula(x, z, nx, nz, y = 0, baixa = 0) {
     .medidor(0.085)
     .pop()
     .limb([cx, y + 1.34, cz], [cx + tx * 0.24, y + 1.34, cz + tz * 0.24], 0.022, 0.022, 'brass', 8);
-  const c = addBox(cx - 0.17, y + 0.1, cz - 0.17, cx + 0.17, y + 1.55, cz + 0.17, 'metal');
-  c.valv = i;
-  VALV.push({
-    x: cx + nx * 0.2,
-    y: y + 0.86,
-    z: cz + nz * 0.2,
-    jx: cx + nx * 0.3,
-    jy: y + 0.42,
-    jz: cz + nz * 0.3,
-    nx,
-    nz,
-    py: y,
-    t: 0,
-    pr: -99,
-  });
-  giro.push(0);
-  chia.push(0);
   chapaParede(6, x - tx * 0.58, baixa ? y + 0.5 : y + 1.5, z - tz * 0.58, nx, nz, 0.5, 0.5);
 }
 
 export function montaVolantes() {
   const p = new Painter();
   volante(p, 0.2, 0, 0, 0, 0, 1, 'red');
+  giro = VALV.map(() => 0);
+  chia = VALV.map(() => 0);
   volM = new THREE.InstancedMesh(p.build(), matProp, VALV.length);
   volM.castShadow = true;
   volM.frustumCulled = false;
-  scene.add(volM);
+  cenario.add(volM);
   giraVolantes(true);
 }
 

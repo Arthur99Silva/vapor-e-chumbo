@@ -9,6 +9,7 @@ import {dado, dadoDe} from './dado.ts';
 import {G} from './estado.ts';
 import {emite} from './eventos.ts';
 import {ganha} from './ganha.ts';
+import {MAPA} from './mapa.ts';
 import {rSph} from './raios.ts';
 import type {Serie} from './serie.ts';
 
@@ -49,8 +50,9 @@ export class Zepelim implements Serie {
   }
   place() {
     const a = this.a,
-      x = Math.cos(a) * 23,
-      z = Math.sin(a) * 12,
+      [rx, rz] = MAPA.zepelim,
+      x = Math.cos(a) * rx,
+      z = Math.sin(a) * rz,
       e = clamp((35 - this.t) / 4, 0, 1),
       s = clamp(this.t / 4, 0, 1),
       q = 1 - Math.min(e, s);

@@ -1,12 +1,12 @@
 // Carrega tudo, monta o mundo e liga o laço.
 import {$} from './nucleo/dom.js';
-import {buildNav} from './regras/navegacao.ts';
+import {MAPA_PADRAO, MAPAS} from './mapas/todos.ts';
+import {usaMapa} from './regras/mapa.ts';
 import {renderer} from './render/cena.js';
 import {ligaClima, montaReflexos} from './render/clima.js';
 import {qualidade} from './render/imagem.js';
 import {carregaMaos} from './armas/maos.js';
-import {buildWorld} from './mundo/monta.js';
-import {buildMapImg} from './mundo/mapa.js';
+import {montaMundo, preparaMundo} from './mundo/monta.js';
 import {initFx} from './efeitos/tiros.js';
 import {carregaSoldados} from './atores/soldados.js';
 import {carregaArmas3p} from './atores/armas3p.js';
@@ -38,14 +38,14 @@ clearTimeout(window.__t); // o código chegou: daqui em diante o botão mostra o
       new Promise(r => setTimeout(r, 2500)),
     ]).catch(() => {});
     const sol = Promise.all([carregaSoldados(), carregaMaos(), carregaArmas3p()]);
-    await buildWorld(tick);
+    usaMapa(MAPAS[new URLSearchParams(location.hash.slice(1)).get('mapa')] || MAPA_PADRAO); // endereço com #mapa=campo-de-tiro abre direto nele
+    await preparaMundo(tick);
+    await montaMundo(tick);
     await sol;
     initFx();
     initView();
     montaReflexos();
     ligaClima(1);
-    buildNav();
-    buildMapImg();
     await tick(0.95);
     renderIcons(renderer);
     menuUI();

@@ -6,6 +6,7 @@ import {semeiaDado} from './dado.ts';
 import {A, G, poeJogador} from './estado.ts';
 import {emite} from './eventos.ts';
 import {Jogador} from './jogador-estado.ts';
+import {MAPA} from './mapa.ts';
 import {nasceP} from './nasce-jogador.ts';
 import {fechaValvulas} from './valvulas.ts';
 import './premios.ts';
@@ -17,10 +18,17 @@ const ALIADOS = ['Ambrose', 'Dorothea', 'Everett', 'Genevieve', 'Balthazar'],
 
 export const T_PARTIDA = 600;
 
-export function montaPartida({lim, dif, semente}: {lim: number; dif: 0 | 1 | 2; semente: number}) {
-  semeiaDado(semente);
+/** Tira de campo os atores, as séries e tudo o que voa ou queima. */
+export function esvaziaCampo() {
   limpaAgenda();
   A.length = 0;
+  Object.assign(G, {ent: [], proj: [], nuvem: [], shells: [], sinais: [], sino: null});
+  emite('esvazia', {});
+}
+
+export function montaPartida({lim, dif, semente}: {lim: number; dif: 0 | 1 | 2; semente: number}) {
+  semeiaDado(semente);
+  esvaziaCampo();
   Object.assign(G, {
     estado: 'jogo',
     t: 0,
@@ -30,26 +38,19 @@ export function montaPartida({lim, dif, semente}: {lim: number; dif: 0 | 1 | 2; 
     dif,
     semente,
     uav: [0, 0],
-    ent: [],
-    proj: [],
-    nuvem: [],
-    shells: [],
-    sinais: [],
-    sino: null,
     ts: 1,
     tf: 0,
     first: false,
     lastSp: [0, 0],
     sentinelas: 0,
     dev: false,
-  } satisfies typeof G);
+  } satisfies Omit<typeof G, 'ent' | 'proj' | 'nuvem' | 'shells' | 'sinais' | 'sino'>);
   resetBarrels();
   fechaValvulas();
-  emite('comeca', {semente});
   const P = new Jogador('You', 0);
   poeJogador(P);
   A.push(P);
   nasceP(true);
-  for (const n of ALIADOS) nasceBot(novoBot(n, 0), true);
-  for (const n of INIMIGOS) nasceBot(novoBot(n, 1), true);
+  for (const n of ALIADOS.slice(0, MAPA.times[0])) nasceBot(novoBot(n, 0), true);
+  for (const n of INIMIGOS.slice(0, MAPA.times[1])) nasceBot(novoBot(n, 1), true);
 }

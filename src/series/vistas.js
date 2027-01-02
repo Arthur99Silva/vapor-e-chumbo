@@ -1,5 +1,6 @@
 // O desenho de cada série em campo: aparece quando as regras põem uma e sai quando elas a tiram.
 import {G} from '../regras/estado.ts';
+import {quando} from '../regras/eventos.ts';
 import {scene} from '../render/cena.js';
 import {VistaCoruja} from './coruja.js';
 import {VistaSentinela} from './sentinela.js';
@@ -9,6 +10,8 @@ const VISTAS = {coruja: VistaCoruja, sentinela: VistaSentinela, zepelim: VistaZe
   emCampo = new Map();
 
 export const desenhos = () => emCampo.values();
+
+quando('esvazia', () => stepSeries(0));
 
 export function stepSeries(dt) {
   for (const e of G.ent)

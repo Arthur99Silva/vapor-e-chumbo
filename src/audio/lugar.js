@@ -3,6 +3,7 @@ import {pick, rnd} from '../nucleo/acaso.ts';
 import {TAU, V3} from '../nucleo/util.ts';
 import {G, P} from '../regras/estado.ts';
 import {W} from '../regras/armas.ts';
+import {PLANTA} from '../regras/mapa.ts';
 import {arteU} from '../render/arte.js';
 import {camera} from '../render/cena.js';
 import {grelhas} from '../mundo/pontos.js';
@@ -12,53 +13,54 @@ import {poe, snd} from './toca.js';
 import {SONS} from './sons.js';
 import {DEV} from '../dev/estado.js';
 
-/* Cenário: fundo do pátio e máquinas em loop, cada uma no seu lugar do mapa. [som, x, y, z, alcance, volume] */
-const LACOS = [
-  ['lp-caldeira', 0, 2.2, 0, 3.4, 1],
-  ['lp-fornalha', 0, 1.7, -18, 3, 1],
-  ['lp-fornalha', 8.4, 1.3, -18.1, 1.5, 0.5],
-  ['lp-fornalha', -8.4, 1.3, -18.1, 1.5, 0.5],
-  ['lp-engrenagens', -13.1, 3.5, -11.7, 2.2, 1],
-  ['lp-engrenagens', 19.7, 2.7, -3.7, 1.8, 0.8],
-  ['lp-engrenagens', 28, 11.6, -25.4, 5, 1],
-  ['lp-engrenagens', 11, 5.8, 1.4, 1.8, 0.55],
-  ['lp-engrenagens', -11, 5.8, 1.4, 1.8, 0.55],
-  ['lp-bomba', 24, 1, 0, 2.6, 1],
-  ['lp-bomba', -24, 1, 0, 2.6, 1],
-  ['lp-relogio', 0, 15, -36, 15, 1],
-];
+// Um som em laço, a partir de um ponto qualquer dele, para dois iguais não baterem juntos.
+function laco(k, d, v) {
+  const s = mesa.AC.createBufferSource(),
+    g = mesa.AC.createGain(),
+    b = BUF[k][0];
+  s.buffer = b;
+  s.loop = true;
+  g.gain.value = v * SONS[k][1];
+  s.connect(g).connect(d);
+  s.start(0, rnd(b.duration));
+  return [s, g];
+}
 
+let galpoes = [];
+
+/** As máquinas do mapa em uso, cada uma no seu lugar. Troca as do mapa anterior. */
+export function montaMaquinas() {
+  galpoes = PLANTA.filter(p => p.tipo === 'galpao');
+  if (!mesa.lugarOk) return; // as gravações ainda não chegaram: montaLugar() chama de novo
+  for (const [s] of mesa.lacos) s.stop();
+  mesa.lacos = [];
+  for (const {som: k, x, y, z, alcance, volume} of [
+    ...PLANTA.filter(p => p.tipo === 'som'),
+    ...grelhas.map(([x, z]) => ({som: 'lp-grelha', x, y: 0.1, z, alcance: 1.1, volume: 1})),
+  ]) {
+    if (!BUF[k]) continue;
+    const p = mesa.AC.createPanner();
+    p.panningModel = 'equalpower';
+    p.distanceModel = 'inverse';
+    p.refDistance = alcance;
+    p.rolloffFactor = 1.7;
+    poe(p, x, y, z);
+    p.connect(mesa.ambB);
+    mesa.lacos.push(laco(k, p, volume));
+  }
+}
+
+/** O fundo, as máquinas e os ecos. Roda uma vez, quando as gravações chegam. */
 export function montaLugar() {
   if (!mesa.AC || mesa.lugarOk || !BUF['lp-patio']) return;
   mesa.lugarOk = true;
-  const laco = (k, d, v) => {
-    const s = mesa.AC.createBufferSource(),
-      g = mesa.AC.createGain(),
-      b = BUF[k][0];
-    s.buffer = b;
-    s.loop = true;
-    g.gain.value = v * SONS[k][1];
-    s.connect(g).connect(d);
-    s.start(0, rnd(b.duration));
-    return [s, g];
-  };
   for (const l of [-0.85, 0.85]) {
     const p = mesa.AC.createStereoPanner();
     p.pan.value = l;
     p.connect(mesa.ambB);
     laco('lp-patio', p, 0.8);
   } // o mesmo fundo em dois pontos diferentes: abre o estéreo
-  for (const [k, x, y, z, r, v] of [...LACOS, ...grelhas.map(([x, z]) => ['lp-grelha', x, 0.1, z, 1.1, 1])]) {
-    if (!BUF[k]) continue;
-    const p = mesa.AC.createPanner();
-    p.panningModel = 'equalpower';
-    p.distanceModel = 'inverse';
-    p.refDistance = r;
-    p.rolloffFactor = 1.7;
-    poe(p, x, y, z);
-    p.connect(mesa.ambB);
-    mesa.lacos.push(laco(k, p, v));
-  }
+  montaMaquinas();
   if (BUF['lp-giro']) {
     mesa.giroL = laco('lp-giro', mesa.mundo, 0);
   }
@@ -86,7 +88,7 @@ export function climaSom() {
     rec = DEV.som !== 'sintese';
   v(mesa.ambB, rec ? ({jogo: 0.68, acaba: 0.4, menu: 0.4, pausa: 0.12}[E] ?? 0.22) : 0);
   const c = camera.position,
-    den = Math.abs(c.x) < 16 && c.z < -12 && c.z > -26;
+    den = galpoes.some(g => c.x > g.x0 && c.x < g.x1 && c.z > g.z0 && c.z < g.z1);
   if (mesa.ecoS['eco-patio']) v(mesa.ecoS['eco-patio'], den ? 0.08 : 0.4);
   if (mesa.ecoS['eco-galpao']) v(mesa.ecoS['eco-galpao'], den ? 0.5 : 0);
   if (mesa.giroL && E !== 'jogo') v(mesa.giroL[1], 0, 0.05);

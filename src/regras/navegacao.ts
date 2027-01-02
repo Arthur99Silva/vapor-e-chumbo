@@ -13,14 +13,19 @@ export interface No extends Ponto {
 }
 export type Rota = No[];
 
-const CS = 0.8,
-  NX = Math.floor((HX * 2) / CS),
-  NZ = Math.floor((HZ * 2) / CS);
+const CS = 0.8;
+let NX = 0,
+  NZ = 0;
 export const NAV: No[] = [];
-const cells: number[][] = new Array(NX * NZ);
+let cells: number[][] = [];
 
-export function buildNav() {
+/** Refaz as rotas a partir de COL. x, z: um lugar de onde se alcança o mapa inteiro. */
+export function buildNav([x0, z0]: readonly [x: number, z: number, ...unknown[]]) {
   const R = 0.4;
+  NX = Math.floor((HX * 2) / CS);
+  NZ = Math.floor((HZ * 2) / CS);
+  NAV.length = OKN.length = 0;
+  cells = new Array(NX * NZ);
   const blocked = (x: number, z: number, y: number) => {
     for (const c of COL) {
       if (c.y1 <= y + 0.5 || c.y0 >= y + 1.7) continue;
@@ -75,7 +80,7 @@ export function buildNav() {
       if (a && b && (lk(n, n.i + a, n.j) < 0 || lk(n, n.i, n.j + b) < 0)) continue;
       n.e.push(k);
     }
-  const s = nearNode(V3(-34, 0, 5)),
+  const s = nearNode(V3(x0, 0, z0)),
     q = [s];
   NAV[s].ok = 1;
   while (q.length)

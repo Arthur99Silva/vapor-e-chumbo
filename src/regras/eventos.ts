@@ -35,7 +35,8 @@ export type Recusa = 'faltam' | 'semLugar' | 'jaTem';
 export interface Eventos {
   // partida
   /** Tudo zerado, ninguém em campo ainda. */
-  comeca: {semente: number};
+  /** Ninguém mais em campo: a partida vai recomeçar ou o mapa vai trocar. */
+  esvazia: Record<string, never>;
   /** O placar chegou ao limite ou o tempo acabou. */
   acabou: Record<string, never>;
   /** Autômato criado, antes de nascer pela primeira vez. */

@@ -1,6 +1,7 @@
 // Menu dev: o que cada botão faz.
 import {clamp, PI, V3} from '../nucleo/util.ts';
 import {rnd} from '../nucleo/acaso.ts';
+import {MAPA_PADRAO} from '../mapas/todos.ts';
 import {A, G, keys, mouse, P} from '../regras/estado.ts';
 import {PRIM, SEC, W} from '../regras/armas.ts';
 import {ray} from '../regras/colisao.ts';
@@ -19,14 +20,18 @@ import {recarrega, trocar} from '../regras/gatilho.ts';
 import {entrarColosso} from '../regras/colosso.ts';
 import {nasceP} from '../regras/nasce-jogador.ts';
 import {fimJogo} from '../regras/fim.ts';
+import {MAPA} from '../regras/mapa.ts';
 import {abreMapa} from '../regras/mapa-de-alvos.ts';
+import {HX, HZ} from '../regras/medidas.ts';
 import {camera} from '../render/cena.js';
 import {snd} from '../audio/toca.js';
 import {initAudio} from '../audio/motor.js';
+import {limpaMarcas} from '../efeitos/reacoes.js';
+import {trocaMapa} from '../partida/mapa.js';
 import {comeca} from '../partida/partida.js';
 import {hud} from '../ui/hud.js';
 import {DEV, DEV0} from './estado.js';
-import {LUGARES, QUEDA} from './dados.js';
+import {QUEDA} from './dados.js';
 
 /* Ações dos botões */
 const inimigo = () => A.find(a => a.team === 1 && a.alive) || A.find(a => a.team === 1),
@@ -135,6 +140,9 @@ export const ACAO = {
   repoe() {
     resetBarrels();
   },
+  marcas() {
+    limpaMarcas();
+  },
   estoura() {
     barrels.forEach((b, i) => {
       if (b.alive) hitBarrel(i, 99, P);
@@ -155,6 +163,17 @@ export const ACAO = {
     DEV.ajustaBots();
     DEV.aba = a === 'soldados' ? 'armas' : a;
   },
+};
+
+/** Outro mapa, com uma partida nova de teste. No campo de tiro ela começa vazia; os soldados entram pelo menu. */
+DEV.mapa = async id => {
+  await trocaMapa(id);
+  comeca();
+  Object.assign(DEV, {imortal: 1, muni: 'reserva', bots: MAPA === MAPA_PADRAO ? 'mansos' : 'fora', semFim: 1});
+  G.dev = true;
+  DEV.ajustaBots();
+  hud.avisa(MAPA.nome, 'Partida de teste: não acaba e ninguém atira em você');
+  DEV.pinta();
 };
 
 // Toca um som avulso, na cabeça do jogador ou a 35 m, para ouvir a versão de longe.
@@ -266,7 +285,7 @@ DEV.serie = (k, t) => {
       const f = dirOf(P.yaw, 0);
       barragem(
         d,
-        [9, 14, 19].map(l => V3(clamp(P.pos.x + f.x * l, -38, 38), 0, clamp(P.pos.z + f.z * l, -24, 24))),
+        [9, 14, 19].map(l => V3(clamp(P.pos.x + f.x * l, 2 - HX, HX - 2), 0, clamp(P.pos.z + f.z * l, 2 - HZ, HZ - 2))),
       );
     } else {
       P.pr.morteiro = (P.pr.morteiro || 0) + 1;
@@ -296,7 +315,7 @@ export const APOS = {
   armaV: () => DEV.monta(),
   foco: () => DEV.enquadra(),
   lugar: () => {
-    DEV.oy = LUGARES[DEV.lugar].yaw;
+    DEV.oy = MAPA.vitrine[DEV.lugar].yaw;
     DEV.monta();
   },
   anim: () => {

@@ -10,9 +10,6 @@ __pycache__/
 /blender/*.png
 /blender/*.log
 /luz/luz
-/luz/*.bin
-/luz/*.f32
-/luz/cena.json
-/luz/cena.txt
+/luz/saida/
 /testes/saida/
 .DS_Store

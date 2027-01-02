@@ -8,13 +8,26 @@ import {NAV, OKN} from '../regras/navegacao.ts';
 import {luzU} from '../render/luz-dados.js';
 import {arteU} from '../render/arte.js';
 import {ligaLuz, ligaUni} from '../render/estilo.js';
-import {hemi, renderer, reserva, scene, sky, sun, vmScene} from '../render/cena.js';
+import {forcaBrasa, hemi, renderer, scene, sky, sun, vmScene} from '../render/cena.js';
 import {CLIMA} from '../render/climas.js';
 import {ligaClima} from '../render/clima.js';
 import {luzAr} from '../render/luz.js';
 import {q} from '../render/qualidade.js';
 import {DEV} from './estado.js';
 import {mil} from './dados.js';
+
+/** Outro mapa: as linhas de colisão e de rota são as dele. */
+DEV.trocouMapa = () => {
+  for (const k of ['cxG', 'rtG', 'rtL'])
+    if (DEV[k]) {
+      scene.remove(DEV[k]);
+      DEV[k].geometry.dispose();
+      DEV[k] = null;
+    }
+  DEV.linhas();
+  DEV.poeVisao('normal'); // a visão de depuração guarda os objetos que escondeu
+  DEV.imagem();
+};
 
 /* Imagem */
 DEV.imagem = () => {
@@ -26,7 +39,7 @@ DEV.imagem = () => {
   if (luzAr) {
     luzU.luzOn.value = DEV.luz;
     hemi.intensity = DEV.luz ? 0 : CLIMA.hemiI;
-    reserva.mol.intensity = DEV.luz ? CLIMA.mol : CLIMA.mol * 1.9;
+    forcaBrasa(DEV.luz ? CLIMA.mol : CLIMA.mol * 1.9);
   }
   if (DEV.vis !== DEV.visao) DEV.poeVisao(DEV.visao);
 };

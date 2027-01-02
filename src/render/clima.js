@@ -68,6 +68,14 @@ export function montaReflexos() {
 export let climaV = -1;
 let climaR = null;
 
+/** Outro mapa: as lâmpadas, a fumaça e o mostrador do relógio são os dele. */
+export function refazClima() {
+  const v = climaV;
+  climaV = -1;
+  climaR = null;
+  ligaClima(v);
+}
+
 export function ligaClima(v) {
   if (v === climaV || !glowPts) return;
   climaV = v;

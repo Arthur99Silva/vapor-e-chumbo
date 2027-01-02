@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import {clamp, PI} from '../nucleo/util.ts';
 import {G} from '../regras/estado.ts';
 import {quando} from '../regras/eventos.ts';
+import {MAPA} from '../regras/mapa.ts';
 import {onda} from '../regras/sino.ts';
 import {scene} from '../render/cena.js';
-import {bellMesh} from '../mundo/relogio.js';
+import {bellMesh} from '../mundo/pecas/torre.js';
 
 let anel = null,
   balanca = false;
@@ -13,9 +14,9 @@ let anel = null,
 const para = () => {
   balanca = false;
   if (anel) anel.visible = false;
-  bellMesh.rotation.x = 0;
+  if (bellMesh) bellMesh.rotation.x = 0;
 };
-quando('comeca', para);
+quando('esvazia', para);
 
 function montaAnel() {
   anel = new THREE.Mesh(
@@ -28,7 +29,6 @@ function montaAnel() {
       fog: false,
     }),
   );
-  anel.position.set(0, 1.4, -43);
   scene.add(anel);
 }
 
@@ -39,10 +39,11 @@ export function stepOnda() {
     return;
   }
   balanca = true;
-  bellMesh.rotation.x = Math.sin(s.t * 4.5) * 0.5 * Math.min(1, s.t);
+  if (bellMesh) bellMesh.rotation.x = Math.sin(s.t * 4.5) * 0.5 * Math.min(1, s.t);
   if (s.n < 3) return;
   if (!anel) montaAnel();
   const r = Math.max(0.001, onda(s.t));
+  anel.position.set(MAPA.sino[0], 1.4, MAPA.sino[1]);
   anel.visible = true;
   anel.scale.set(r, r * 0.9, r);
   anel.material.opacity = clamp(1.4 - (s.t - 3.1) * 0.8, 0, 1);

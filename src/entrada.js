@@ -32,8 +32,8 @@ document.addEventListener('mousemove', e => {
   if (Math.abs(e.movementX) > 500 || Math.abs(e.movementY) > 500) return;
   if (hud.mp && !document.pointerLockElement) {
     const r = $('alvos').querySelector('canvas').getBoundingClientRect();
-    hud.mp.x = clamp((((e.clientX - r.left) / r.width) * 2 - 1) * HX, -39, 39);
-    hud.mp.z = clamp((((e.clientY - r.top) / r.height) * 2 - 1) * HZ, -25, 25);
+    hud.mp.x = clamp((((e.clientX - r.left) / r.width) * 2 - 1) * HX, 1 - HX, HX - 1);
+    hud.mp.z = clamp((((e.clientY - r.top) / r.height) * 2 - 1) * HZ, 1 - HZ, HZ - 1);
     return;
   }
   mouse.dx += e.movementX;

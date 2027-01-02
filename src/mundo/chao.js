@@ -4,36 +4,56 @@ import {clamp, PI, TAU} from '../nucleo/util.ts';
 import {semeia, sr} from '../nucleo/sorteio.js';
 import {HX, HZ} from '../regras/medidas.ts';
 import {COL} from '../regras/colisao.ts';
+import {MAPA, PLANTA} from '../regras/mapa.ts';
 import {blot, cv} from '../render/textura.js';
 import {ligaLuz} from '../render/estilo.js';
-import {scene} from '../render/cena.js';
+import {cenario} from '../render/cena.js';
 
-// Camada única sobre o piso: poças, óleo, sombras de contato e brita dos trilhos.
+let mat = null;
+
+const material = () => {
+  const m = new THREE.MeshStandardMaterial({
+    roughness: 0.95,
+    transparent: true,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    depthWrite: false,
+  });
+  m.onBeforeCompile = s => ligaLuz(s, 2);
+  return m;
+};
+
+/** Camada única sobre o piso: poças, óleo, sujeira no pé das coisas e as manchas do mapa (brita dos trilhos, fuligem). */
 export function groundLayer() {
   const K = 24,
     w = HX * 2 * K,
     h = HZ * 2 * K,
     a = cv(w, h),
-    r = cv(w, h);
+    r = cv(w, h),
+    pisos = jeito => PLANTA.filter(p => p.tipo === 'piso' && p.jeito === jeito),
+    {n: nPocas, x: px, z: pz} = MAPA.pocas;
   r.fillStyle = '#fff';
   r.fillRect(0, 0, w, h);
-  const T = (x, z) => [(x + HX) * K, (z + HZ) * K];
+  const T = (x, z) => [(x + HX) * K, (z + HZ) * K],
+    area = p => a.fillRect(...T(p.x0, p.z0), (p.x1 - p.x0) * K, (p.z1 - p.z0) * K);
   semeia(88);
   a.filter = 'blur(10px)';
   a.fillStyle = 'rgba(24,24,25,.85)';
-  a.fillRect(0, T(0, 16.6)[1], w, 3.8 * K);
+  pisos('brita').forEach(area);
   a.fillStyle = 'rgba(18,18,19,.8)';
-  a.fillRect(...T(-15.6, -26), 31.2 * K, 13.7 * K);
+  pisos('fuligem').forEach(area);
   a.filter = 'none';
-  for (let i = 0; i < 3600; i++) {
-    const [x, y] = T(sr(-HX, HX), sr(16.4, 20.6)),
-      v = sr(50, 120) | 0;
-    a.fillStyle = `rgba(${(v * 0.8) | 0},${(v * 0.8) | 0},${(v * 0.8) | 0},.8)`;
-    a.fillRect(x, y, sr(2, 5), sr(2, 5));
-  }
+  for (const p of pisos('brita'))
+    for (let i = 0; i < 3600 * ((p.x1 - p.x0) / 80) * ((p.z1 - p.z0) / 3.8); i++) {
+      const [x, y] = T(sr(p.x0, p.x1), sr(p.z0 - 0.2, p.z1 + 0.2)),
+        v = sr(50, 120) | 0;
+      a.fillStyle = `rgba(${(v * 0.8) | 0},${(v * 0.8) | 0},${(v * 0.8) | 0},.8)`;
+      a.fillRect(x, y, sr(2, 5), sr(2, 5));
+    }
   blot(a, w, 60, ['#0b0b0c', '#23201c'], 20, 90, '66');
-  for (let i = 0; i < 52; i++) {
-    const [x, y] = T(sr(-38, 38), sr(-11, 15));
+  for (let i = 0; i < nPocas; i++) {
+    const [x, y] = T(sr(...px), sr(...pz));
     a.save();
     r.save();
     for (const c of [a, r]) {
@@ -77,24 +97,15 @@ export function groundLayer() {
     rm = new THREE.CanvasTexture(r.c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(HX * 2, HZ * 2),
-    new THREE.MeshStandardMaterial({
-      map,
-      roughnessMap: rm,
-      roughness: 0.95,
-      transparent: true,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-      depthWrite: false,
-    }),
-  );
-  m.material.onBeforeCompile = s => ligaLuz(s, 2);
+  mat ||= material();
+  for (const t of [mat.map, mat.roughnessMap]) t?.dispose();
+  mat.map = map;
+  mat.roughnessMap = rm;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2, HZ * 2), mat);
   m.userData.semLuz = 1;
   m.rotation.x = -PI / 2;
   m.position.y = 0.012;
   m.receiveShadow = true;
   m.renderOrder = 1;
-  scene.add(m);
+  cenario.add(m);
 }

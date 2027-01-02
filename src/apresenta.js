@@ -3,7 +3,7 @@ import {A, G, P} from './regras/estado.ts';
 import {scene} from './render/cena.js';
 import {acompanha} from './render/entre-passos.js';
 import {stepJatos} from './mundo/valvulas.js';
-import {bellMesh} from './mundo/relogio.js';
+import {bellMesh} from './mundo/pecas/torre.js';
 import {malhasNoAr, stepGranadas} from './efeitos/granadas.js';
 import {stepTropa} from './atores/tropa.js';
 import {stepOnda} from './series/sino.js';
@@ -48,5 +48,5 @@ acompanha(() => bonecos(DEV.L));
 acompanha(malhasNoAr);
 acompanha(function* () {
   for (const v of desenhos()) yield v.g;
-  if (G.sino) yield bellMesh;
+  if (G.sino && bellMesh) yield bellMesh;
 });

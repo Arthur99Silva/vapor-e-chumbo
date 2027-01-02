@@ -1,11 +1,8 @@
 // Peças de arquitetura: portas, sacadas, calhas, fios e painéis.
 import {lerp, PI, TAU, V3} from '../nucleo/util.ts';
-import {sr} from '../nucleo/sorteio.js';
-import {addBox} from '../regras/colisao.ts';
-import {luz} from '../render/lampadas.js';
-import {glows} from './pontos.js';
-import {prop} from './pecas.js';
-import {det} from './engrenagens.js';
+import {semeia, sr} from '../nucleo/sorteio.js';
+import {det, prop} from './pinceis.js';
+import {brilho, lampada} from './pose.js';
 
 /* n = (nx, nz) aponta para fora da parede */
 export const noPlano = (P, x, y, z, nx, nz, f) => {
@@ -14,23 +11,16 @@ export const noPlano = (P, x, y, z, nx, nz, f) => {
   P.pop();
 };
 
-let nPorta = 0;
+const FOLHAS = [[0x234a42, 0.1, 0.55], [0x6a261c, 0.1, 0.55], [0x2c4a5e, 0.1, 0.55], 'wood'];
 
-export function porta(x, y, z, nx, nz, toldo) {
+/** cor: qual das FOLHAS. */
+export function porta(x, y, z, nx, nz, cor, toldo) {
   noPlano(prop, x, y, z, nx, nz, p => {
     p.box(1.9, 0.16, 0.5, 'stone', 0, 0.06, 0.16)
       .box(0.2, 2.7, 0.22, 'stone', -0.86, 1.35, 0.06)
       .box(0.2, 2.7, 0.22, 'stone', 0.86, 1.35, 0.06)
       .box(2.1, 0.28, 0.28, 'stone', 0, 2.8, 0.08)
-      .box(
-        1.56,
-        2.6,
-        0.08,
-        [[0x234a42, 0.1, 0.55], [0x6a261c, 0.1, 0.55], [0x2c4a5e, 0.1, 0.55], 'wood'][nPorta++ % 4],
-        0,
-        1.36,
-        0.03,
-      );
+      .box(1.56, 2.6, 0.08, FOLHAS[cor], 0, 1.36, 0.03);
     if (toldo)
       p.box(2.3, 0.06, 1, 'iron', 0, 2.98, 0.5, 0.16)
         .limb([-1, 2.45, -0.02], [-1, 2.94, 0.8], 0.02, 0.02, 'gun', 6)
@@ -143,8 +133,8 @@ export function fio(a, b, n, q = 1) {
         y = lerp(a[1], b[1], t) - Math.sin(t * PI) * q - 0.16,
         z = lerp(a[2], b[2], t);
       det.cyl(0.035, 0.05, 0.1, 'brass', x, y + 0.1, z, 'y', 8).sph(0.07, 'lamp', x, y, z, 1, 1.15, 1, 9);
-      glows.push([x, y, z, 0.85, 0xffa040]);
-      luz(x, y, z, 8);
+      brilho(x, y, z, 0.85, 0xffa040);
+      lampada(x, y, z, 8);
     }
 }
 
@@ -171,7 +161,9 @@ export function coluna(x, y0, y1, z, nx, nz, r = 0.09, s = 'copper') {
   });
 }
 
-export function painel(x, y, z, nx, nz, w = 1.7) {
+/** Painel de manômetros e alavancas; a semente decide a posição de cada ponteiro. */
+export function painel(x, y, z, nx, nz, w, semente) {
+  semeia(semente);
   noPlano(prop, x, y, z, nx, nz, p => {
     p.rb(w, 1.15, 0.14, 'gun', 0, 0, 0.07, 0, 0, 0, 0.04)
       .rb(w + 0.1, 0.09, 0.18, 'brass', 0, 0.58, 0.08)
@@ -245,5 +237,4 @@ export function bobina(x, y, z, r, w) {
   for (let i = 0; i < 6; i++)
     det.tor(r * 0.73, 0.025, 'copper', x, y + r, z - w / 2 + ((i + 0.5) * w) / 6, 'z', TAU, 20);
   det.cyl(r * 0.2, r * 0.2, w + 0.16, 'gun', x, y + r, z, 'z', 12);
-  addBox(x - r, y, z - w / 2, x + r, y + r * 1.9, z + w / 2, 'wood');
 }

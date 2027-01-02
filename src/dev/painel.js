@@ -1,6 +1,8 @@
 // Menu dev: abas e controles.
 import {$, esc} from '../nucleo/dom.js';
 import {G, mouse, P} from '../regras/estado.ts';
+import {MAPA_PADRAO, MAPAS} from '../mapas/todos.ts';
+import {MAPA} from '../regras/mapa.ts';
 import {CLS_PADRAO, MIRAS_DE, PRIM, SEC, VANT, W} from '../regras/armas.ts';
 import {ray} from '../regras/colisao.ts';
 import {SER} from '../regras/series.ts';
@@ -15,7 +17,7 @@ import {icon} from '../ui/icones.js';
 import {ICO} from '../ui/fotos.js';
 import {salva} from '../ui/opcoes.js';
 import {DEV} from './estado.js';
-import {ANIMS, LUGARES, mil, nTri, PONTOS} from './dados.js';
+import {ANIMS, mil, nTri} from './dados.js';
 import {ACAO, APOS, noJogador, SONS_DEV} from './acoes.js';
 
 /* Painel */
@@ -68,7 +70,7 @@ const ABAS = {
       .map(([k, t]) => `<button data-s="anim" data-v="${k}" aria-pressed="${DEV.anim === k}">${t}</button>`)
       .join('')}</div>${chave('gira', 'Girar sozinho')}
     <h2>Arma</h2><select data-e="armaV"><option value="classe">A da classe</option>${PRIM.map(i => `<option value="${i}"${DEV.armaV === i ? ' selected' : ''}>${esc(W[i].nome)}</option>`).join('')}</select>
-    <h2>Lugar</h2>${seg('lugar', Object.fromEntries(Object.entries(LUGARES).map(([k, l]) => [k, l.nome])))}<h2>Nível de detalhe</h2>${seg(
+    <h2>Lugar</h2>${seg('lugar', Object.fromEntries(Object.entries(MAPA.vitrine).map(([k, l]) => [k, l.nome])))}<h2>Nível de detalhe</h2>${seg(
       'lod',
       [
         ['auto', 'Automático'],
@@ -101,7 +103,13 @@ const ABAS = {
   cenario: [
     'Cenário',
     () =>
-      `<h2>Ir para</h2><div class="ac" style="--n:2">${Object.entries(PONTOS)
+      `<h2>Mapa</h2><div class="ac" style="--n:2">${Object.values(MAPAS)
+        .map(m => `<button data-m="${m.id}" aria-pressed="${m === MAPA}">${m.nome}</button>`)
+        .join(
+          '',
+        )}</div><p class="nt">Trocar de mapa começa outra partida.</p>${MAPA === MAPA_PADRAO ? '' : `<h2>Alvos</h2>${seg('bots', {fora: 'Só as chapas', parados: 'Soldados nas marcas'})}${acoes({marcas: 'Apagar as marcas de tiro'}, 1)}`}<h2>Ir para</h2><div class="ac" style="--n:2">${Object.entries(
+        MAPA.visitas,
+      )
         .map(([k, p]) => `<button data-p="${k}">${p[0]}</button>`)
         .join(
           '',
@@ -158,7 +166,7 @@ DEV.pinta = () => {
 {
   const D = $('dev'),
     acha = b => {
-      for (const k of ['b', 't', 's', 'a', 'w', 'k', 'p', 'o'])
+      for (const k of ['b', 't', 's', 'a', 'w', 'k', 'p', 'o', 'm'])
         if (b.dataset[k] !== undefined)
           return (
             `[data-${k}="${b.dataset[k]}"]` +
@@ -173,6 +181,7 @@ DEV.pinta = () => {
     const d = b.dataset,
       s = acha(b);
     if (d.o) return DEV.toca(d.o);
+    if (d.m) return DEV.mapa(d.m);
     if (b.id === 'dv-x') return DEV.fecha();
     if (d.b) {
       const v = DEV.aba;
@@ -209,14 +218,13 @@ DEV.pinta = () => {
     } else if (d.w) DEV.arma(d.w);
     else if (d.k) DEV.serie(d.k, +d.q);
     else if (d.p) {
-      const [, x, z, a, y] = PONTOS[d.p];
+      const [, x, z, a, h = 2, pitch = 0] = MAPA.visitas[d.p];
       DEV.camera('jogador');
       if (!P.alive) nasceP();
-      const h = y || 2;
       P.pos.set(x, h - ray(x, h, z, 0, -1, 0, 20) + 0.02, z);
       P.vel.set(0, 0, 0);
       P.yaw = a;
-      P.pitch = d.p === 'relogio' ? 0.24 : d.p === 'caldeira' ? 0.16 : 0;
+      P.pitch = pitch;
       P.cr = false;
     } else if (d.a) ACAO[d.a]();
     if (!DEV.aberto) return;

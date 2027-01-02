@@ -6,7 +6,7 @@ import {camera} from '../render/cena.js';
 import {climaV} from '../render/clima.js';
 import {quadros} from '../render/imagem.js';
 import {vents} from './pontos.js';
-import {clockHands} from './relogio.js';
+import {clockHands} from './pecas/torre.js';
 import {animWorld} from './monta.js';
 import {vePedacos} from './blocos.js';
 import {PA, PN} from '../efeitos/particulas.js';
@@ -56,7 +56,7 @@ export function ambiente(dt, t) {
   }
   relT -= dt;
   if (quadros.n % 12 === 0) vePedacos();
-  if (relT <= 0) {
+  if (relT <= 0 && clockHands) {
     relT = 0.5;
     const m = G.estado === 'menu' ? 4.2 * 60 : 720 - (G.resta / 600) * 60;
     clockHands[1].rotation.z = (-m / 60) * TAU;

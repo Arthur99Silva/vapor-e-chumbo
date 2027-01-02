@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import {TAU} from '../nucleo/util.ts';
 import {sr} from '../nucleo/sorteio.js';
 import {cv} from '../render/textura.js';
-import {scene} from '../render/cena.js';
+import {cenario} from '../render/cena.js';
 import {chimneys} from './pontos.js';
 
 export let puffTex = null;
 export const smokeS = [];
 
-export function montaFumaca() {
+// Um floco de fumaça, usado também pelas partículas.
+function floco() {
   const pc = cv(128);
   for (let i = 0; i < 34; i++) {
     const a = sr(TAU),
@@ -23,7 +24,12 @@ export function montaFumaca() {
     pc.fillStyle = g;
     pc.fillRect(0, 0, 128, 128);
   }
-  puffTex = new THREE.CanvasTexture(pc.c);
+  return new THREE.CanvasTexture(pc.c);
+}
+
+export function montaFumaca() {
+  puffTex ||= floco();
+  smokeS.length = 0;
   for (const [x, y, z, r] of chimneys)
     for (let i = 0; i < 6; i++) {
       const s = new THREE.Sprite(
@@ -31,6 +37,6 @@ export function montaFumaca() {
       );
       s.userData = {x, y, z, r, o: i / 6, a: sr(TAU)};
       smokeS.push(s);
-      scene.add(s);
+      cenario.add(s);
     }
 }

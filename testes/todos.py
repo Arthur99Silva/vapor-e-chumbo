@@ -11,24 +11,31 @@ TESTES = {
     'contrato': [],  # armas: pivôs, mira alinhada, recarga completa
     'partidas': ['1'],  # uma partida inteira entre autômatos
     'passo_fixo': [],  # mesma partida e movimento liso em qualquer tela
-    'mapa': [],  # as colisões dos testes de regras são as do jogo
+    'mapas': [],  # cada mapa monta inteiro, com a luz em dia; ir e voltar não deixa sobra
     'pausa_e_revanche': [],
     'dev_teclado': [],
     'dev_abas': [],  # cada aba do menu dev, aberta pelo botão do menu
     'encontros': [],  # engrenagem dentro de peça, cano no ar
     'vazados': ['80'],  # superfície vista pelo avesso
 }
+OUTROS_MAPAS = {'campo-de-tiro': ['encontros', 'vazados']}  # os que olham o cenário rodam também nos outros mapas
 
 
 def main(quais):
     falhas = []
-    for nome in quais or TESTES:
+    fila = [(nome, None) for nome in quais or TESTES]
+    fila += [(nome, mapa) for mapa, L in OUTROS_MAPAS.items() for nome in L if not quais or nome in quais]
+    for nome, mapa in fila:
         t = time.time()
-        print(f'── {nome}', flush=True)
-        r = subprocess.run([sys.executable, f'{AQUI}/{nome}.py', *TESTES.get(nome, [])])
-        print(f'── {nome}: {"ok" if not r.returncode else "FALHOU"} em {time.time() - t:.0f} s\n', flush=True)
+        rotulo = f'{nome} ({mapa})' if mapa else nome
+        print(f'── {rotulo}', flush=True)
+        r = subprocess.run(
+            [sys.executable, f'{AQUI}/{nome}.py', *TESTES.get(nome, [])],
+            env={**os.environ, **({'MAPA': mapa} if mapa else {})},
+        )
+        print(f'── {rotulo}: {"ok" if not r.returncode else "FALHOU"} em {time.time() - t:.0f} s\n', flush=True)
         if r.returncode:
-            falhas.append(nome)
+            falhas.append(rotulo)
     print('tudo passou' if not falhas else 'falharam: ' + ', '.join(falhas))
     return len(falhas) > 0
 

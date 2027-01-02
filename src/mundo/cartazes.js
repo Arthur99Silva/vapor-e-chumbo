@@ -5,9 +5,10 @@ import {clamp, TAU} from '../nucleo/util.ts';
 import {semeia} from '../nucleo/sorteio.js';
 import {blot, cv, escorre, grain, toTex} from '../render/textura.js';
 import {ligaLuz} from '../render/estilo.js';
-import {scene} from '../render/cena.js';
-import {det} from './engrenagens.js';
+import {cenario} from '../render/cena.js';
 import {noPlano} from './arquitetura.js';
+import {det} from './pinceis.js';
+import {aoMundo, viraN} from './pose.js';
 
 // Cartazes e placas: um atlas só, uma malha só.
 export const cartL = [];
@@ -38,7 +39,7 @@ export function chapaParede(k, x, y, z, nx, nz, w, h) {
 }
 
 export function cartaz(k, x, y, z, nx, nz, w, h, rz = 0) {
-  cartL.push([k, x, y, z, nx, nz, w, h, rz]);
+  cartL.push([k, ...aoMundo(x, y, z), ...viraN(nx, nz), w, h, rz]);
 }
 
 const CEL = [
@@ -61,7 +62,8 @@ const CEL = [
   [872, 380, 142, 200],
 ];
 
-export function montaCartazes() {
+// O atlas com todas as figuras.
+function atlas() {
   const c = cv(1024, 1280),
     T = '"League Gothic","Arial Narrow",Impact,sans-serif',
     Z = '"Libre Franklin","Franklin Gothic Medium",Arial,sans-serif';
@@ -227,6 +229,25 @@ export function montaCartazes() {
   blot(c, 1024, 70, ['#14110e', '#4c4134', '#8f887a'], 20, 130, '34');
   escorre(c, 1024, 16, '16,14,12', 0.3);
   grain(c, 22);
+  return toTex(c.c, true);
+}
+
+function papel() {
+  const m = new THREE.MeshStandardMaterial({
+    map: atlas(),
+    roughness: 0.82,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  });
+  m.onBeforeCompile = s => ligaLuz(s, 0);
+  return m;
+}
+
+let mat = null;
+
+export function montaCartazes() {
+  mat ||= papel();
+  if (!cartL.length) return;
   const G0 = cartL.map(([k, x, y, z, nx, nz, w, h, rz]) => {
     const g = k === 9 ? new THREE.CircleGeometry(w / 2, 40) : new THREE.PlaneGeometry(w, h),
       u = g.attributes.uv,
@@ -237,16 +258,7 @@ export function montaCartazes() {
     g.translate(x, y, z);
     return g;
   });
-  const m = new THREE.Mesh(
-    mergeGeometries(G0),
-    new THREE.MeshStandardMaterial({
-      map: toTex(c.c, true),
-      roughness: 0.82,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-    }),
-  );
-  m.material.onBeforeCompile = s => ligaLuz(s, 0);
+  const m = new THREE.Mesh(mergeGeometries(G0), mat);
   m.receiveShadow = true;
-  scene.add(m);
+  cenario.add(m);
 }

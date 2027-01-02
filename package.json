@@ -14,6 +14,7 @@
     "lint": "eslint . && tsc && prettier --check .",
     "format": "prettier --write .",
     "tipos": "tsc",
+    "luz": "python3 luz/calcula.py",
     "regras": "node --no-warnings --test 'testes/regras/*.test.ts'",
     "test": "npm run lint && npm run regras && npm run build && python3 testes/todos.py"
   },

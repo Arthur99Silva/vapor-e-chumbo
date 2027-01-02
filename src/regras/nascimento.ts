@@ -4,35 +4,18 @@ import {enemies, type Actor} from './ator.ts';
 import {clear} from './colisao.ts';
 import {dado} from './dado.ts';
 import {A, G} from './estado.ts';
+import {MAPA} from './mapa.ts';
 import {NAV, nearNode} from './navegacao.ts';
 
-// Pontos de nascimento: longe do inimigo, sem linha de visão, perto de aliados.
-const SP: [number, number][] = [];
-
-for (const s of [-1, 1])
-  for (const [x, z] of [
-    [36, -17],
-    [36, -11],
-    [37, -4],
-    [37, 5],
-    [35.5, 13],
-    [36, 20],
-    [27, -21],
-    [28, 13.6],
-    [33.8, 17],
-  ])
-    SP.push([s * x, z]);
-
-SP.push([0, 24.4], [-11, -24.8], [11, -24.8], [-17, 24.4], [17, 24.4]);
-
-/** Põe alguém em campo, inteiro e protegido por um instante. first: no lado do próprio time. */
+/** Põe alguém em campo, inteiro e protegido por um instante: longe do inimigo, sem linha de visão, perto de aliados. first: no lado do próprio time. */
 export function spawnAt(a: Actor, first = false) {
   let b = V3(),
+    olha: number | undefined,
     bs = -1e9;
   const en = enemies(a.team),
     al = A.filter(q => q.team === a.team && q.alive && q !== a);
-  for (const [x, z] of SP) {
-    if (first && (Math.sign(x) !== (a.team ? 1 : -1) || Math.abs(x) < 33)) continue;
+  for (const [x, z, time, yaw] of MAPA.nascimentos) {
+    if (first && time !== a.team) continue;
     const n = NAV[nearNode(V3(x, 0, z))],
       p = V3(n.x, n.y, n.z),
       e = p.clone().setY(p.y + 1.5);
@@ -51,12 +34,13 @@ export function spawnAt(a: Actor, first = false) {
     if (s > bs) {
       bs = s;
       b = p;
+      olha = yaw;
     }
   }
   G.lastSp[a.team] = b.x + b.z;
   a.pos.copy(b);
   a.vel.set(0, 0, 0);
-  a.yaw = Math.atan2(b.x, b.z * 0.4);
+  a.yaw = olha ?? Math.atan2(b.x, b.z * 0.4);
   a.pitch = 0;
   a.max = a.cls.v === 'colete' ? 125 : 100;
   a.hp = a.max;

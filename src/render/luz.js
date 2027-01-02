@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import {clamp, V3} from '../nucleo/util.ts';
 import {HX, HZ} from '../regras/medidas.ts';
-import {E_MAX, GRADE, LM_W, LMR, luzU} from './luz-dados.js';
+import {E_MAX, GRADE, LM_W, LMR, luzU, medeGrade} from './luz-dados.js';
 import {arteU} from './arte.js';
 import {sombrioJS} from './estilo.js';
-import {hemi, reserva} from './cena.js';
+import {forcaBrasa, hemi} from './cena.js';
 import {CLIMA} from './climas.js';
-import {WB} from '../mundo/pecas.js';
-import dados from '../dados/luz.json' with {type: 'json'}; // assinatura da geometria usada no cálculo
+import {LUZES} from './lampadas.js';
+import {WB} from '../mundo/basicas.js';
+import dados from '../dados/luz.json' with {type: 'json'}; // por mapa, a assinatura da geometria usada no cálculo
 
 export let lmH = 4,
   luzAr = null;
@@ -95,15 +96,32 @@ export function empacota() {
       }
 }
 
+/** Um número que muda quando uma parede ou uma lâmpada sai do lugar. */
 export const assinatura = () => {
   let h = LMR.length;
-  for (const r of LMR) for (let i = 4; i < 13; i++) h = (h * 31 + Math.round(r[i] * 50)) | 0;
+  const soma = v => (h = (h * 31 + Math.round(v * 50)) | 0);
+  for (const r of LMR) for (let i = 4; i < 13; i++) soma(r[i]);
+  for (const l of LUZES) l.forEach(soma);
   return h;
 };
 
-export async function carregaLuz() {
-  if (assinatura() !== dados.assinatura) {
-    console.warn('Luz pré-calculada não corresponde ao mapa; usando luz simples', assinatura());
+/** Esquece a luz do mapa anterior: até a próxima chegar, vale a luz simples. */
+export function esqueceLuz() {
+  LMR.length = 0;
+  luzAr = null;
+  luzU.luzOn.value = 0;
+  for (const k of ['luzA', 'luzB', 'luzC', 'luzD', 'luzP', 'luzG']) {
+    luzU[k].value?.dispose();
+    luzU[k].value = null;
+  }
+  hemi.intensity = CLIMA.hemiI;
+}
+
+/** Os três arquivos de luz do mapa: publico/luz-<mapa>-chao.webp, -paredes.webp e -ar.png. */
+export async function carregaLuz(mapa) {
+  medeGrade(HX, HZ);
+  if (assinatura() !== dados[mapa]) {
+    console.warn(`Luz pré-calculada não corresponde ao mapa ${mapa}; usando luz simples. Rode npm run luz`);
     return;
   }
   try {
@@ -120,7 +138,7 @@ export async function carregaLuz() {
           return createImageBitmap(i, op);
         }
       },
-      [ch, pa, ar] = await Promise.all(['luz-chao.webp', 'luz-paredes.webp', 'luz-ar.png'].map(img));
+      [ch, pa, ar] = await Promise.all(['chao.webp', 'paredes.webp', 'ar.png'].map(f => img(`luz-${mapa}-${f}`)));
     const T = b => {
       const t = new THREE.Texture(b);
       t.flipY = false;
@@ -155,7 +173,7 @@ export async function carregaLuz() {
     }
     luzU.luzOn.value = 1;
     hemi.intensity = 0;
-    reserva.mol.intensity = CLIMA.mol; // o metal derretido mantém uma parte viva, para o brilho nos metais
+    forcaBrasa(CLIMA.mol); // o metal derretido mantém uma parte viva, para o brilho nos metais
   } catch (e) {
     console.warn('Sem luz pré-calculada', e);
   }

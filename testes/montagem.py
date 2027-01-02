@@ -22,7 +22,7 @@ COLA = (
  const L=X.limb;X.limb=function(a,b,r1,r2,...k){const o=L.call(this,a,b,r1,r2,...k);fins(this,1,[a,b],[b,a],r1,r2);return o};
  const C=X.cyl;X.cyl=function(r1,r2,h,s,x=0,y=0,z=0,ax='y',...k){const o=C.call(this,r1,r2,h,s,x,y,z,ax,...k);if(h>4*Math.max(r1,r2)){const d=ax==='x'?[h/2,0,0]:ax==='z'?[0,0,h/2]:[0,h/2,0],a=[x-d[0],y-d[1],z-d[2]],b=[x+d[0],y+d[1],z+d[2]];fins(this,2,[a,b],[b,a],r2,r1)}return o};
  const B=X.build;X.build=function(){const g=B.call(this);g.userData.w=this.__w;return g};
- window.__tb=(...b)=>Z.tb.push([...b,onde('mundo/pecas.js')]);}
+ window.__tb=(...b)=>Z.tb.push([...b,onde('mundo/basicas.js','mundo/catalogo.js')]);}
 """
 )
 JS = """async()=>{const S=D.scene;S.updateMatrixWorld(true);const T=[],H=[];const put=(g,M,o)=>{const p=g.attributes.position,x=g.index,n=x?x.count:p.count,a=new Float32Array(n*3),v=D.V3();for(let i=0;i<n;i++){v.fromBufferAttribute(p,x?x.getX(i):i);if(M)v.applyMatrix4(M);a[i*3]=v.x;a[i*3+1]=v.y;a[i*3+2]=v.z}T.push(a);H.push({...o,n:n/3})};
@@ -41,7 +41,7 @@ async def coleta():
     make(
         COLA,
         {
-            'mundo/pecas.js': [
+            'mundo/basicas.js': [
                 (
                     '  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);',
                     '  window.__tb(x0, y0, z0, x1, y1, z1);\n  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);',

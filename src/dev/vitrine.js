@@ -3,13 +3,14 @@ import {damp, V3} from '../nucleo/util.ts';
 import {CLS_PADRAO, W} from '../regras/armas.ts';
 import {ray} from '../regras/colisao.ts';
 import {Actor} from '../regras/ator.ts';
+import {MAPA} from '../regras/mapa.ts';
 import {scene} from '../render/cena.js';
 import {snd} from '../audio/toca.js';
 import {PA} from '../efeitos/particulas.js';
 import {QUEDAS} from '../atores/corpo.js';
 import {Man} from '../atores/man.js';
 import {DEV} from './estado.js';
-import {FOCO, LUGARES, QUEDA} from './dados.js';
+import {FOCO, QUEDA} from './dados.js';
 
 /* Vitrine dos soldados */
 DEV.desmonta = () => {
@@ -23,8 +24,8 @@ DEV.desmonta = () => {
 DEV.monta = () => {
   DEV.desmonta();
   const L = CLS_PADRAO.filter(c => DEV.quem === 'todos' || DEV.quem === c.hat),
-    g = LUGARES[DEV.lugar],
-    [x0, z0] = g.p,
+    g = MAPA.vitrine[DEV.lugar],
+    {x: x0, z: z0} = g,
     rx = Math.cos(g.yaw),
     rz = -Math.sin(g.yaw),
     chao = (x, z) => 1.6 - ray(x, 1.6, z, 0, -1, 0, 9);

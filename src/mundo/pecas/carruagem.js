@@ -1,22 +1,19 @@
 // Carruagem a vapor.
 import * as THREE from 'three';
-import {PI, TAU} from '../nucleo/util.ts';
-import {addBox} from '../regras/colisao.ts';
-import {luz} from '../render/lampadas.js';
-import {glows, vents} from './pontos.js';
-import {prop} from './pecas.js';
-import {det} from './engrenagens.js';
+import {PI, TAU} from '../../nucleo/util.ts';
+import {det, prop} from '../pinceis.js';
+import {brilho, lampada, vapor} from '../pose.js';
 
 /* Carruagem a vapor: caldeira deitada na frente, banco do condutor e cabine de coche atrás. +x é a frente. */
-export function carruagem(x, z, s) {
+export function carruagem(s) {
   const cor = s > 0 ? [0x1f4034, 0.35, 0.34] : [0x6b1e16, 0.3, 0.36],
     fri = s > 0 ? [0xb98f42, 0.9, 0.34] : [0xc09a52, 0.9, 0.34],
     raio = s > 0 ? [0x8d3322, 0.05, 0.5] : [0x2c2620, 0.1, 0.5],
     p = prop,
     d = det,
     rot = s > 0 ? 0 : PI;
-  p.push(x, 0, z, 0, rot);
-  d.push(x, 0, z, 0, rot);
+  p.push(0, 0, 0, 0, rot);
+  d.push(0, 0, 0, 0, rot);
   const roda = (X, q, r, n) => {
       const Z = q * 0.78;
       p.tor(r - 0.028, 0.034, raio, X, r, Z, 'z', TAU, 34)
@@ -478,9 +475,8 @@ export function carruagem(x, z, s) {
   for (const Z of [-0.22, 0.22]) d.rb(0.275, 0.31, 0.045, 'leather', -1.99, 0.92, Z, 0, 0, 0, 0.01);
   p.pop();
   d.pop();
-  addBox(x - 2.05, 0, z - 0.92, x + 2.05, 2.25, z + 0.92, 'metal');
-  for (const q of [-1, 1]) glows.push([x + s * 1.95, 1.24, z + q * 0.57, 0.85, 0xffb868]);
-  luz(x + s * 2.35, 1.24, z, 15);
-  for (const q of [-1, 1]) glows.push([x + s * 0.13, 1.76, z + q * 0.8, 0.5, 0xffa850]);
-  vents.push([x + s * 1.66, 2.5, z, 0.35, 0.3]);
+  for (const q of [-1, 1]) brilho(s * 1.95, 1.24, q * 0.57, 0.85, 0xffb868);
+  lampada(s * 2.35, 1.24, 0, 15);
+  for (const q of [-1, 1]) brilho(s * 0.13, 1.76, q * 0.8, 0.5, 0xffa850);
+  vapor(s * 1.66, 2.5, 0, 0.35, 0.3);
 }

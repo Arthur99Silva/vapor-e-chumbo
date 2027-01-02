@@ -1,6 +1,7 @@
 // O laço principal: quantos passos a partida dá neste quadro, e o desenho do que há entre eles.
 import {clamp, lerp} from './nucleo/util.ts';
 import {G} from './regras/estado.ts';
+import {MAPA} from './regras/mapa.ts';
 import {PASSO, passoRegras} from './regras/passo.ts';
 import {opt} from './regras/escolhas.ts';
 import {camera, renderer} from './render/cena.js';
@@ -57,15 +58,20 @@ function partida(dt) {
   sombraPes(1 + falta / PASSO);
 }
 
-/** Menu: a câmera passeia pelo pátio e a arma escolhida gira à frente. */
+/** Menu: a câmera passeia pelo mapa e a arma escolhida gira à frente. */
 function vitrineDoMenu(dt) {
   mt += dt;
   const a = mt * 0.045 + 0.6;
   pes.count = 0;
   luzMao(dt);
-  camera.position.set(Math.cos(a) * 25, 5.4 + Math.sin(mt * 0.1) * 1.2, 2 + Math.sin(a) * 13);
+  const {centro, volta, alto, olha} = MAPA.passeio;
+  camera.position.set(
+    centro[0] + Math.cos(a) * volta[0],
+    alto + Math.sin(mt * 0.1) * 1.2,
+    centro[1] + Math.sin(a) * volta[1],
+  );
   camera.rotation.set(0, 0, 0);
-  camera.lookAt(0, 4.4, -5);
+  camera.lookAt(...olha);
   if (camera.fov !== 58) {
     camera.fov = 58;
     camera.updateProjectionMatrix();

@@ -1,18 +1,20 @@
-// Peças básicas do cenário: blocos, canos, lampiões, escadas, caixotes e tanques.
+// O que todo mapa usa: blocos, caixotes, canos, lampiões, escadas e tanques. Só desenho: a colisão sai do mapa, em regras/mapa.ts.
 import * as THREE from 'three';
 import {lerp, PI, TAU, V3} from '../nucleo/util.ts';
-import {addBox, addCyl} from '../regras/colisao.ts';
+import {degraus} from '../mapas/planta.ts';
+import {NORMAL} from '../mapas/formato.ts';
 import {Painter} from '../render/pintor.ts';
-import {scene} from '../render/cena.js';
-import {luz} from '../render/lampadas.js';
-import {chimneys, glows, spinners} from './pontos.js';
+import {det, prop} from './pinceis.js';
+import {spinners} from './pontos.js';
+import {brilho, fumaca, lampada, poeNaCena} from './pose.js';
 
+/** Metros que cada textura cobre antes de repetir. */
 export const TILE = {cobble: 3.4, brick: 2.6, iron: 2, wood: 1.6, roof: 2.4, fac1: 8, fac2: 8, stone: 3};
-export const WB = {},
-  prop = new Painter();
+/** Blocos por textura. A ordem deles é a do atlas de luz (render/luz.js). */
+export const WB = {};
 
-export function tb(m, x0, y0, z0, x1, y1, z1, col = 1, o) {
-  // bloco texturizado em coordenadas do mundo
+/** Bloco texturizado, em coordenadas do mundo. */
+export function tb(m, x0, y0, z0, x1, y1, z1) {
   if (x0 > x1) [x0, x1] = [x1, x0];
   if (z0 > z1) [z0, z1] = [z1, z0];
   const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
@@ -27,9 +29,6 @@ export function tb(m, x0, y0, z0, x1, y1, z1, col = 1, o) {
     else u.setXY(i, p.getX(i) / T, p.getY(i) / T);
   }
   (WB[m] || (WB[m] = [])).push(g);
-  return col
-    ? addBox(x0, y0, z0, x1, y1, z1, m === 'iron' || m === 'roof' ? 'metal' : m === 'wood' ? 'wood' : 'stone', o)
-    : null;
 }
 
 export const mx = f => {
@@ -37,7 +36,8 @@ export const mx = f => {
   f(-1);
 };
 
-export function crate(x, z, s = 1.1, y = 0, m = 'wood') {
+/** Caixote com cantoneiras; os grandes levam travessa, parafusos e etiqueta. */
+export function caixa({x, y, z, tam: s, mat: m}) {
   const h = s / 2;
   tb(m, x - h, y, z - h, x + h, y + s, z + h);
   const t = 0.07,
@@ -48,35 +48,45 @@ export function crate(x, z, s = 1.1, y = 0, m = 'wood') {
       prop.box(s, t, t, k, x, y + h + a * h, z + b * h);
       prop.box(t, t, s, k, x + a * h, y + h + b * h, z);
     }
+  if (m !== 'wood' || s < 0.76) return;
+  for (const a of [-1, 1])
+    for (const b of [-1, 1])
+      for (const n of [-1, 1])
+        det.sph(0.022, 'steel', x + a * s * 0.5, y + h + b * s * 0.42, z + n * (h + 0.05), 1, 1, 0.7, 5);
+  for (const n of [-1, 1])
+    det
+      .box(s * 0.9, 0.05, 0.05, 'iron', x, y + h, z + n * (h + 0.012), 0, 0, PI / 4)
+      .rb(s * 0.34, s * 0.2, 0.012, 'linho', x + s * 0.16, y + h + s * 0.24, z + n * (h + 0.012));
 }
 
-export function pipe(pts, r = 0.12, s = 'copper', fl = 1) {
+/** Cano por uma lista de pontos, com luvas de latão a cada 2,4 m. */
+export function pipe(pts, r = 0.12, s = 'copper') {
   const P = pts.map(p => V3(...p));
   for (let i = 0; i < P.length - 1; i++) {
     prop.limb(pts[i], pts[i + 1], r, r, s, 10);
-    if (fl) {
-      const d = P[i + 1].clone().sub(P[i]),
-        l = d.length(),
-        n = Math.max(1, (l / 2.4) | 0);
-      d.normalize();
-      for (let k = 0; k <= n; k++) {
-        const q = P[i].clone().addScaledVector(d, (l * k) / n);
-        prop.limb(
-          q.clone().addScaledVector(d, -0.05).toArray(),
-          q.clone().addScaledVector(d, 0.05).toArray(),
-          r * 1.45,
-          r * 1.45,
-          'brassD',
-          10,
-        );
-      }
+    const d = P[i + 1].clone().sub(P[i]),
+      l = d.length(),
+      n = Math.max(1, (l / 2.4) | 0);
+    d.normalize();
+    for (let k = 0; k <= n; k++) {
+      const q = P[i].clone().addScaledVector(d, (l * k) / n);
+      prop.limb(
+        q.clone().addScaledVector(d, -0.05).toArray(),
+        q.clone().addScaledVector(d, 0.05).toArray(),
+        r * 1.45,
+        r * 1.45,
+        'brassD',
+        10,
+      );
     }
     if (i) prop.sph(r * 1.15, s, ...pts[i]);
   }
 }
 
-export function lamp(x, z, y = 0, h = 3.6) {
-  luz(x, y + h - 0.12, z, 50);
+/** Lampião de poste. */
+export function lamp({x, y, z}) {
+  const h = 3.6;
+  lampada(x, y + h - 0.12, z, 50);
   prop
     .cyl(0.05, 0.08, h, 'iron', x, y + h / 2, z)
     .cyl(0.14, 0.2, 0.35, 'iron', x, y + 0.17, z)
@@ -107,12 +117,13 @@ export function lamp(x, z, y = 0, h = 3.6) {
       y + h + 0.2,
       z + Math.sin(i * 1.57 + 0.78) * 0.13,
     );
-  addCyl(x, z, 0.1, y, y + h + 0.5);
-  glows.push([x, y + h + 0.2, z, 1.4, 0xe8a45c]);
+  brilho(x, y + h + 0.2, z, 1.4, 0xe8a45c);
 }
 
-export function wallLamp(x, y, z, nx, nz) {
-  luz(x + nx * 0.42, y - 0.22, z + nz * 0.42, 26);
+/** Lampião de parede. */
+export function wallLamp({x, y, z, face}) {
+  const [nx, nz] = NORMAL[face];
+  lampada(x + nx * 0.42, y - 0.22, z + nz * 0.42, 26);
   prop
     .limb([x - nx * 0.05, y, z - nz * 0.05], [x + nx * 0.35, y + 0.12, z + nz * 0.35], 0.025, 0.025, 'brassD')
     .push(x + nx * 0.005, y, z + nz * 0.005, 0, Math.atan2(nx, nz))
@@ -133,9 +144,10 @@ export function wallLamp(x, y, z, nx, nz) {
       z + nz * 0.38,
     )
     .cyl(0.11, 0.06, 0.06, 'brass', x + nx * 0.38, y - 0.15, z + nz * 0.38);
-  glows.push([x + nx * 0.4, y, z + nz * 0.4, 1.25, 0xff9a3c]);
+  brilho(x + nx * 0.4, y, z + nz * 0.4, 1.25, 0xff9a3c);
 }
 
+/** Engrenagem solta que gira, com o eixo em ax. */
 export function spinGear(r, t, x, y, z, ax, sp, sty = 'brass', d = 0.22, spk = 5) {
   const p = new Painter();
   p.gear(r, t, d, sty, 0, 0, 0, 'z', 0.3, spk).cyl(r * 0.2, r * 0.2, d * 1.5, 'gun', 0, 0, 0, 'z', 16);
@@ -157,30 +169,21 @@ export function spinGear(r, t, x, y, z, ax, sp, sty = 'brass', d = 0.22, spk = 5
   if (ax === 'x') g.rotation.y = PI / 2;
   if (ax === 'y') g.rotation.x = PI / 2;
   g.add(m);
-  scene.add(g);
+  poeNaCena(g);
   spinners.push([m, sp]);
-  return g;
 }
 
-export function stairs(x0, x1, z0, dz, n, y0, rise, run, m = 'iron') {
-  for (let i = 0; i < n; i++) {
-    const a = z0 + dz * run * i,
-      b = z0 + dz * run * (i + 1);
-    tb(m, x0, 0, a, x1, y0 + rise * (i + 1), b);
-    prop.box(Math.abs(x1 - x0) + 0.04, 0.05, 0.07, 'brassD', (x0 + x1) / 2, y0 + rise * (i + 1) - 0.02, a + dz * 0.02);
+/** Escada com friso de latão na beira de cada degrau. */
+export function stairs(p) {
+  const [nx, nz] = NORMAL[p.face];
+  for (const [x0, y0, z0, x1, y1, z1] of degraus(p)) {
+    tb(p.mat, x0, y0, z0, x1, y1, z1);
+    if (nx) prop.box(0.07, 0.05, Math.abs(z1 - z0) + 0.04, 'brassD', x0 + nx * 0.02, y1 - 0.02, (z0 + z1) / 2);
+    else prop.box(Math.abs(x1 - x0) + 0.04, 0.05, 0.07, 'brassD', (x0 + x1) / 2, y1 - 0.02, z0 + nz * 0.02);
   }
 }
 
-export function stairsX(z0, z1, x0, dx, n, y0, rise, run, m = 'iron') {
-  for (let i = 0; i < n; i++) {
-    const a = x0 + dx * run * i,
-      b = x0 + dx * run * (i + 1);
-    tb(m, a, 0, z0, b, y0 + rise * (i + 1), z1);
-    prop.box(0.07, 0.05, Math.abs(z1 - z0) + 0.04, 'brassD', a + dx * 0.02, y0 + rise * (i + 1) - 0.02, (z0 + z1) / 2);
-  }
-}
-
-export function rail(x0, z0, x1, z1, y, y2 = y) {
+export function rail({x0, z0, x1, z1, y, y2}) {
   const l = Math.hypot(x1 - x0, z1 - z0),
     n = Math.max(1, Math.round(l / 1.3));
   for (let i = 0; i <= n; i++) {
@@ -198,10 +201,9 @@ export function rail(x0, z0, x1, z1, y, y2 = y) {
       h > 0.6 ? 'latao' : 'iron',
       7,
     );
-  if (y === y2) addBox(x0 - 0.04, y, z0 - 0.04, x1 + 0.04, y + 1.02, z1 + 0.04, 'metal', {ns: 1});
 }
 
-export function tank(x, z, r, h, y = 0, s = 'copper') {
+export function tank({x, y, z, r, h, cor: s}) {
   prop.cyl(r, r, h, s, x, y + h / 2, z, 'y', 26).dome(r * 0.992, s, x, y + h, z, 0.55);
   for (let k = 0; k <= 3; k++)
     prop.cyl(r + 0.04, r + 0.04, 0.12, 'brassD', x, y + 0.1 + ((h - 0.2) * k) / 3, z, 'y', 26);
@@ -218,7 +220,6 @@ export function tank(x, z, r, h, y = 0, s = 'copper') {
         1,
         6,
       );
-  addCyl(x, z, r, y, y + h + r * 0.4);
 }
 
 export function chimney(x, z, r, y, h, sm) {
@@ -241,5 +242,5 @@ export function chimney(x, z, r, y, h, sm) {
   );
   for (const k of [0.3, 0.55, 0.8])
     prop.cyl(r * (1.03 - k * 0.24), r * (1.03 - k * 0.24), 0.25, 'iron', x, y + h * k, z, 'y', 16);
-  if (sm) chimneys.push([x, y + h, z, r]);
+  if (sm) fumaca(x, y + h, z, r);
 }

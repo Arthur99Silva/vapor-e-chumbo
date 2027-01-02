@@ -3,6 +3,7 @@ import {clamp, damp} from '../nucleo/util.ts';
 import {mouse, P} from '../regras/estado.ts';
 import {dirOf} from '../regras/ator.ts';
 import {opt} from '../regras/escolhas.ts';
+import {MAPA} from '../regras/mapa.ts';
 import {fechaMapa} from '../regras/mapa-de-alvos.ts';
 import {camera} from '../render/cena.js';
 import {vm} from '../jogador/vm.js';
@@ -10,7 +11,6 @@ import {arrG, vmFlash, vmL, wrG} from '../jogador/vista.js';
 import {armaNoAr} from '../jogador/no-ar.js';
 import {hud} from '../ui/hud.js';
 import {DEV} from './estado.js';
-import {LUGARES} from './dados.js';
 
 /* Câmeras: a do jogador, a livre (funciona com o tempo parado) e a da vitrine, que orbita os modelos */
 DEV.camera = m => {
@@ -36,7 +36,7 @@ DEV.camera = m => {
   if (m === 'jogador' && !DEV.ts) DEV.ts = 1;
   DEV.cam = m;
   if (m === 'vitrine') {
-    DEV.oy = LUGARES[DEV.lugar].yaw;
+    DEV.oy = MAPA.vitrine[DEV.lugar].yaw;
     DEV.op = 0.06;
     DEV.monta();
   }

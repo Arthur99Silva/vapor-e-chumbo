@@ -4,13 +4,12 @@ import {PI, TAU, V3} from '../nucleo/util.ts';
 import {_m4, _q, _up, _v1} from '../nucleo/rascunho.ts';
 import {matProp} from '../render/materiais.js';
 import {linCol, Painter} from '../render/pintor.ts';
-import {scene} from '../render/cena.js';
-import {prop} from './pecas.js';
+import {cenario} from '../render/cena.js';
+import {det, prop} from './pinceis.js';
+import {aoMundo, viraN} from './pose.js';
 
-/* det: miudezas que não projetam sombra e somem de longe. prop: o que tem volume e faz sombra. */
-export const det = new Painter(),
-  ENG = {},
-  pedacos = [];
+/** Engrenagens por número de dentes. */
+export const ENG = {};
 
 const EC = {latao: 0xb28440, aco: 0x7a8286, cobre: 0x7a543f, ferro: 0x43494c};
 
@@ -87,9 +86,12 @@ function engGeo(t) {
   return p.build();
 }
 
-/* Trem de engrenagens numa parede. lista: [dentes, índice da motriz, ângulo até ela, cor]. A fase é calculada para dente cair em vão. */
-export function trem(x, y, z, face, m, w, lista) {
-  const E = [];
+/** Trem de engrenagens numa parede que olha para nx, nz. m: módulo; w: velocidade da primeira.
+    lista: [dentes, índice da motriz, ângulo até ela, cor]. A fase é calculada para dente cair em vão. */
+export function trem(x, y, z, nx, nz, m, w, lista) {
+  const E = [],
+    frente = new THREE.Quaternion().setFromAxisAngle(_up, Math.atan2(...viraN(nx, nz))),
+    centro = V3(...aoMundo(x, y, z));
   lista.forEach(([t, pai, an, cor], i) => {
     let px = 0,
       py = 0,
@@ -104,19 +106,13 @@ export function trem(x, y, z, face, m, w, lista) {
       vel = (-A.vel * A.t) / t;
       fase = a + PI + ((a - A.fase) * A.t - PI) / t;
     }
-    const e = {t, px, py, vel, fase, m, face, o: V3(x, y, z), dz: (i % 2) * 0.15 * m, cor: EC[cor]};
+    const e = {t, px, py, vel, fase, m, q: frente, o: centro, dz: (i % 2) * 0.15 * m, cor: EC[cor]};
     E.push(e);
     (ENG[t] || (ENG[t] = [])).push(e);
   });
-  const at = (e, f = 0) =>
-      face === 'z'
-        ? [x + e.px, y + e.py, z + f]
-        : face === '-z'
-          ? [x - e.px, y + e.py, z - f]
-          : face === 'x'
-            ? [x + f, y + e.py, z - e.px]
-            : [x - f, y + e.py, z + e.px],
-    ax = face.replace('-', ''); // eixos, mancais e placa de fundo
+  const at = (e, f) => [x + nz * e.px + nx * f, y + e.py, z - nx * e.px + nz * f],
+    ax = nx ? 'x' : 'z';
+  // eixos, mancais e placa de fundo
   for (const e of E) {
     const c = at(e, -m * 2.6),
       r = Math.max(0.05, e.t * m * 0.09);
@@ -126,22 +122,19 @@ export function trem(x, y, z, face, m, w, lista) {
   return E;
 }
 
-const _eq = {z: 0, '-z': PI, x: PI / 2, '-x': -PI / 2};
-
 export function montaEng() {
   for (const t in ENG) {
     const L = ENG[t],
       g = new THREE.InstancedMesh(engGeo(+t), matProp, L.length);
     g.castShadow = g.receiveShadow = true;
     L.forEach((e, i) => {
-      e.q = new THREE.Quaternion().setFromAxisAngle(_up, _eq[e.face]);
       const c = V3(e.px, e.py, e.dz).applyQuaternion(e.q).add(e.o);
       e.p = c;
       g.setColorAt(i, linCol(e.cor));
     });
     g.frustumCulled = false;
     L.mesh = g;
-    scene.add(g);
+    cenario.add(g);
   }
   giraEng(0);
 }

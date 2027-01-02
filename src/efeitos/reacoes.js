@@ -26,9 +26,14 @@ import {
 } from './tiros.js';
 import {bocaDe} from '../atores/tropa.js';
 
-quando('comeca', () => {
+/** Apaga as marcas de tiro e os pregos cravados. */
+export function limpaMarcas() {
   clearInst(POOL.prego.m);
   clearInst(POOL.dc.m);
+}
+
+quando('esvazia', () => {
+  limpaMarcas();
   PA.clear();
   PN.clear();
 });

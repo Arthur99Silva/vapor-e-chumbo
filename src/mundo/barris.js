@@ -7,7 +7,7 @@ import {quando} from '../regras/eventos.ts';
 import {matProp} from '../render/materiais.js';
 import {AL_MAPA, comAlias} from '../render/paleta.ts';
 import {Painter} from '../render/pintor.ts';
-import {scene} from '../render/cena.js';
+import {cenario} from '../render/cena.js';
 
 let barrelMesh = null;
 
@@ -31,7 +31,7 @@ export function montaBarris() {
   barrelMesh = new THREE.InstancedMesh(bp.build(), matProp, barrels.length);
   barrelMesh.castShadow = barrelMesh.receiveShadow = true;
   barrelMesh.frustumCulled = false;
-  scene.add(barrelMesh);
+  cenario.add(barrelMesh);
   poeTodos();
 }
 

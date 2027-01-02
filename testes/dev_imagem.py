@@ -29,7 +29,7 @@ async def main():
         await c('[data-b=soldados]')
         await c('[data-v=sombra]')
         await f('g0', 30)
-        await c('[data-v=patio]')
+        await c('[data-v=sol]')
         await c('[data-v=top]')
         await c('[data-v=rosto]')
         await f('g1', 50)

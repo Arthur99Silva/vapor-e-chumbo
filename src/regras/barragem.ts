@@ -5,6 +5,7 @@ import {ray} from './colisao.ts';
 import {dado} from './dado.ts';
 import {G} from './estado.ts';
 import {emite} from './eventos.ts';
+import {HX, HZ} from './medidas.ts';
 
 export interface Barragem {
   /** Fumaça que marca o alvo. */
@@ -21,8 +22,8 @@ export function barragem(dono: Actor, pts: Ponto[]) {
   pts.forEach((p, k) => {
     G.sinais.push({x: p.x, y: teto(p.x, p.z), z: p.z, t: 2.4 + k * 1.1});
     for (let i = 0; i < 5; i++) {
-      const x = clamp(p.x + dado(-3.6, 3.6), -39, 39),
-        z = clamp(p.z + dado(-3.6, 3.6), -25, 25);
+      const x = clamp(p.x + dado(-3.6, 3.6), 1 - HX, HX - 1),
+        z = clamp(p.z + dado(-3.6, 3.6), 1 - HZ, HZ - 1);
       G.shells.push({x, y: teto(x, z), z, t: 1.7 + k * 1.1 + i * 0.32, dono});
     }
   });

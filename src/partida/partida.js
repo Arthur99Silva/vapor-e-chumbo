@@ -1,5 +1,7 @@
 // Começo, pausa e fim da partida, na tela. Montar os times e zerar o placar é com regras/partida.ts.
 import {$} from '../nucleo/dom.js';
+import {MAPA_PADRAO} from '../mapas/todos.ts';
+import {MAPA} from '../regras/mapa.ts';
 import {opt} from '../regras/escolhas.ts';
 import {A, G, keys, mouse, P} from '../regras/estado.ts';
 import {fechaMapa} from '../regras/mapa-de-alvos.ts';
@@ -9,6 +11,7 @@ import {maosVis} from '../armas/vista.js';
 import {initAudio} from '../audio/motor.js';
 import {snd} from '../audio/toca.js';
 import {prende} from './cursor.js';
+import {trocaMapa} from './mapa.js';
 import {vm} from '../jogador/vm.js';
 import {arrG, vmFlash, vmL, wrG} from '../jogador/vista.js';
 import {hud} from '../ui/hud.js';
@@ -22,6 +25,7 @@ export function comeca(semente = (Math.random() * 2 ** 32) >>> 0) {
   initAudio();
   DEV.limpa();
   montaPartida({lim: opt.lim, dif: opt.dif, semente});
+  G.dev = MAPA !== MAPA_PADRAO; // fora do mapa da partida não vale experiência
   corta();
   $('menu').hidden = $('fim').hidden = $('pausa').hidden = true;
   $('hud').hidden = false;
@@ -57,9 +61,11 @@ export function encerra() {
   $('b-dnv').focus({preventScroll: true});
 }
 
+/** A partida comum é sempre no mapa padrão: sair do campo de tiro para o menu traz o pátio de volta. */
 export function menu() {
   DEV.zera();
   G.estado = 'menu';
+  trocaMapa(MAPA_PADRAO.id);
   $('fim').hidden = $('pausa').hidden = $('hud').hidden = $('morto').hidden = true;
   $('hud').hidden = true;
   $('menu').hidden = false;

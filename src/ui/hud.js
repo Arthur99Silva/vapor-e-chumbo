@@ -256,6 +256,8 @@ export const hud = {
     $('alvos').hidden = !on;
     mouse.dx = mouse.dy = mouse.l = mouse.r = 0;
     if (on) {
+      const cn = $('alvos').querySelector('canvas');
+      cn.height = Math.floor((cn.width * HZ) / HX); // na proporção do mapa
       this.legMapa();
       this.mapa(0);
     }
@@ -577,13 +579,13 @@ export const hud = {
       kv = 27 * dt;
     m.x = clamp(
       m.x + mouse.dx * k + ((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0)) * kv,
-      -39,
-      39,
+      1 - HX,
+      HX - 1,
     );
     m.z = clamp(
       m.z + mouse.dy * k + ((keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0)) * kv,
-      -25,
-      25,
+      1 - HZ,
+      HZ - 1,
     );
     mouse.dx = mouse.dy = 0;
     const cn = $('alvos').querySelector('canvas'),

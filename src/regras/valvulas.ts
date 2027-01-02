@@ -1,6 +1,7 @@
 // Válvulas de alívio: um tiro solta um jato por 7 s, que queima e cega o time adversário de quem abriu.
 import {V3} from '../nucleo/util.ts';
 import type {Actor} from './ator.ts';
+import {addBox} from './colisao.ts';
 import {G} from './estado.ts';
 import {emite} from './eventos.ts';
 
@@ -24,6 +25,26 @@ export interface Valvula {
 }
 
 export const VALV: Valvula[] = [];
+
+/** x, z: onde ela encosta na parede. nx, nz: para longe da parede. */
+export function novaValvula(x: number, y: number, z: number, nx: number, nz: number) {
+  const cx = x + nx * 0.24,
+    cz = z + nz * 0.24;
+  addBox(cx - 0.17, y + 0.1, cz - 0.17, cx + 0.17, y + 1.55, cz + 0.17, 'metal').valv = VALV.length;
+  VALV.push({
+    x: cx + nx * 0.2,
+    y: y + 0.86,
+    z: cz + nz * 0.2,
+    jx: cx + nx * 0.3,
+    jy: y + 0.42,
+    jz: cz + nz * 0.3,
+    nx,
+    nz,
+    py: y,
+    t: 0,
+    pr: -99,
+  });
+}
 
 export function fechaValvulas() {
   for (const v of VALV) {

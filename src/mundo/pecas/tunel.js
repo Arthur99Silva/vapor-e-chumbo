@@ -1,28 +1,23 @@
-// Bocas de túnel, becos e canos de fachada.
+// Bocas de túnel e becos.
 import * as THREE from 'three';
-import {clamp, lerp, PI, suave, TAU} from '../nucleo/util.ts';
-import {_s, semeia, spick, sr} from '../nucleo/sorteio.js';
-import {HX, HZ} from '../regras/medidas.ts';
-import {addBox} from '../regras/colisao.ts';
-import {luz} from '../render/lampadas.js';
-import {glows} from './pontos.js';
-import {crate, mx, pipe, prop, tb, wallLamp} from './pecas.js';
-import {det} from './engrenagens.js';
-import {cartaz} from './cartazes.js';
-import {fio, porta} from './arquitetura.js';
-import {corrente} from './correntes.js';
+import {clamp, PI, suave, TAU} from '../../nucleo/util.ts';
+import {semeia, spick, sr} from '../../nucleo/sorteio.js';
+import {fio, porta} from '../arquitetura.js';
+import {cartaz} from '../cartazes.js';
+import {corrente} from '../correntes.js';
+import {det, prop} from '../pinceis.js';
+import {brilho, lampada} from '../pose.js';
 
-/* Boca de túnel em pedra, com a linha soterrada logo na entrada. s: lado do mapa. */
+/** Boca de túnel em pedra, com a linha soterrada logo na entrada. s: lado do mapa. */
 export function tunel(s) {
-  const X = s * HX,
+  const X = s * 40,
     Z = 18.5,
     Ri = 1.95,
     Yc = 2.5,
     ped = [0x7b756a, 0, 0.9],
     ped2 = [0x655f56, 0, 0.92],
     esc = [0x1d1a18, 0, 0.97],
-    P = prop,
-    _g = _s;
+    P = prop;
   semeia(5150 + s);
   {
     const f = new THREE.Shape();
@@ -79,7 +74,6 @@ export function tunel(s) {
   P.rb(0.66, 0.22, 6.3, ped2, X - s * 0.14, 6.02, Z, 0, 0, 0, 0.03)
     .rb(0.8, 0.14, 6.6, ped, X - s * 0.2, 6.2, Z, 0, 0, 0, 0.02)
     .rb(0.5, 0.72, 6, ped2, X - s * 0.06, 5.56, Z, 0, 0, 0, 0.03);
-  wallLamp(X - s * 0.36, 3.7, Z - 2.78, -s, 0);
   for (const q of [-1, 1]) {
     P.rb(0.58, 3.3, 0.56, ped, X - s * 0.1, 4.25, Z + q * 2.78, 0, 0, 0, 0.03);
   }
@@ -208,24 +202,18 @@ export function tunel(s) {
       12,
     )
     .cyl(0.066, 0.066, 0.17, 'ember', X - s * 0.44, 2.07, Z + 1.15, 'y', 12);
-  glows.push([X - s * 0.46, 2.07, Z + 1.15, 0.9, 0xff4a22]);
-  luz(X - s * 0.75, 2.05, Z + 1.15, 9, 0xff4a22);
-  addBox(X - s * 0.55, 0, Z - 2.75, X, 3, Z + 2.75, 'wood');
-  semeia(_g);
+  brilho(X - s * 0.46, 2.07, Z + 1.15, 0.9, 0xff4a22);
+  lampada(X - s * 0.75, 2.05, Z + 1.15, 9, 0xff4a22);
 }
 
-/* Becos dos quatro cantos: portão de ferro na boca e, no fundo, um muro com porta e lampião. s: leste/oeste, q: sul/norte. */
-export function beco(s, q) {
-  const X = s * HX,
+/** Beco de canto: portão de ferro na boca e, no fundo, um muro com porta. s: leste ou oeste; canto: sul ou norte. */
+export function beco(s, {canto: q}) {
+  const X = s * 40,
     z0 = q * 24,
-    z1 = q * HZ,
+    z1 = q * 26,
     zc = q * 25,
     F = s * 45.2;
-  tb('brick', F, 0, z0, F + s * 0.5, 7.6, z1, 0);
-  tb('stone', F - s * 0.12, 7.6, z0, F + s * 0.62, 7.85, z1, 0);
-  porta(F, 0, zc, -s, 0, 1);
-  wallLamp(F, 3.75, zc, -s, 0);
-  crate(s * 44.3, zc + q * 0.45, 0.85);
+  porta(F, 0, zc, -s, 0, (s > 0 ? 0 : 2) + (q > 0 ? 0 : 1), 1);
   prop
     .rb(0.62, 0.3, 0.4, 'la', s * 43.4, 0.15, zc + q * 0.72, 0, 0.4, 0, 0.13)
     .rb(0.62, 0.3, 0.4, 'linho', s * 43.45, 0.43, zc + q * 0.7, 0, 0.1, 0, 0.13);
@@ -260,94 +248,4 @@ export function beco(s, q) {
   prop.box(0.07, 2.75, 0.05, 'gun', X, 1.4, zc);
   prop.rb(0.1, 0.2, 0.16, 'latao', X - s * 0.05, 1.22, zc, 0, 0, 0, 0.02);
   corrente(det, [X - s * 0.05, 1.36, zc - 0.16], [X - s * 0.05, 1.36, zc + 0.16], 0.22, 0.55, 'steel');
-}
-
-// Tubulação das fachadas: sobe pelos pilares e corre na faixa de tijolo entre as duas fileiras de janelas.
-export function tubosFachada() {
-  const Y = 3.42,
-    corre = (f, P, r) => {
-      pipe(
-        P.map(([u, y]) => f(u, y, 0.2)),
-        r,
-      );
-      P.slice(1).forEach(([u, y], i) => {
-        const [a, b] = P[i],
-          l = Math.hypot(u - a, y - b),
-          n = Math.max(1, Math.round(l / 1.7));
-        for (let k = 0; k < n; k++) {
-          const t = (k + 0.5) / n,
-            c = f(lerp(a, u, t), lerp(b, y, t), 0.1),
-            m = f(0, 0, 1),
-            o = f(0, 0, 0);
-          det.box(
-            Math.abs(m[0] - o[0]) > 0.5 ? 0.2 : 0.09,
-            0.09,
-            Math.abs(m[2] - o[2]) > 0.5 ? 0.2 : 0.09,
-            'gun',
-            ...c,
-          );
-        }
-      });
-    };
-  mx(s => {
-    const N = (u, y, d) => [s * u, y, -HZ + d],
-      S = (u, y, d) => [s * u, y, HZ - d],
-      L = (u, y, d) => [s * (HX - d), y, u];
-    corre(
-      N,
-      [
-        [24.75, 1],
-        [24.75, Y],
-        [31.2, Y],
-        [31.2, 7.6],
-      ],
-      0.11,
-    );
-    corre(
-      N,
-      [
-        [39.2, 1],
-        [39.2, 7.6],
-      ],
-      0.08,
-    );
-    corre(
-      S,
-      [
-        [32.7, 1],
-        [32.7, Y],
-        [38.9, Y],
-        [38.9, 7.6],
-      ],
-      0.11,
-    );
-    corre(
-      L,
-      [
-        [-7.3, 1],
-        [-7.3, Y],
-        [0.6, Y],
-        [0.6, 7.6],
-      ],
-      0.11,
-    );
-    corre(
-      L,
-      [
-        [-20.7, 1],
-        [-20.7, Y],
-        [-23.2, Y],
-        [-23.2, 7.6],
-      ],
-      0.09,
-    );
-    corre(
-      L,
-      [
-        [4.9, 1],
-        [4.9, 7.6],
-      ],
-      0.08,
-    );
-  });
 }

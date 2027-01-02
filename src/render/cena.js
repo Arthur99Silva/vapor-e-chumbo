@@ -57,6 +57,27 @@ Object.assign(sun.shadow.camera, {left: -50, right: 50, top: 38, bottom: -38, ne
 scene.add(sun, sun.target);
 export const hemi = new THREE.HemisphereLight(0xb2c4d0, 0x86735c, 2.25);
 scene.add(hemi);
-export const reserva = {mol: null}; // reserva, se a luz pré-calculada não carregar
 export const flashL = new THREE.PointLight(0xffb35c, 0, 16, 1.8);
 scene.add(flashL);
+
+/** Tudo o que é do mapa. Trocar de mapa é esvaziar este grupo. */
+export const cenario = new THREE.Group();
+scene.add(cenario);
+
+// A luz viva do metal derretido. Fica na cena mesmo apagada: mudar a quantidade de luzes faria todos os materiais compilarem de novo.
+const brasaL = new THREE.PointLight(0xff7a2c, 0, 17, 1.7);
+let acesa = false;
+scene.add(brasaL);
+export function acendeBrasa(x, y, z) {
+  acesa = true;
+  brasaL.position.set(x, y, z);
+  brasaL.intensity = 46;
+}
+export function apagaBrasa() {
+  acesa = false;
+  brasaL.intensity = 0;
+}
+/** Muda a força da brasa, se o mapa tem uma. */
+export function forcaBrasa(I) {
+  if (acesa) brasaL.intensity = I;
+}

@@ -12,7 +12,7 @@ const bonecos = [];
 /** De onde sai o tiro: a boca da arma na mão do boneco. */
 export const bocaDe = a => a.man.muzzle(V3());
 
-quando('comeca', () => {
+quando('esvazia', () => {
   for (const m of bonecos) {
     m.reset();
     scene.remove(m.root);
