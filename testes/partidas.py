@@ -1,5 +1,7 @@
-from base import *; import time
-SIM="""(o)=>{ // joga partidas aceleradas; o jogador é pilotado por um roteiro simples
+from base import *
+import time
+
+SIM = """(o)=>{ // joga partidas aceleradas; o jogador é pilotado por um roteiro simples
  const out=[]; D.G.estado='menu';
  for(const dif of o.difs){ D.opt.dif=dif; D.opt.lim=50; D.comeca(); D.G.estado='jogo'; let n=0,t0=performance.now(),mx=0,fell=0,stuck={},errs=[];
   while(D.G.estado==='jogo'&&n<60*660){ n++; const P=D.P;
@@ -9,11 +11,20 @@ SIM="""(o)=>{ // joga partidas aceleradas; o jogador é pilotado por um roteiro 
   }
   out.push({dif,seg:(n/60)|0,ms:((performance.now()-t0)/n).toFixed(2),mx:mx.toFixed(1),pts:[...D.G.pts],est:D.G.estado,fell,errs,t:D.A.map(a=>a.nome+(a.team?'(F)':'(L)')+' '+a.k+'/'+a.d+'/'+a.as+' '+a.wid)}); D.G.estado='menu'; }
  return out }"""
+
+
 async def main():
     make()
     async with async_playwright() as pw:
-        b,p=await page(pw,640,360); await p.evaluate("D.classes.forEach(c=>{c.p='magneto';c.m='prisma'}); window.KW={}; {const f=D.hud.feed.bind(D.hud); D.hud.feed=(s,v,w,h)=>{const k=(s?s.isP?'eu:':'bot:':'')+w; KW[k]=(KW[k]||0)+1; return f(s,v,w,h)}} D.q.n=0; window.requestAnimationFrame=()=>0")
-        for play,difs in ((1,[0,1,2]),(1,[1])):
-            for r in await p.evaluate(SIM,{'play':play,'difs':difs}): print(json.dumps(r,ensure_ascii=False,indent=0))
-        print('POR ARMA',await p.evaluate('JSON.stringify(KW)')); await b.close()
+        b, p = await page(pw, 640, 360)
+        await p.evaluate(
+            "D.classes.forEach(c=>{c.p='magneto';c.m='prisma'}); window.KW={}; {const f=D.hud.feed.bind(D.hud); D.hud.feed=(s,v,w,h)=>{const k=(s?s.isP?'eu:':'bot:':'')+w; KW[k]=(KW[k]||0)+1; return f(s,v,w,h)}} D.q.n=0; window.requestAnimationFrame=()=>0"
+        )
+        for play, difs in ((1, [0, 1, 2]), (1, [1])):
+            for r in await p.evaluate(SIM, {'play': play, 'difs': difs}):
+                print(json.dumps(r, ensure_ascii=False, indent=0))
+        print('POR ARMA', await p.evaluate('JSON.stringify(KW)'))
+        await b.close()
+
+
 asyncio.run(main())

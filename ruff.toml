@@ -1,0 +1,5 @@
+# formatação dos scripts em Python: ruff format
+line-length = 120
+
+[format]
+quote-style = "preserve"

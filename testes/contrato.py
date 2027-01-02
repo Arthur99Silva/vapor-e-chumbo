@@ -2,10 +2,13 @@
 #   python3 contrato.py            as 15 e as fichas de blender/receitas, que não estão no jogo          python3 contrato.py rifle mola      só estas
 import recargas as R, glob
 from base import *
-TOL=dict(mira=.15,base=1e-3,olho=.001,repouso=1e-6,mao=.0015) # graus com respiração; graus só com a camada base; metros do olho ao pivô; repouso; metros da mão ao ponto que ela segura
+
+TOL = dict(
+    mira=0.15, base=1e-3, olho=0.001, repouso=1e-6, mao=0.0015
+)  # graus com respiração; graus só com a camada base; metros do olho ao pivô; repouso; metros da mão ao ponto que ela segura
 # registra só nesta página a ficha de uma arma que não está no jogo, com os números de combate da Mk. IV
-FORA="""t=>{let id;new Function('ficha',t)((i,f)=>{id=i;D.ficha(i,f)});D.W[id]={...D.W.rifle,nome:id};D.PRIM.push(id);D.MIRAS_DE[id]=['ferro','colimador'];return id}"""
-JS="""async([w,TOL,fora])=>{const S=D.SEC.includes(w)?1:0,P=D.P,vm=D.vm,F=D.ARSENAL[w],W=D.W[w],E=[],O={},erro=(...a)=>E.push(a.join(' ')),V=D.V3; await arma({w,m:'x'}); if(!S){P.cls.m='ferro';D.view(w,'ferro')} passo(60); const v=vm.cur,r=vm.root;
+FORA = """t=>{let id;new Function('ficha',t)((i,f)=>{id=i;D.ficha(i,f)});D.W[id]={...D.W.rifle,nome:id};D.PRIM.push(id);D.MIRAS_DE[id]=['ferro','colimador'];return id}"""
+JS = """async([w,TOL,fora])=>{const S=D.SEC.includes(w)?1:0,P=D.P,vm=D.vm,F=D.ARSENAL[w],W=D.W[w],E=[],O={},erro=(...a)=>E.push(a.join(' ')),V=D.V3; await arma({w,m:'x'}); if(!S){P.cls.m='ferro';D.view(w,'ferro')} passo(60); const v=vm.cur,r=vm.root;
  // 1. pivôs: na ficha, na cena e com a malha certa pendurada
  const falta=D.faltaPivo(F.pivos); if(falta.length)erro('ficha sem',falta); const G=D.MODELO[w]&&D.MODELO[w].g; if(!G&&!fora)erro('modelo do Blender não carregou');
  const nos={};v.r.traverse(o=>{if(o.name.startsWith('pivot_')){if(nos[o.name])erro('pivô repetido',o.name);nos[o.name]=o}}); for(const k of D.PIVOS)if(!nos['pivot_'+k])erro('cena sem pivot_'+k); O.pivos=Object.keys(nos).length;
@@ -31,15 +34,36 @@ JS="""async([w,TOL,fora])=>{const S=D.SEC.includes(w)?1:0,P=D.P,vm=D.vm,F=D.ARSE
  // 4. tiro, corrida, pulo, inspeção e troca: nada de número inválido, e a soma das camadas é a pose
  let z=0;const k=D.keys;for(let i=0;i<300;i++){D.mouse.l=i<70?1:0;k.KeyW=i>40&&i<160?1:0;k.ShiftLeft=i>90&&i<150?1:0;if(i===110)k._j=1;if(i===180)k._f=1;if(i===260)D.trocar(1-S);D.mouse.dx=i%40===0?60:0;passo(1);if(i<260)z+=ruim()}k.KeyW=k.ShiftLeft=0;if(z)erro(z,'números inválidos em ação');
  return [E,O]}"""
+
+
 async def main(ids):
-    make(); mal=0
+    make()
+    mal = 0
     async with async_playwright() as pw:
-        b,p=await page(pw,360,220); await p.evaluate(R.PREP); T=await p.evaluate("()=>[...D.PRIM,...D.SEC]")
-        if not ids and len(T)!=15: print('esperava 15 armas, há',len(T)); mal+=1
-        soltas=[await p.evaluate(FORA,open(f).read()) for f in sorted(glob.glob(RAIZ+'/blender/receitas/21-*.js'))] if not ids else []
-        for w in (ids or T)+soltas:
-            E,o=await p.evaluate(JS,[w,TOL,w in soltas]); mal+=bool(E); print(f"{'FALHA' if E else 'ok':5s} {w:10s} {o['pivos']:2d} pivôs  mira {o['mira']:.3f}°  recarga {' > '.join(o['fases'])}  sobra {o['sobra']:.7f}  mão {o['mao']*1000:.2f} mm",flush=True)
-            for e in E: print('  ✗',e)
+        b, p = await page(pw, 360, 220)
+        await p.evaluate(R.PREP)
+        T = await p.evaluate("()=>[...D.PRIM,...D.SEC]")
+        if not ids and len(T) != 15:
+            print('esperava 15 armas, há', len(T))
+            mal += 1
+        soltas = (
+            [await p.evaluate(FORA, open(f).read()) for f in sorted(glob.glob(RAIZ + '/blender/receitas/21-*.js'))]
+            if not ids
+            else []
+        )
+        for w in (ids or T) + soltas:
+            E, o = await p.evaluate(JS, [w, TOL, w in soltas])
+            mal += bool(E)
+            print(
+                f"{'FALHA' if E else 'ok':5s} {w:10s} {o['pivos']:2d} pivôs  mira {o['mira']:.3f}°  recarga {' > '.join(o['fases'])}  sobra {o['sobra']:.7f}  mão {o['mao'] * 1000:.2f} mm",
+                flush=True,
+            )
+            for e in E:
+                print('  ✗', e)
         await b.close()
-    print('contrato cumprido' if not mal else f'{mal} com falha'); sys.exit(mal>0)
-if __name__=='__main__': asyncio.run(main(sys.argv[1:]))
+    print('contrato cumprido' if not mal else f'{mal} com falha')
+    sys.exit(mal > 0)
+
+
+if __name__ == '__main__':
+    asyncio.run(main(sys.argv[1:]))
