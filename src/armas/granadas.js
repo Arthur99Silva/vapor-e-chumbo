@@ -1,5 +1,5 @@
 // Modelos das granadas e da chave inglesa.
-import {Painter} from '../render/pintor.js';
+import {Painter} from '../render/pintor.ts';
 
 export function wrench(p) {
   p.cyl(0.013, 0.013, 0.3, 'steel', 0, 0, -0.15, 'z', 10)

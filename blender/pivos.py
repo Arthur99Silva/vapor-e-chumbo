@@ -1,4 +1,4 @@
-# Contrato de pivôs das armas, o mesmo de src/armas/ficha.js: quais existem, em que pivô cada malha fica e a hierarquia de Empties pivot_* no Blender.
+# Contrato de pivôs das armas, o mesmo de src/armas/ficha.ts: quais existem, em que pivô cada malha fica e a hierarquia de Empties pivot_* no Blender.
 # Uma arma aqui é o que grava.py anota ou o que importa.py monta: {p: {malha: operações}, piv: {pivô: {em: [x, y, z], ...}}}.
 import numpy as np
 

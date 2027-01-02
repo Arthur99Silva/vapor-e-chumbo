@@ -1,18 +1,19 @@
 // Menu dev: abas e controles.
-import {$, esc} from '../nucleo/util.js';
-import {G, mouse, P} from '../nucleo/estado.js';
+import {$, esc} from '../nucleo/dom.js';
+import {G, mouse, P} from '../regras/estado.ts';
+import {CLS_PADRAO, MIRAS_DE, PRIM, SEC, VANT, W} from '../regras/armas.ts';
+import {ray} from '../regras/colisao.ts';
+import {SER} from '../regras/series.ts';
+import {arma} from '../regras/arma-na-mao.ts';
+import {nasceP} from '../regras/nasce-jogador.ts';
+import {opt} from '../regras/escolhas.ts';
 import {qualidade} from '../render/imagem.js';
-import {CLS_PADRAO, MIRAS_DE, PRIM, SEC, VANT, W} from '../armas/dados.js';
-import {ray} from '../mundo/colisao.js';
 import {somCarga} from '../audio/mesa.js';
 import {CICLASSE, corpoGeo} from '../atores/soldados.js';
-import {SER} from '../series/dados.js';
 import {vm} from '../jogador/vm.js';
-import {arma} from '../jogador/vista.js';
-import {nasceP} from '../jogador/nascimento.js';
 import {icon} from '../ui/icones.js';
 import {ICO} from '../ui/fotos.js';
-import {opt, salva} from '../ui/opcoes.js';
+import {salva} from '../ui/opcoes.js';
 import {DEV} from './estado.js';
 import {ANIMS, LUGARES, mil, nTri, PONTOS} from './dados.js';
 import {ACAO, APOS, noJogador, SONS_DEV} from './acoes.js';
@@ -95,7 +96,7 @@ const ABAS = {
       .map(([k, v]) => `<button data-s="vant" data-v="${k}" aria-pressed="${P.cls.v === k}">${v.nome}</button>`)
       .join('')}</div>${acoes({morrer: 'Morrer', renascer: 'Renascer'})}
     <h2>Autômatos</h2>${seg('bots', {normal: 'Normais', mansos: 'Não atiram', parados: 'Parados', fora: 'Ausentes'})}${seg('dif', {0: 'Aprendizes', 1: 'Oficiais', 2: 'Veteranos'}, G.dif)}${acoes({traz: 'Trazer um inimigo', renasce: 'Renascer todos', matai: 'Abater inimigos', mataa: 'Abater aliados'})}
-    <h2>Fim de jogo</h2>${chave('semFim', 'Partida sem fim')}${acoes({vence: 'Terminar em vitória', perde: 'Terminar em derrota'})}<p class="nt">Partidas com o menu dev não somam experiência.</p>`,
+    <h2>Fim de jogo</h2>${chave('semFim', 'Partida sem fim')}${acoes({vence: 'Terminar em vitória', perde: 'Terminar em derrota'})}<p class="nt">Partidas com o menu dev não somam experiência.</p><h2>Sorteio</h2>${acoes({repete: 'Repetir esta partida'}, 1)}<p class="nt">Semente ${G.semente}. Começa de novo com as mesmas classes, os mesmos pontos de nascimento e o mesmo sorteio.</p>`,
   ],
   cenario: [
     'Cenário',

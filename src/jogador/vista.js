@@ -1,12 +1,12 @@
 // Cena da primeira pessoa e troca da arma que aparece.
 import * as THREE from 'three';
-import {PI, TAU} from '../nucleo/util.js';
-import {P} from '../nucleo/estado.js';
+import {PI, TAU} from '../nucleo/util.ts';
+import {miraDe} from '../regras/armas.ts';
+import {arma, miraP} from '../regras/arma-na-mao.ts';
 import {cv, toTex} from '../render/textura.js';
 import {matGun} from '../render/materiais.js';
-import {Painter} from '../render/pintor.js';
+import {Painter} from '../render/pintor.ts';
 import {vmScene} from '../render/cena.js';
-import {miraDe, W} from '../armas/dados.js';
 import {grenadeGeo, wrench} from '../armas/granadas.js';
 import {matMao} from '../armas/maos.js';
 import {modeloArma} from '../armas/modelos.js';
@@ -103,6 +103,5 @@ export function view(id, mira) {
   return (vm.cur = v);
 }
 
-export const arma = () => (P.mech ? {id: 'colosso', mag: 999, res: 0} : P.arm[P.cur]),
-  W0 = () => W[arma().id],
-  verP = () => view(arma().id, P.cur ? 'ferro' : P.cls.m);
+/** Mostra a arma que o jogador tem na mão. */
+export const verP = () => view(arma().id, miraP());

@@ -1,11 +1,12 @@
 // Toca um som: gravação, distância, eco e posição 3D.
-import {clamp, rnd, suave} from '../nucleo/util.js';
-import {P} from '../nucleo/estado.js';
+import {clamp, suave} from '../nucleo/util.ts';
+import {rnd} from '../nucleo/acaso.ts';
+import {P} from '../regras/estado.ts';
 import {camera} from '../render/cena.js';
-import {ARSENAL} from '../armas/ficha.js';
-import {SONS} from './sons.js';
+import {ARSENAL} from '../armas/ficha.ts';
 import {BUF, mesa} from './mesa.js';
 import {SFX} from './sintese.js';
+import {SONS} from './sons.js';
 import {DEV} from '../dev/estado.js';
 
 export const poe = (o, x, y, z) => {

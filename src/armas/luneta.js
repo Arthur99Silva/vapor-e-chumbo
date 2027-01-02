@@ -1,13 +1,13 @@
 // Luneta com imagem própria dentro da lente.
 import * as THREE from 'three';
-import {PI, V3} from '../nucleo/util.js';
+import {PI, V3} from '../nucleo/util.ts';
+import {MIRA} from '../regras/armas.ts';
+import {P} from '../regras/estado.ts';
 import {camera, renderer, scene, vmCam} from '../render/cena.js';
-import {MIRA} from './dados.js';
 import {optica} from './miras.js';
 import {corRet, FIM, mats, retTx} from './reticulas.js';
 import {glowPts} from '../mundo/halos.js';
 import {PA, PN} from '../efeitos/particulas.js';
-import {vm} from '../jogador/vm.js';
 
 // Lente com ampliação: mostra a cena vista pela câmera da luneta, com sombra de pupila quando o olho sai do eixo.
 export const luzS = {tela: {value: null}, on: {value: 0}, olho: {value: V3(0, 0, 0.08)}};
@@ -42,7 +42,7 @@ export function lunetaAlvo(n) {
 export function renderLuneta(v) {
   const F = Math.tan((camera.fov * PI) / 360),
     cob = v.raio / v.er / Math.tan((vmCam.fov * PI) / 360);
-  lunCam.fov = (Math.atan((cob * F) / vm.amp) * 360) / PI;
+  lunCam.fov = (Math.atan((cob * F) / (P ? P.amp : 4)) * 360) / PI;
   lunCam.position.copy(camera.position);
   lunCam.quaternion.copy(camera.quaternion);
   lunCam.updateProjectionMatrix();

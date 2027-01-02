@@ -1,12 +1,13 @@
 // Traçantes, marcas, destroços, clarões e explosões.
 import * as THREE from 'three';
-import {clamp, PI, pick, rnd, TAU, V3} from '../nucleo/util.js';
-import {_e, _m4, _q} from '../nucleo/rascunho.js';
+import {clamp, PI, TAU, V3} from '../nucleo/util.ts';
+import {pick, rnd} from '../nucleo/acaso.ts';
+import {_e, _m4, _q} from '../nucleo/rascunho.ts';
+import {HIT, ray} from '../regras/colisao.ts';
 import {cv, toTex} from '../render/textura.js';
 import {matProp} from '../render/materiais.js';
-import {Painter} from '../render/pintor.js';
+import {Painter} from '../render/pintor.ts';
 import {camera, flashL, scene} from '../render/cena.js';
-import {HIT, ray} from '../mundo/colisao.js';
 import {snd, somBala, somCapsula} from '../audio/toca.js';
 import {carregaSons} from '../audio/motor.js';
 import {criaParticulas, PA, PN, spark} from './particulas.js';

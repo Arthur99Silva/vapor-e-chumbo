@@ -1,6 +1,6 @@
 // Ossos: ordem, hierarquia e pose de repouso.
 import * as THREE from 'three';
-import {V3} from '../nucleo/util.js';
+import {V3} from '../nucleo/util.ts';
 import {JUN} from './dados-malhas.js';
 
 export const ESP_OSSO = [0, 1, 2, 6, 7, 8, 3, 4, 5, 11, 12, 9, 10, 14, 13, 15, 16]; // o osso do outro lado, para a peça espelhada

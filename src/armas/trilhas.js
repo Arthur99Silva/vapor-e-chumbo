@@ -1,8 +1,8 @@
 // Poses da mão e trilhas de recarga, inspeção e saque.
 import * as THREE from 'three';
-import {V3} from '../nucleo/util.js';
-import {W} from './dados.js';
-import {PUNHO_RX} from './forja.js';
+import {V3} from '../nucleo/util.ts';
+import {W} from '../regras/armas.ts';
+import {PUNHO_RX} from './forja.ts';
 
 /* Uma trilha é uma lista de quadros em tempo 0..1. As fábricas daqui fazem as trilhas de cada tipo de recarga a partir dos pivôs da arma; o que é só de uma arma fica na ficha dela. */
 export const qE = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
@@ -46,6 +46,7 @@ export const DEDOS = {
   DEDO0 = [0, 0];
 
 // Mão direita parada no punho.
+/** @type {import('./ficha.ts').QuadroDaMao[]} */
 export const PARADA_D = [
   [0, 0, 0, 0, 0, 'G', 1],
   [1, 0, 0, 0, 0, 'G', 1],
@@ -565,6 +566,7 @@ export function inspecao({pivos: V, inspecao: I = {}}) {
       };
 }
 
+/** @type {import('./ficha.ts').Inspecao} */
 export const INSP_BASCULA = {
   g: [
     [0, 0, 0, 0, 0, 0, 0],

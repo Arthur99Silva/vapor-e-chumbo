@@ -1,6 +1,7 @@
 // Vida no ar: cinza, fagulhas, bruma e o cano que esquenta. Só imagem.
-import {clamp, PI, pick, rnd, TAU, V3} from '../nucleo/util.js';
-import {G, P} from '../nucleo/estado.js';
+import {clamp, PI, TAU, V3} from '../nucleo/util.ts';
+import {pick, rnd} from '../nucleo/acaso.ts';
+import {G, P} from '../regras/estado.ts';
 import {arteU} from '../render/arte.js';
 import {camera, vmCam} from '../render/cena.js';
 import {q} from '../render/qualidade.js';

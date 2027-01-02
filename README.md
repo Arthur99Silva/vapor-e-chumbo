@@ -4,7 +4,7 @@ FPS steampunk de navegador: mata-mata em equipe, 6 contra 6, contra autômatos. 
 
 ## Rodar
 
-Precisa do [Node](https://nodejs.org) 22 ou mais novo.
+Precisa do [Node](https://nodejs.org) 22.18 ou mais novo.
 
 ```sh
 npm install      # só na primeira vez
@@ -18,9 +18,10 @@ O navegador tem de ser de computador e ter WebGL 2. As fontes vêm do Google Fon
 | `npm run dev`     | Servidor de desenvolvimento                                                                  |
 | `npm run build`   | Gera o jogo pronto em `jogo/`, que roda em qualquer servidor de arquivos e de qualquer pasta |
 | `npm run preview` | Abre o que o build gerou                                                                     |
-| `npm run lint`    | ESLint e conferência da formatação                                                           |
+| `npm run lint`    | ESLint, tipos do TypeScript e conferência da formatação                                      |
+| `npm run regras`  | Testa as regras da partida sem navegador, em menos de meio minuto                            |
 | `npm run format`  | Formata tudo com o Prettier; os scripts em Python, com `ruff format`                         |
-| `npm test`        | Lint, build e os testes que reprovam sozinhos (veja [Testar](#testar))                       |
+| `npm test`        | Tudo: lint, regras, build e os testes no navegador (veja [Testar](#testar))                  |
 
 `jogo/` não vai para o repositório. A cada push, o GitHub roda o mesmo que `npm test` e guarda o jogo pronto em Actions, no fim da página da execução.
 
@@ -39,29 +40,63 @@ ferramentas/    o que os scripts acima têm em comum
 
 Em `src/`, cada pasta é um assunto e cada arquivo começa dizendo o que tem:
 
-| Pasta      | O que tem                                                                                                     |
-| ---------- | ------------------------------------------------------------------------------------------------------------- |
-| `nucleo/`  | Utilidades, molas, sorteio com semente e o estado da partida (`G`, `A`, `P`)                                  |
-| `render/`  | Cena, materiais, `Painter`, luz pré-calculada, climas, arte estilizada e imagem final                         |
-| `mundo/`   | O pátio peça a peça, colisão, navegação, válvulas e engrenagens                                               |
-| `armas/`   | Números de combate (`dados.js`), `Forja`, contrato de pivôs, trilhas, miras e uma ficha por arma em `fichas/` |
-| `atores/`  | Soldados: malhas, clipes, `Man` (o corpo que se move), dano e inteligência                                    |
-| `jogador/` | Movimento, tiro, câmera e as camadas da arma em primeira pessoa                                               |
-| `series/`  | Séries de abates: coruja, sentinela, zepelim, barragem e sino                                                 |
-| `partida/` | Começo, pausa, fim e dificuldade                                                                              |
-| `efeitos/` | Partículas, traçantes, marcas, explosões e fogo                                                               |
-| `audio/`   | Mesa de som, áudio 3D, som do lugar e a síntese de reserva                                                    |
-| `ui/`      | HUD, menu, ícones e opções salvas                                                                             |
-| `dev/`     | Menu dev                                                                                                      |
-| `dados/`   | Tabelas em `.json` escritas pelos scripts de `blender/`, `luz/` e `sons/`; não edite à mão                    |
-| `estilo/`  | CSS                                                                                                           |
+| Pasta      | O que tem                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `regras/`  | A partida em si, sem tela: atores, tiro, dano, inteligência, granadas, séries, colisão, navegação e os números das armas |
+| `nucleo/`  | Contas de número e vetor, molas e sorteio                                                                                |
+| `render/`  | Cena, materiais, `Painter`, luz pré-calculada, climas, arte estilizada, imagem final e o desenho entre dois passos       |
+| `mundo/`   | O pátio peça a peça, válvulas e engrenagens                                                                              |
+| `armas/`   | `Forja`, contrato da ficha (`ficha.ts`), trilhas, miras e uma ficha por arma em `fichas/`                                |
+| `atores/`  | O corpo dos soldados: malhas, clipes, `Man` (o boneco que se move) e a tropa                                             |
+| `jogador/` | O que o jogador vê de si: câmera, mouse e as camadas da arma em primeira pessoa                                          |
+| `series/`  | Desenho da coruja, da sentinela, do zepelim e da badalada                                                                |
+| `partida/` | Começo, pausa e fim, na tela                                                                                             |
+| `efeitos/` | Partículas, traçantes, marcas, explosões e fogo                                                                          |
+| `audio/`   | Mesa de som, áudio 3D, som do lugar e a síntese de reserva                                                               |
+| `ui/`      | HUD, menu, ícones e opções salvas                                                                                        |
+| `dev/`     | Menu dev                                                                                                                 |
+| `dados/`   | Tabelas em `.json` escritas pelos scripts de `blender/`, `luz/` e `sons/`; não edite à mão                               |
+| `estilo/`  | CSS                                                                                                                      |
 
-O jogo começa em `src/inicio.js`, e o laço está em `src/laco.js`.
+O jogo começa em `src/inicio.js`, e o laço está em `src/laco.js`. A cada passo, `regras/passo.ts` decide o que aconteceu e `apresenta.js` mostra.
 
 **Regras dos módulos**
 
-- Nenhum módulo importa outro em círculo. Se acontecer, o build para e mostra o caminho. Quando duas partes precisam conversar nos dois sentidos, a de baixo oferece um gancho: as séries entram em `aoAbater`, de `atores/combate.js`, em vez de o combate chamar as séries.
+- `regras/` só importa `regras/`, `nucleo/` e os vetores do three.js. Não conhece página, som, desenho, `setTimeout` nem `Math.random`; o lint recusa.
+- Nenhum módulo importa outro em círculo. Se acontecer, o build para e mostra o caminho.
 - Uma variável que muda só é escrita no módulo dela. Quem está de fora usa a função que ele oferece: `poeJogador`, `semeia`, `treme`, `trocaClima`.
+
+## Regras, eventos e passo fixo
+
+**Passo fixo.** A partida anda sempre a 60 passos por segundo, e a tela desenha na velocidade que o computador aguentar. Entre dois passos, `render/entre-passos.js` desenha o meio do caminho de tudo o que se move. O mouse não espera o passo: `jogador/olhar.js` gira a mira a cada quadro.
+
+**Eventos.** As regras não chamam ninguém. Elas emitem, e quem quiser ouve:
+
+```ts
+emite('abate', {v, src, causa, hd, dir, big, dist, sk}); // em regras/combate.ts
+quando('abate', ({v, src}) => { ... }); // em quem quer saber
+```
+
+A lista completa, com o que cada um leva, é a interface `Eventos` em `regras/eventos.ts`. Quem ouve hoje:
+
+| Arquivo                      | O que faz                                                              |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `regras/mata-mata.ts`        | O modo de jogo: cada abate vale um ponto, e o limite encerra a partida |
+| `regras/premios.ts`          | Experiência, medalhas e séries do jogador                              |
+| `regras/series-automatos.ts` | Séries dos autômatos                                                   |
+| `ui/reacoes.js`              | HUD e todos os textos da partida                                       |
+| `audio/reacoes.js`           | Que som toca, e com que volume                                         |
+| `efeitos/reacoes.js`         | Rastro, faísca, estilhaço, clarão e tremor                             |
+| `jogador/reacoes.js`         | Coice, molas, cápsulas e o som das peças da arma na mão                |
+| `atores/tropa.js`            | O boneco de cada autômato                                              |
+
+Uma medalha nova é uma linha em `premios.ts`, outra em `ui/reacoes.js` e o nome dela no tipo `Medalha`. Um modo de jogo novo é um arquivo como `mata-mata.ts`.
+
+**Sorteio.** As regras sorteiam com `dado()`, que tem semente: mesma semente e mesmos comandos, mesma partida. A semente fica em `G.semente`. Fumaça, faísca e som usam `nucleo/acaso.ts`, para um efeito a mais não mudar o jogo.
+
+**O que acontece daqui a pouco** usa `daqui(segundos, f)`, que respeita a pausa e a câmera lenta.
+
+**TypeScript.** `regras/`, as fichas das armas, a `Forja` e o `Painter` já são `.ts`; o resto continua `.js` e migra quando fizer sentido. `npm run tipos` confere. Campo esquecido, material que não existe na paleta ou pivô com nome errado aparecem no editor. Os tipos são só anotação: nada de `enum` nem de propriedade no construtor, porque o Node e os testes rodam os arquivos direto.
 
 ## Refazer os modelos
 
@@ -89,7 +124,7 @@ Os cálculos levam cerca de uma hora e meia em dois núcleos. O empacotador usa 
 
 ## Armas
 
-Cada arma é uma ficha em `src/armas/fichas/<arma>.js`, registrada com `ficha(id, {...})`. O resto do jogo não pergunta o nome da arma, e sim o que está na ficha. Os campos estão explicados no alto de `src/armas/ficha.js`; os números de combate ficam à parte, em `W` (`src/armas/dados.js`).
+Cada arma é uma ficha em `src/armas/fichas/<arma>.ts`, registrada com `ficha(id, {...})`. O resto do jogo não pergunta o nome da arma, e sim o que está na ficha. Cada campo está explicado na interface `Ficha`, em `src/armas/ficha.ts`, e o editor mostra a explicação ao passar o mouse; os números de combate ficam à parte, em `W` (`src/regras/armas.ts`).
 
 **Forma.** `forma({corpo, mira, pente...}, pivôs)` desenha com a `Forja`, em metros, com o punho na origem e o cano para −z. O Blender refaz as mesmas peças: `blender/usinagem.py` chanfra, aparafusa e esculpe a madeira, uma função por operação, e `armas.py` assa. Se `armas.json` não muda, não há o que assar de novo.
 
@@ -111,8 +146,8 @@ Para ver sem assar: `python3 testes/perfis.py rifle`, `python3 testes/visada.py`
 
 ### Arma nova, desenhada com a Forja
 
-1. Copie a ficha mais parecida para `src/armas/fichas/<id>.js`, acrescente a linha dela em `todas.js`, ao lado, e mude pivôs, `forma` e animação. Se faltar um pivô obrigatório, o console avisa.
-2. Em `src/armas/dados.js`, acrescente a linha em `W` e o id em `PRIM` ou `SEC` e em `MIRAS_DE`. Em `src/dados/armas.json`, acrescente o id em `atlas`, antes de `miras`: esta é a única linha de `dados/` que se escreve à mão.
+1. Em `src/regras/armas.ts`, acrescente o id em `IdPrimaria` ou `IdSecundaria`, a linha em `CRUAS`, e o id em `PRIM` ou `SEC` e em `MIRAS_DE`. Se o ferrolho se move entre os tiros, `ciclo: 1`; se a arma abre para recarregar, `abre: 1`.
+2. Copie a ficha mais parecida para `src/armas/fichas/<id>.ts`, acrescente a linha dela em `todas.js`, ao lado, e mude pivôs, `forma` e animação. O que faltar, o editor sublinha. Em `src/dados/armas.json`, acrescente o id em `atlas`, antes de `miras`: esta é a única linha de `dados/` que se escreve à mão.
 3. Gere e confira:
 
 ```sh
@@ -132,9 +167,9 @@ O importador acerta escala, orientação e origem, joga fora os materiais da bas
 cd blender
 python importa.py lista base.glb               # objetos, materiais e medidas da base
 cp receitas/exemplo.py receitas/<id>.py        # escreva a receita: frente, cima, comprimento, punho, materiais, pecas, pivos, enxertos
-python importa.py receitas/<id>.py foto        # confere o contrato, escreve receitas/<id>.js e a foto a_<id>.png
+python importa.py receitas/<id>.py foto        # confere o contrato, escreve receitas/<id>.ts e a foto a_<id>.png
 python3 ../testes/contrato.py                  # testa também as fichas que estão em receitas/
-cp receitas/<id>.js ../src/armas/fichas/       # acrescente a linha em todas.js e siga do passo 2 acima
+cp receitas/<id>.ts ../src/armas/fichas/       # siga os passos acima, do 1 ao 3
 ```
 
 A base pode ser `.glb`, `.gltf` ou `.blend`. Arquivos com compressão Draco ou Meshopt não abrem no módulo `bpy` do pip: exporte sem compressão. Confira a licença da base antes de publicar.
@@ -185,23 +220,34 @@ Para ouvir um por um, ou comparar com a síntese antiga: menu dev, aba **Som**. 
 
 ## Testar
 
-Os testes abrem o jogo no Chrome com o Playwright. Não precisam de servidor nem de build: a página roda os módulos de `src/` direto do disco, e um erro aponta o arquivo e a linha.
+**Regras, no Node.** Partidas inteiras, dano, cadência, recarga, séries e movimento, sem navegador e em menos de meio minuto. É o que rodar enquanto se mexe em `src/regras/`:
+
+```sh
+npm run regras
+node --test testes/regras/armas.test.ts   # um arquivo só
+```
+
+`testes/regras/palco.ts` monta o pátio a partir de `mapa.json`, que guarda só as colisões. Mexeu no cenário, refaça: `python3 testes/mapa.py grava`. O teste `mapa.py` avisa se você esquecer.
+
+**O jogo, no Chrome.** Os outros testes abrem o jogo com o Playwright. Não precisam de servidor nem de build: a página roda os módulos de `src/` direto do disco, e um erro aponta o arquivo e a linha.
 
 ```sh
 pip install -r testes/requirements.txt   # uma vez, além do npm install
-npm run build && python3 testes/todos.py # os que reprovam sozinhos, uns quinze minutos
+npm run build && python3 testes/todos.py # os que reprovam sozinhos, uns dez minutos
 ```
 
 Reprovam sozinhos, e rodam no GitHub a cada push (`.github/workflows/conferir.yml`):
 
-| Teste                                                  | O que confere                                                          |
-| ------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `construido.py`                                        | O resultado do build abre, começa uma partida e anda                   |
-| `contrato.py`                                          | As 15 armas: pivôs, mira alinhada, recarga completa e volta ao repouso |
-| `partidas.py`                                          | Partidas inteiras entre autômatos, sem erro e sem ninguém fora do mapa |
-| `pausa_e_revanche.py`, `dev_teclado.py`, `dev_abas.py` | Jogar, pausar, acabar e jogar de novo; o menu dev inteiro              |
-| `encontros.py`                                         | Engrenagem que gira por dentro de outra peça e cano que termina no ar  |
-| `vazados.py`                                           | Teto, abajur ou cano que some quando visto por dentro                  |
+| Teste                                                  | O que confere                                                                      |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `construido.py`                                        | O resultado do build abre, começa uma partida e anda                               |
+| `contrato.py`                                          | As 15 armas: pivôs, mira alinhada, recarga completa e volta ao repouso             |
+| `partidas.py`                                          | Partidas inteiras entre autômatos, sem erro e sem ninguém fora do mapa             |
+| `passo_fixo.py`                                        | De 20 a 240 quadros por segundo: a mesma partida, movimento liso e mira sem atraso |
+| `mapa.py`                                              | As colisões que os testes de regras usam são as do jogo                            |
+| `pausa_e_revanche.py`, `dev_teclado.py`, `dev_abas.py` | Jogar, pausar, acabar e jogar de novo; o menu dev inteiro                          |
+| `encontros.py`                                         | Engrenagem que gira por dentro de outra peça e cano que termina no ar              |
+| `vazados.py`                                           | Teto, abajur ou cano que some quando visto por dentro                              |
 
 Qualquer teste falha se a página der erro de JavaScript. Os outros gravam imagens em `testes/saida/` ou imprimem medidas, para olhar:
 

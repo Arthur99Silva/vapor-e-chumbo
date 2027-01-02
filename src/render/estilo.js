@@ -1,10 +1,10 @@
 // Arte estilizada: meia-Lambert, contorno e a separação entre luz do céu e de lâmpada.
 import * as THREE from 'three';
-import {clamp} from '../nucleo/util.js';
+import {clamp} from '../nucleo/util.ts';
+import {HX, HZ, SUN} from '../regras/medidas.ts';
 import {E_MAX, GRADE, luzU, vec} from './luz-dados.js';
 import {AMBAR, ARDOSIA, ARTE_U, arteU} from './arte.js';
 import {renderer, scene, vmScene} from './cena.js';
-import {HX, HZ, SUN} from '../mundo/medidas.js';
 
 // Liga ou desliga uma das três chaves (aOn, sOn, dOn) em todos os materiais, inclusive nos prontos do three.
 export function ligaUni(k, v) {

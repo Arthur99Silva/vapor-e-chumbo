@@ -1,6 +1,6 @@
 // Troca de clima ao vivo: luz, céu, névoa e reflexo.
 import * as THREE from 'three';
-import {PI, TAU} from '../nucleo/util.js';
+import {PI, TAU} from '../nucleo/util.ts';
 import {_s, semeia, sr} from '../nucleo/sorteio.js';
 import {arteU} from './arte.js';
 import {ligaUni} from './estilo.js';

@@ -1,10 +1,10 @@
 // Miniatura da retícula para o menu.
 import * as THREE from 'three';
-import {TAU} from '../nucleo/util.js';
+import {TAU} from '../nucleo/util.ts';
+import {MIRA} from '../regras/armas.ts';
+import {opt} from '../regras/escolhas.ts';
 import {cv} from '../render/textura.js';
-import {MIRA} from '../armas/dados.js';
 import {CORES, reticula} from '../armas/reticulas.js';
-import {opt} from './opcoes.js';
 
 // Miniatura da retícula para o menu.
 const retMini = {};

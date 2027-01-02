@@ -1,20 +1,13 @@
-// Zepelim.
+// Desenho do zepelim.
 import * as THREE from 'three';
-import {clamp, PI, pick, rnd, TAU, V3} from '../nucleo/util.js';
-import {G} from '../nucleo/estado.js';
-import {malha, Painter} from '../render/pintor.js';
-import {scene} from '../render/cena.js';
-import {clear} from '../mundo/colisao.js';
+import {PI, TAU} from '../nucleo/util.ts';
+import {rnd} from '../nucleo/acaso.ts';
+import {CANHAO} from '../regras/zepelim.ts';
+import {malha, Painter} from '../render/pintor.ts';
 import {snd} from '../audio/toca.js';
 import {PA, PN} from '../efeitos/particulas.js';
-import {boomFx, gears} from '../efeitos/tiros.js';
-import {TC} from '../atores/times.js';
 import {cache} from '../atores/cache.js';
-import {enemies} from '../atores/actor.js';
-import {rSph} from '../atores/tiro.js';
-import {explode, shoot} from '../atores/combate.js';
-import {ganha} from '../jogador/premios.js';
-import {hud} from '../ui/hud.js';
+import {TC} from '../atores/times.js';
 
 export const zepGeo = team =>
   cache('zep' + team, () => {
@@ -100,26 +93,11 @@ export const zepGeo = team =>
     return [p.build(), h.build(), q.build()];
   });
 
-export class Zepelim {
-  constructor(team, dono) {
-    Object.assign(this, {
-      team,
-      dono,
-      zep: true,
-      alive: true,
-      hp: 1150,
-      t: 35,
-      a: team ? 0 : PI,
-      pos: V3(0, 21, 0),
-      vel: V3(),
-      cd: 1.5,
-      bu: 0,
-      tgt: null,
-      cai: 0,
-      th: 0,
-    });
+export class VistaZepelim {
+  constructor(e) {
+    this.e = e;
     this.g = new THREE.Group();
-    const [ge, gp, gn] = zepGeo(team);
+    const [ge, gp, gn] = zepGeo(e.team);
     this.g.add(malha(ge));
     this.pr = [-1, 1].map(s => {
       const m = malha(gp);
@@ -128,115 +106,32 @@ export class Zepelim {
       return m;
     });
     this.gn = malha(gn);
-    this.gn.position.set(0, -4.5, -1.2);
+    this.gn.position.copy(CANHAO);
     this.gn.rotation.order = 'YXZ';
     this.g.add(this.gn);
-    scene.add(this.g);
-    G.ent.push(this);
-    this.place();
-    snd('apito', null, 0.7);
+    this.th = 0;
   }
-  place() {
-    const a = this.a,
-      x = Math.cos(a) * 23,
-      z = Math.sin(a) * 12,
-      e = clamp((35 - this.t) / 4, 0, 1),
-      s = clamp(this.t / 4, 0, 1),
-      q = 1 - Math.min(e, s);
-    this.pos.set(x + Math.sign(x || 1) * q * q * 80, 21.5 + q * 14 + Math.sin(G.t * 0.7) * 0.4 - this.cai, z);
-    this.g.position.copy(this.pos);
-    this.g.rotation.set(this.cai * 0.02, -a + PI, Math.sin(G.t * 0.5) * 0.03 + this.cai * 0.03, 'YXZ');
-  }
-  chest(o = V3()) {
-    return o.copy(this.pos).setY(this.pos.y - 3);
-  }
-  hitT(o, d) {
-    const y = this.g.rotation.y,
-      c = Math.cos(-y),
-      s = Math.sin(-y),
-      T = (v, w) => {
-        const x = v.x - (w ? this.pos.x : 0),
-          yy = v.y - (w ? this.pos.y : 0),
-          z = v.z - (w ? this.pos.z : 0);
-        return V3((x * c + z * s) / 2.9, yy / 2.9, (-x * s + z * c) / 9.2);
-      },
-      O = T(o, 1),
-      D = T(d, 0),
-      a = D.lengthSq(),
-      b = O.dot(D),
-      q = O.lengthSq() - 1,
-      e = b * b - a * q;
-    let t = e < 0 ? 1e9 : (-b - Math.sqrt(e)) / a;
-    if (t < 0) t = 1e9;
-    return Math.min(t, rSph(o, d, this.pos.x, this.pos.y - 3.6, this.pos.z, 1.7));
-  }
-  hurt(d, src, wid) {
-    if (this.cai) return;
-    this.hp -= d;
-    if (src && src.isP) hud.marca(false, this.hp <= 0);
-    if (this.hp <= 0) {
-      this.cai = 0.01;
-      this.vq = 0;
-      if (src && src.isP) ganha(200, 'Zeppelin down');
-      hud.avisa('Zeppelin down', `${src ? src.nome : 'Someone'} shot down ${this.team ? 'the enemy' : 'our'} zeppelin`);
-    }
-  }
-  step(dt) {
-    this.t -= dt;
-    for (const p of this.pr) p.rotation.z += dt * 17;
-    this.a += dt * 0.2 * (this.team ? -1 : 1);
+  passo(dt) {
+    const {e, g} = this,
+      p = e.pos;
+    g.position.copy(p);
+    g.rotation.copy(e.rot);
+    for (const h of this.pr) h.rotation.z += dt * 17;
     this.th -= dt;
     if (this.th <= 0) {
       this.th = 0.55;
-      snd('helice', this.pos, 0.5);
+      snd('helice', p, 0.5);
     }
-    if (this.cai) {
-      this.vq += dt * 7;
-      this.cai += this.vq * dt;
-      this.t = Math.max(this.t, 5);
-      const p = this.pos;
+    if (e.cai) {
       if (Math.random() < 0.7) {
         PN.emit(p.x + rnd(-4, 4), p.y, p.z + rnd(-3, 3), 0, 3, 0, 2.4, 2, 6, 0x2b2420, 0.8, -0.5, 0.5);
         PA.emit(p.x + rnd(-4, 4), p.y - 1, p.z + rnd(-3, 3), 0, 1, 0, 0.6, 2.4, 0.4, 0xff7a22, 1.6);
       }
-      if (this.pos.y < 6) {
-        explode(V3(this.pos.x, 1, this.pos.z), 7, 100, null, 'zepelim');
-        boomFx(V3(this.pos.x + 4, 3, this.pos.z), 6);
-        gears(this.pos, 40, 10);
-        return this.fora();
-      }
-      return this.place();
+    } else if (e.hp < 500 && Math.random() < 0.3)
+      PN.emit(p.x, p.y + 1, p.z, 0, 2, 0, 2, 1.4, 4, 0x3a302a, 0.6, -0.3, 0.5);
+    if (e.tgt) {
+      const c = e.tgt.pos.clone().sub(e.boca());
+      this.gn.rotation.set(Math.atan2(c.y, Math.hypot(c.x, c.z)), Math.atan2(-c.x, -c.z) - g.rotation.y, 0);
     }
-    if (this.t <= 0) return this.fora();
-    this.place();
-    if (this.hp < 500 && Math.random() < 0.3)
-      PN.emit(this.pos.x, this.pos.y + 1, this.pos.z, 0, 2, 0, 2, 1.4, 4, 0x3a302a, 0.6, -0.3, 0.5);
-    this.cd -= dt;
-    const m = this.gn.getWorldPosition(V3());
-    if (this.cd <= 0) {
-      if (this.bu <= 0) {
-        const L = enemies(this.team).filter(t => clear(m, t.chest()) || clear(m, t.eye()));
-        this.tgt = L.length ? pick(L) : null;
-        this.bu = this.tgt ? 9 : 0;
-        this.cd = this.tgt ? 0.25 : 0.5;
-      } else if (this.tgt && this.tgt.alive) {
-        this.bu--;
-        this.cd = this.bu ? 0.1 : 1.35;
-        const c = this.tgt.chest().sub(m).normalize(),
-          s = 0.024,
-          d = c.add(V3(rnd(-s, s), rnd(-s, s), rnd(-s, s))).normalize();
-        shoot(this.dono, 'zepW', m, d, m.clone().addScaledVector(d, 1.6));
-        PA.emit(m.x + d.x * 2, m.y + d.y * 2, m.z + d.z * 2, 0, 0, 0, 0.08, 1.4, 2, 0xffb050, 3);
-        snd('gat', m, 1.3);
-      } else this.bu = 0;
-    }
-    if (this.tgt) {
-      const c = this.tgt.pos.clone().sub(m);
-      this.gn.rotation.set(Math.atan2(c.y, Math.hypot(c.x, c.z)), Math.atan2(-c.x, -c.z) - this.g.rotation.y, 0);
-    }
-  }
-  fora() {
-    this.alive = false;
-    scene.remove(this.g);
   }
 }

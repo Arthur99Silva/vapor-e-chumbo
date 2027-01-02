@@ -1,10 +1,11 @@
 // Cena da arma em primeira pessoa: um nó por pivô da ficha.
 import * as THREE from 'three';
-import {PI, V3} from '../nucleo/util.js';
+import {PI, V3} from '../nucleo/util.ts';
+import {MIRA} from '../regras/armas.ts';
 import {matGun} from '../render/materiais.js';
-import {Painter} from '../render/pintor.js';
-import {MIRA} from './dados.js';
-import {gun, PECAS} from './ficha.js';
+import {Painter} from '../render/pintor.ts';
+import {gun} from './monta-arma.js';
+import {PECAS} from './ficha.ts';
 import {CARGA1, inspecao, qE, RECARGA, saque} from './trilhas.js';
 import {optica} from './miras.js';
 import {vidroMat} from './reticulas.js';

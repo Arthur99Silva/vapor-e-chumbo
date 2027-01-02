@@ -1,6 +1,6 @@
 // Mapa de ambiente para os reflexos.
 import * as THREE from 'three';
-import {TAU} from '../nucleo/util.js';
+import {TAU} from '../nucleo/util.ts';
 import {sr} from '../nucleo/sorteio.js';
 import {renderer, scene, skyMat, vmScene} from './cena.js';
 

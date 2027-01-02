@@ -1,8 +1,8 @@
 // Teto da fundição.
 import * as THREE from 'three';
-import {PI} from '../nucleo/util.js';
+import {PI} from '../nucleo/util.ts';
 import {_s, semeia, sr} from '../nucleo/sorteio.js';
-import {HZ} from './medidas.js';
+import {HZ} from '../regras/medidas.ts';
 import {prop, tb} from './pecas.js';
 import {det} from './engrenagens.js';
 

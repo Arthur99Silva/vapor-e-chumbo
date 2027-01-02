@@ -1,8 +1,8 @@
 // Enfeites leves que contam história, todos sem colisão.
 import * as THREE from 'three';
-import {lerp, PI, TAU} from '../nucleo/util.js';
+import {lerp, PI, TAU} from '../nucleo/util.ts';
 import {_s, semeia, spick, sr} from '../nucleo/sorteio.js';
-import {HX, HZ} from './medidas.js';
+import {HX, HZ} from '../regras/medidas.ts';
 import {fogos, glows, grelhas, juntas} from './pontos.js';
 import {mx} from './pecas.js';
 import {det} from './engrenagens.js';

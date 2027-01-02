@@ -1,9 +1,9 @@
 // Carga das gravações e início do áudio.
-import {SONS} from './sons.js';
+import {opt} from '../regras/escolhas.ts';
 import {BUF, mesa, somCarga} from './mesa.js';
 import {nz} from './sintese.js';
 import {climaSom, montaLugar} from './lugar.js';
-import {opt} from '../ui/opcoes.js';
+import {SONS} from './sons.js';
 
 let somP = null;
 

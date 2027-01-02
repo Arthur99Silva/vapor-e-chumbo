@@ -1,7 +1,7 @@
 // Névoa de altura e sol na névoa, por cima da do three.js. A ordem dos dois blocos importa: o segundo mexe no texto do primeiro.
 import * as THREE from 'three';
+import {SUN} from '../regras/medidas.ts';
 import {ARTE_U, arteU, BRASA, NEBLINA, SEPIA} from './arte.js';
-import {SUN} from '../mundo/medidas.js';
 
 {
   // névoa de altura: soma exata de uma densidade que cai com a altura, entre a câmera e o ponto; mais grossa sobre os trilhos

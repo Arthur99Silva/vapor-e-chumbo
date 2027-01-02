@@ -1,20 +1,13 @@
-// Barris de vapor, que explodem com tiro.
+// Desenho dos barris de vapor. Onde estão e quanto aguentam fica em regras/barris.ts.
 import * as THREE from 'three';
-import {TAU} from '../nucleo/util.js';
-import {_m4} from '../nucleo/rascunho.js';
+import {_m4} from '../nucleo/rascunho.ts';
+import {TAU} from '../nucleo/util.ts';
+import {barrels} from '../regras/barris.ts';
+import {quando} from '../regras/eventos.ts';
 import {matProp} from '../render/materiais.js';
-import {AL_MAPA, comAlias} from '../render/paleta.js';
-import {Painter} from '../render/pintor.js';
+import {AL_MAPA, comAlias} from '../render/paleta.ts';
+import {Painter} from '../render/pintor.ts';
 import {scene} from '../render/cena.js';
-import {addCyl} from './colisao.js';
-
-export const barrels = [];
-
-export function barrel(x, z, y = 0) {
-  const c = addCyl(x, z, 0.34, y, y + 1.02);
-  c.barrel = barrels.length;
-  barrels.push({x, y, z, c, hp: 45, alive: true});
-}
 
 let barrelMesh = null;
 
@@ -39,24 +32,17 @@ export function montaBarris() {
   barrelMesh.castShadow = barrelMesh.receiveShadow = true;
   barrelMesh.frustumCulled = false;
   scene.add(barrelMesh);
-  resetBarrels();
+  poeTodos();
 }
 
-export function resetBarrels() {
-  barrels.forEach((b, i) => {
-    b.hp = 45;
-    b.alive = true;
-    b.c.off = false;
-    _m4.makeTranslation(b.x, b.y, b.z);
-    barrelMesh.setMatrixAt(i, _m4);
-  });
+function poeTodos() {
+  barrels.forEach((b, i) => barrelMesh.setMatrixAt(i, _m4.makeTranslation(b.x, b.y, b.z)));
   barrelMesh.instanceMatrix.needsUpdate = true;
 }
 
-export function killBarrel(i) {
-  barrels[i].alive = false;
-  barrels[i].c.off = true;
-  _m4.makeScale(0, 0, 0);
-  barrelMesh.setMatrixAt(i, _m4);
+quando('barris', poeTodos);
+
+quando('barril', ({i}) => {
+  barrelMesh.setMatrixAt(i, _m4.makeScale(0, 0, 0));
   barrelMesh.instanceMatrix.needsUpdate = true;
-}
+});

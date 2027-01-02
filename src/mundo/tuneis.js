@@ -1,10 +1,10 @@
 // Bocas de túnel, becos e canos de fachada.
 import * as THREE from 'three';
-import {clamp, lerp, PI, suave, TAU} from '../nucleo/util.js';
+import {clamp, lerp, PI, suave, TAU} from '../nucleo/util.ts';
 import {_s, semeia, spick, sr} from '../nucleo/sorteio.js';
+import {HX, HZ} from '../regras/medidas.ts';
+import {addBox} from '../regras/colisao.ts';
 import {luz} from '../render/lampadas.js';
-import {HX, HZ} from './medidas.js';
-import {addBox} from './colisao.js';
 import {glows} from './pontos.js';
 import {crate, mx, pipe, prop, tb, wallLamp} from './pecas.js';
 import {det} from './engrenagens.js';

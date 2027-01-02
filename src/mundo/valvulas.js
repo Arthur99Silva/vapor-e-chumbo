@@ -1,18 +1,18 @@
 // Válvulas de alívio: um tiro solta o jato.
 import * as THREE from 'three';
-import {clamp, rnd, TAU, V3} from '../nucleo/util.js';
-import {_m4, _q, _up, _v1, _v2} from '../nucleo/rascunho.js';
-import {G} from '../nucleo/estado.js';
+import {clamp, TAU, V3} from '../nucleo/util.ts';
+import {rnd} from '../nucleo/acaso.ts';
+import {_m4, _q, _up, _v1, _v2} from '../nucleo/rascunho.ts';
+import {addBox} from '../regras/colisao.ts';
+import {VALV} from '../regras/valvulas.ts';
 import {matProp} from '../render/materiais.js';
-import {Painter} from '../render/pintor.js';
+import {Painter} from '../render/pintor.ts';
 import {scene} from '../render/cena.js';
-import {addBox} from './colisao.js';
 import {prop} from './pecas.js';
-import {_ez, det, VALV, ZE} from './engrenagens.js';
+import {_ez, det, ZE} from './engrenagens.js';
 import {chapaParede} from './cartazes.js';
 import {snd} from '../audio/toca.js';
-import {PN, spark} from '../efeitos/particulas.js';
-import {hud} from '../ui/hud.js';
+import {PN} from '../efeitos/particulas.js';
 
 // Volante de registro (roda vermelha com raios), virado para a direção n.
 export function volante(P, r, x, y, z, nx, nz, s = 'iron') {
@@ -28,8 +28,10 @@ export function volante(P, r, x, y, z, nx, nz, s = 'iron') {
 }
 
 let volM = null;
+const giro = [], // ângulo de cada roda, e quanto falta para o jato chiar de novo
+  chia = [];
 
-/* Válvula de alívio: um tiro nela solta um jato por 7 s. Queima e cega o time adversário de quem abriu. */
+/* Válvula de alívio. O que o jato faz fica em regras/valvulas.ts. */
 export function valvula(x, z, nx, nz, y = 0, baixa = 0) {
   // latão e vermelho de verdade: precisa ser vista de longe
   const i = VALV.length,
@@ -88,8 +90,9 @@ export function valvula(x, z, nx, nz, y = 0, baixa = 0) {
     py: y,
     t: 0,
     pr: -99,
-    a: 0,
   });
+  giro.push(0);
+  chia.push(0);
   chapaParede(6, x - tx * 0.58, baixa ? y + 0.5 : y + 1.5, z - tz * 0.58, nx, nz, 0.5, 0.5);
 }
 
@@ -108,39 +111,18 @@ function giraVolantes(f) {
   for (const v of VALV) if (v.t > 0) m = true;
   if (!m) return;
   VALV.forEach((v, i) => {
-    _q.setFromAxisAngle(_up, Math.atan2(v.nx, v.nz)).multiply(_ez.setFromAxisAngle(ZE, v.a));
+    _q.setFromAxisAngle(_up, Math.atan2(v.nx, v.nz)).multiply(_ez.setFromAxisAngle(ZE, giro[i]));
     _m4.compose(_v1.set(v.x, v.y, v.z), _q, _v2.set(1, 1, 1));
     volM.setMatrixAt(i, _m4);
   });
   volM.instanceMatrix.needsUpdate = true;
 }
 
-export function abreValvula(i, a) {
-  const v = VALV[i];
-  if (!v || v.t > 0 || G.t < v.pr || !a || G.estado !== 'jogo') return;
-  v.t = 7;
-  v.pr = G.t + 20;
-  G.nuvem.push({
-    p: V3(v.jx + v.nx * 1.7, v.py, v.jz + v.nz * 1.7),
-    a,
-    r: 2.9,
-    t: 7,
-    k: 0.25,
-    dano: 11,
-    wid: 'valvula',
-    v,
-  });
-  snd('valvula', V3(v.x, v.y, v.z), 1.3);
-  snd('encaixe', V3(v.x, v.y, v.z), 1);
-  spark(v.x, v.y, v.z, 10, 4);
-  if (a.isP) hud.nota('Valve open: the jet burns and blinds enemies');
-}
-
-export function stepValvulas(dt) {
-  for (const v of VALV) {
-    if (v.t <= 0) continue;
-    v.t -= dt;
-    v.a += dt * 9 * clamp(v.t - 5, 0, 1);
+/** Jatos abertos: vapor, chiado e a roda que gira ao abrir. */
+export function stepJatos(dt) {
+  VALV.forEach((v, i) => {
+    if (v.t <= 0) return;
+    giro[i] += dt * 9 * clamp(v.t - 5, 0, 1);
     if (Math.random() < dt * 70) {
       const s = rnd(4, 8);
       PN.emit(
@@ -159,11 +141,11 @@ export function stepValvulas(dt) {
         1.9,
       );
     }
-    v.s = (v.s || 0) - dt;
-    if (v.s <= 0) {
-      v.s = 1.6;
+    chia[i] -= dt;
+    if (chia[i] <= 0) {
+      chia[i] = 1.6;
       if (v.t > 1.5) snd('chiado', V3(v.jx, v.jy, v.jz), 1.2);
     }
-  }
+  });
   giraVolantes(false);
 }

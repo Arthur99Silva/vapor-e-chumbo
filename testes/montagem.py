@@ -26,7 +26,7 @@ COLA = (
 """
 )
 JS = """async()=>{const S=D.scene;S.updateMatrixWorld(true);const T=[],H=[];const put=(g,M,o)=>{const p=g.attributes.position,x=g.index,n=x?x.count:p.count,a=new Float32Array(n*3),v=D.V3();for(let i=0;i<n;i++){v.fromBufferAttribute(p,x?x.getX(i):i);if(M)v.applyMatrix4(M);a[i*3]=v.x;a[i*3+1]=v.y;a[i*3+2]=v.z}T.push(a);H.push({...o,n:n/3})};
- const E=[];for(const t of [0,1]){const n0=S.children.length;new D.Sentinela(t,D.P,D.V3(200+t*9,0,200),0);new D.Zepelim(t);new D.Coruja(t);for(const o of S.children.slice(n0)){o.traverse(m=>{m.userData.ent=E.length});E.push(1)}} S.updateMatrixWorld(true); for(const k in D.GRAN)D.grenadeGeo(k);
+ const E=[];for(const t of [0,1]){const n0=S.children.length;new D.Sentinela(t,D.P,D.V3(200+t*9,0,200),0);new D.Zepelim(t);new D.Coruja(t);D.stepSeries(0);for(const o of S.children.slice(n0)){o.traverse(m=>{m.userData.ent=E.length});E.push(1)}} S.updateMatrixWorld(true); for(const k in D.GRAN)D.grenadeGeo(k);
  const OT=[];for(const id of [...D.PRIM,...D.SEC]){const d=D.montaGun(id),ms=D.SEC.includes(id)?['ferro']:D.MIRAS_DE[id];for(const m of ms){if(m==='ferro')continue;const q=D.optica(m);OT.push([id,m,d.piv.rail.em]);put(d.geo.body,null,{t:'corpoArma',w:id,i:m});const M=new (d.geo.body.boundingSphere.center.constructor)();const g=q.geo.clone();g.translate(0,d.piv.rail.em[0],d.piv.rail.em[1]);put(g,null,{t:'mira',w:id,i:m})}}
  const wp=D.prop.__w,wd=D.det.__w; Z.p.forEach((q,i)=>put(q.g,null,{t:'peca',w:q.w===wp?'prop':q.w===wd?'det':q.w,i,s:q.s}));
  const fora=new Set(); for(const a of D.A)a.man&&a.man.root.traverse(o=>fora.add(o)); const resto=[];

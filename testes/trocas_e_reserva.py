@@ -88,7 +88,7 @@ async def sem(pad):
 async def main():
     await trocas()
     await baixa()
-    await sem(['arma-', 'armas-'])
+    await sem(['http://g.local/arma-', 'http://g.local/armas-'])  # só os modelos, não os módulos com nome parecido
 
 
 asyncio.run(main())

@@ -26,6 +26,7 @@ jobs:
           python-version: '3.13'
       - run: npm ci
       - run: npm run lint
+      - run: npm run regras # a partida inteira, sem navegador
       - run: npm run build # para se algum módulo importar em círculo
       - uses: actions/upload-artifact@v7
         with:

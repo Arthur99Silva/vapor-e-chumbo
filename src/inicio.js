@@ -1,11 +1,11 @@
 // Carrega tudo, monta o mundo e liga o laço.
-import {$} from './nucleo/util.js';
+import {$} from './nucleo/dom.js';
+import {buildNav} from './regras/navegacao.ts';
 import {renderer} from './render/cena.js';
 import {ligaClima, montaReflexos} from './render/clima.js';
 import {qualidade} from './render/imagem.js';
 import {carregaMaos} from './armas/maos.js';
 import {buildWorld} from './mundo/monta.js';
-import {buildNav} from './mundo/navegacao.js';
 import {buildMapImg} from './mundo/mapa.js';
 import {initFx} from './efeitos/tiros.js';
 import {carregaSoldados} from './atores/soldados.js';
@@ -16,7 +16,6 @@ import {menuUI} from './ui/menu.js';
 import {quadro} from './laco.js';
 import {aquece} from './aquece.js';
 import './armas/fichas/todas.js';
-import './series/automatos.js';
 import './entrada.js';
 import './dev/todos.js';
 

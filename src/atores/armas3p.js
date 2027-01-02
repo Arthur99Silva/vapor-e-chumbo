@@ -1,15 +1,16 @@
 // Armas na mão dos soldados.
 import * as THREE from 'three';
-import {AL_MIRA, comAlias} from '../render/paleta.js';
-import {leve, Painter} from '../render/pintor.js';
+import {miraDe} from '../regras/armas.ts';
+import {opt} from '../regras/escolhas.ts';
+import {AL_MIRA, comAlias} from '../render/paleta.ts';
+import {leve, Painter} from '../render/pintor.ts';
 import {bytesDaImagem, carregaImg, compoeTex, matAssado} from '../render/assado.js';
-import {miraDe} from '../armas/dados.js';
-import {ARSENAL, montaGun, pecas, PECAS} from '../armas/ficha.js';
+import {ARSENAL, PECAS} from '../armas/ficha.ts';
+import {montaGun, pecas} from '../armas/monta-arma.js';
 import {OPTICA} from '../armas/miras.js';
 import {leArma} from '../armas/modelos.js';
-import {cache} from './cache.js';
 import {ARMA_H, ATLAS} from '../armas/dados-malhas.js';
-import {opt} from '../ui/opcoes.js';
+import {cache} from './cache.js';
 
 /* Armas na mão dos soldados: as mesmas malhas, montadas em repouso, com um atlas só: células de 512 px na ordem abaixo, numa grade quadrada que cresce com a lista. A ordem fica em src/dados/armas.json, lida também por blender/empacota.py. */
 export const TP = {

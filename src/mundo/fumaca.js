@@ -1,6 +1,6 @@
 // Colunas de fumaça das chaminés.
 import * as THREE from 'three';
-import {TAU} from '../nucleo/util.js';
+import {TAU} from '../nucleo/util.ts';
 import {sr} from '../nucleo/sorteio.js';
 import {cv} from '../render/textura.js';
 import {scene} from '../render/cena.js';

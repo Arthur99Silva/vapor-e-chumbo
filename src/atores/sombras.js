@@ -1,11 +1,11 @@
 // Sombra de contato nos pés.
 import * as THREE from 'three';
-import {clamp, PI} from '../nucleo/util.js';
-import {_m4} from '../nucleo/rascunho.js';
-import {A} from '../nucleo/estado.js';
+import {clamp, PI} from '../nucleo/util.ts';
+import {_m4} from '../nucleo/rascunho.ts';
+import {A} from '../regras/estado.ts';
+import {ray} from '../regras/colisao.ts';
 import {cv, toTex} from '../render/textura.js';
 import {scene} from '../render/cena.js';
-import {ray} from '../mundo/colisao.js';
 import {DEV} from '../dev/estado.js';
 
 // Sombra de contato sob os pés de cada soldado (a do sol é projetada; esta existe também dentro dos galpões).
@@ -38,14 +38,23 @@ export const pes = (() => {
   return m;
 })();
 
-export function sombraPes() {
+/** k: fração do caminho entre os dois últimos passos, para a sombra andar junto com o boneco. */
+export function sombraPes(k = 1) {
   let n = 0;
   for (const a of DEV.L.length ? DEV.L.concat(A) : A)
     if (!a.isP && a.alive && n < 16) {
       const h = ray(a.pos.x, a.pos.y + 0.5, a.pos.z, 0, -1, 0, 3) - 0.5,
-        k = clamp(1 - h * 0.8, 0, 1);
-      if (k > 0.05) {
-        _m4.makeScale(k, 1, k).setPosition(a.pos.x, a.pos.y - h + 0.025, a.pos.z);
+        t = clamp(1 - h * 0.8, 0, 1),
+        e = a.man && a.man.root.entre,
+        volta = e ? 1 - k : 0;
+      if (t > 0.05) {
+        _m4
+          .makeScale(t, 1, t)
+          .setPosition(
+            a.pos.x - (e ? (e.ate[12] - e.de[12]) * volta : 0),
+            a.pos.y - h + 0.025,
+            a.pos.z - (e ? (e.ate[14] - e.de[14]) * volta : 0),
+          );
         pes.setMatrixAt(n++, _m4);
       }
     }

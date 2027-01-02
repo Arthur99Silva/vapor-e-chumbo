@@ -1,9 +1,9 @@
 // Adereços fundidos por região, para a câmera descartar o que não vê.
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {_v1} from '../nucleo/rascunho.js';
-import {G, P} from '../nucleo/estado.js';
+import {_v1} from '../nucleo/rascunho.ts';
+import {G, P} from '../regras/estado.ts';
 import {matProp} from '../render/materiais.js';
-import {malha} from '../render/pintor.js';
+import {malha} from '../render/pintor.ts';
 import {camera, scene} from '../render/cena.js';
 import {q} from '../render/qualidade.js';
 import {prop} from './pecas.js';

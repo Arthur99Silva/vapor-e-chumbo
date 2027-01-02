@@ -1,7 +1,7 @@
 // Corpos das miras acopláveis.
-import {TAU} from '../nucleo/util.js';
-import {AL_MIRA, comAlias} from '../render/paleta.js';
-import {Painter} from '../render/pintor.js';
+import {TAU} from '../nucleo/util.ts';
+import {AL_MIRA, comAlias} from '../render/paleta.ts';
+import {Painter} from '../render/pintor.ts';
 
 /* Corpos das miras acopláveis: origem no trilho. eixo: altura da linha de visada; vidro: z da lente traseira. */
 export const OPTICA = {

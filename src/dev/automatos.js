@@ -1,9 +1,19 @@
 // Menu dev: autômatos e regras da partida.
-import {A, G, P} from '../nucleo/estado.js';
-import {W} from '../armas/dados.js';
-import {nasceBot} from '../atores/bots.js';
-import {opt} from '../ui/opcoes.js';
+import {A, G, P} from '../regras/estado.ts';
+import {W} from '../regras/armas.ts';
+import {nasceBot} from '../regras/automatos.ts';
+import {opt} from '../regras/escolhas.ts';
+import {ajustes} from '../regras/ajustes.ts';
 import {DEV} from './estado.js';
+
+// As regras leem estes ajustes; quem manda neles é o menu.
+Object.defineProperties(ajustes, {
+  bots: {get: () => DEV.bots},
+  fora: {get: () => DEV.fora},
+  fantasma: {get: () => !!DEV.fantasma || DEV.cam !== 'jogador'},
+  intocavel: {get: () => !!DEV.protege()},
+  semFim: {get: () => !!DEV.semFim},
+});
 
 /* Autômatos */
 DEV.ajustaBots = () => {

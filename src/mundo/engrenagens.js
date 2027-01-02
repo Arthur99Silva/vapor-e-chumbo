@@ -1,16 +1,15 @@
 // Trens de engrenagens que giram na razão certa.
 import * as THREE from 'three';
-import {PI, TAU, V3} from '../nucleo/util.js';
-import {_m4, _q, _up, _v1} from '../nucleo/rascunho.js';
+import {PI, TAU, V3} from '../nucleo/util.ts';
+import {_m4, _q, _up, _v1} from '../nucleo/rascunho.ts';
 import {matProp} from '../render/materiais.js';
-import {linCol, Painter} from '../render/pintor.js';
+import {linCol, Painter} from '../render/pintor.ts';
 import {scene} from '../render/cena.js';
 import {prop} from './pecas.js';
 
 /* det: miudezas que não projetam sombra e somem de longe. prop: o que tem volume e faz sombra. */
 export const det = new Painter(),
   ENG = {},
-  VALV = [],
   pedacos = [];
 
 const EC = {latao: 0xb28440, aco: 0x7a8286, cobre: 0x7a543f, ferro: 0x43494c};

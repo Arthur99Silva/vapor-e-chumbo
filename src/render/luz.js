@@ -1,12 +1,12 @@
 // Luz pré-calculada: atlas das paredes, chão e volume de ar.
 import * as THREE from 'three';
-import {clamp, V3} from '../nucleo/util.js';
+import {clamp, V3} from '../nucleo/util.ts';
+import {HX, HZ} from '../regras/medidas.ts';
 import {E_MAX, GRADE, LM_W, LMR, luzU} from './luz-dados.js';
 import {arteU} from './arte.js';
 import {sombrioJS} from './estilo.js';
 import {hemi, reserva} from './cena.js';
 import {CLIMA} from './climas.js';
-import {HX, HZ} from '../mundo/medidas.js';
 import {WB} from '../mundo/pecas.js';
 import dados from '../dados/luz.json' with {type: 'json'}; // assinatura da geometria usada no cálculo
 

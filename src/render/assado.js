@@ -1,7 +1,7 @@
 // Carga do que vem assado do Blender: malhas empacotadas em imagem e texturas.
 import * as THREE from 'three';
 import {contorno, estilo, ligaLuz} from './estilo.js';
-import {linCol} from './pintor.js';
+import {linCol} from './pintor.ts';
 import {renderer} from './cena.js';
 
 export const carregaImg = async (f, op = {colorSpaceConversion: 'none', premultiplyAlpha: 'none'}) => {

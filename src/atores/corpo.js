@@ -1,6 +1,6 @@
 // Corpo de um soldado: ossos, membros e quedas.
 import * as THREE from 'three';
-import {clamp, V3} from '../nucleo/util.js';
+import {clamp, V3} from '../nucleo/util.ts';
 import {qE} from '../armas/trilhas.js';
 import {ORDEM_OSSO, PAI_OSSO, REL, REP} from './esqueleto.js';
 import {JUN} from './dados-malhas.js';

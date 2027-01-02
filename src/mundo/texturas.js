@@ -1,5 +1,5 @@
 // Texturas do cenário: pedra, tijolo, ferro, madeira, fachadas e telhado.
-import {TAU} from '../nucleo/util.js';
+import {TAU} from '../nucleo/util.ts';
 import {semeia, spick, sr} from '../nucleo/sorteio.js';
 import {blot, escorre, tex} from '../render/textura.js';
 

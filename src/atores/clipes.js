@@ -1,5 +1,5 @@
 // Clipes de animação e a mistura entre eles.
-import {clamp} from '../nucleo/util.js';
+import {clamp} from '../nucleo/util.ts';
 import {CL, CME, CQA, NC} from './esqueleto.js';
 import {Corpo, QUEDAS} from './corpo.js';
 import {ANIMA_H} from './dados-malhas.js';

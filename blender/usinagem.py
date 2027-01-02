@@ -396,7 +396,7 @@ def placa_nome(p, recs, nome):
     texto(p, nome, H_ * 0.78, 'tinta', (x - 0.0022, y - h * 0.02, z + d * 0.02), R)
 
 
-# ── operações: os parâmetros são os do Painter, em src/render/pintor.js; None na gravação vale o padrão daqui
+# ── operações: os parâmetros são os do Painter, em src/render/pintor.ts; None na gravação vale o padrão daqui
 OPS = {}
 
 

@@ -1,10 +1,10 @@
 // Detalhes do pátio, prédio a prédio.
-import {clamp, PI, suave, TAU} from '../nucleo/util.js';
+import {clamp, PI, suave, TAU} from '../nucleo/util.ts';
 import {semeia, sr} from '../nucleo/sorteio.js';
-import {Painter} from '../render/pintor.js';
+import {HX, HZ} from '../regras/medidas.ts';
+import {addBox, addCyl, COL} from '../regras/colisao.ts';
+import {Painter} from '../render/pintor.ts';
 import {scene} from '../render/cena.js';
-import {HX, HZ} from './medidas.js';
-import {addBox, addCyl, COL} from './colisao.js';
 import {movers} from './pontos.js';
 import {mx, prop} from './pecas.js';
 import {det, trem} from './engrenagens.js';

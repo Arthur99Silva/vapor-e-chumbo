@@ -1,14 +1,13 @@
 // Menu dev: vitrine dos soldados.
-import {damp, V3} from '../nucleo/util.js';
+import {damp, V3} from '../nucleo/util.ts';
+import {CLS_PADRAO, W} from '../regras/armas.ts';
+import {ray} from '../regras/colisao.ts';
+import {Actor} from '../regras/ator.ts';
 import {scene} from '../render/cena.js';
-import {CLS_PADRAO, W} from '../armas/dados.js';
-import {ray} from '../mundo/colisao.js';
 import {snd} from '../audio/toca.js';
 import {PA} from '../efeitos/particulas.js';
 import {QUEDAS} from '../atores/corpo.js';
 import {Man} from '../atores/man.js';
-import {Actor} from '../atores/actor.js';
-import {_mz} from '../atores/bots.js';
 import {DEV} from './estado.js';
 import {FOCO, LUGARES, QUEDA} from './dados.js';
 
@@ -134,11 +133,11 @@ DEV.anima = (a, dt) => {
     a.rl = u < 1 ? Math.max(0.001, u) : 0;
   } else a.rl = 0;
   if (n === 'arremessar') {
-    if (!(a.arr > 0) && a.ta > 1.5) {
-      a.arr = 0.001;
+    if (!(m.arr > 0) && a.ta > 1.5) {
+      m.arr = 0.001;
       a.ta = 0;
     }
-  } else a.arr = 0;
+  } else m.arr = 0;
   if (n === 'pular') {
     const u = a.ta % 1.7;
     if (u < 0.9) {
@@ -156,7 +155,7 @@ DEV.anima = (a, dt) => {
     if (a.cd <= 0) {
       a.cd = Math.max(60 / w.rpm, 0.09);
       m.rec = 1;
-      const p = m.muzzle(_mz);
+      const p = m.muzzle(V3());
       PA.emit(p.x, p.y, p.z, 0, 0, 0, 0.06, 0.5, 0.7, w.cor || 0xffb050, 3);
       if (DEV.L.length === 1) snd(w.som, p.clone(), 0.4);
     }

@@ -1,10 +1,10 @@
 // Peças básicas do cenário: blocos, canos, lampiões, escadas, caixotes e tanques.
 import * as THREE from 'three';
-import {lerp, PI, TAU, V3} from '../nucleo/util.js';
-import {Painter} from '../render/pintor.js';
+import {lerp, PI, TAU, V3} from '../nucleo/util.ts';
+import {addBox, addCyl} from '../regras/colisao.ts';
+import {Painter} from '../render/pintor.ts';
 import {scene} from '../render/cena.js';
 import {luz} from '../render/lampadas.js';
-import {addBox, addCyl} from './colisao.js';
 import {chimneys, glows, spinners} from './pontos.js';
 
 export const TILE = {cobble: 3.4, brick: 2.6, iron: 2, wood: 1.6, roof: 2.4, fac1: 8, fac2: 8, stone: 3};

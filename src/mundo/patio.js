@@ -1,15 +1,15 @@
 // O pátio: piso, prédios, trilhos, passarelas e a locomotiva.
 import * as THREE from 'three';
-import {lerp, PI, TAU} from '../nucleo/util.js';
+import {lerp, PI, TAU} from '../nucleo/util.ts';
 import {semeia, spick, sr} from '../nucleo/sorteio.js';
-import {AL_MAPA, comAlias} from '../render/paleta.js';
+import {HX, HZ} from '../regras/medidas.ts';
+import {addBox, addCyl} from '../regras/colisao.ts';
+import {barrel} from '../regras/barris.ts';
+import {AL_MAPA, comAlias} from '../render/paleta.ts';
 import {reserva, scene} from '../render/cena.js';
 import {luz} from '../render/lampadas.js';
-import {HX, HZ} from './medidas.js';
-import {addBox, addCyl} from './colisao.js';
 import {chimneys, glows, vents} from './pontos.js';
 import {chimney, crate, lamp, mx, pipe, prop, rail, spinGear, stairs, stairsX, tank, tb, wallLamp} from './pecas.js';
-import {barrel} from './barris.js';
 import {tetoFundicao} from './fundicao.js';
 import {maquinas} from './maquinas.js';
 import {clockTower} from './relogio.js';

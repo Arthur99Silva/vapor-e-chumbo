@@ -1,18 +1,20 @@
 // Cápsulas ejetadas.
 import * as THREE from 'three';
-import {lerp, PI, rnd, suave, V3} from '../nucleo/util.js';
-import {_qm, _v1, _v2, EIXO_X} from '../nucleo/rascunho.js';
-import {P} from '../nucleo/estado.js';
+import {lerp, PI, suave, V3} from '../nucleo/util.ts';
+import {rnd} from '../nucleo/acaso.ts';
+import {_qm, _v1, _v2, EIXO_X} from '../nucleo/rascunho.ts';
+import {P} from '../regras/estado.ts';
+import {dirOf} from '../regras/ator.ts';
 import {matGun} from '../render/materiais.js';
-import {Painter} from '../render/pintor.js';
+import {Painter} from '../render/pintor.ts';
 import {camera, vmCam, vmScene} from '../render/cena.js';
-import {ARSENAL} from '../armas/ficha.js';
+import {ARSENAL} from '../armas/ficha.ts';
 import {debris} from '../efeitos/tiros.js';
-import {dirOf} from '../atores/actor.js';
 import {vm} from './vm.js';
 
 /* Cápsulas: saem da janela da própria arma, no espaço dela, e passam para o mundo quando já estão longe da mão. */
 const CAPS = {L: [], geo: {}};
+vm.capsulas = [];
 
 function capsulaGeo(id) {
   if (CAPS.geo[id]) return CAPS.geo[id];
@@ -72,6 +74,7 @@ export function ejeta(n) {
       const m = new THREE.Mesh(CAPS.geo.x, matGun);
       m.frustumCulled = false;
       vmScene.add(m);
+      vm.capsulas.push(m);
       CAPS.L.push((c = {m, p: V3(), v: V3(), w: V3(), q: new THREE.Quaternion(), t: 0}));
     }
     c.m.geometry = capsulaGeo(f.id);

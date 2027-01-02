@@ -13,6 +13,8 @@ JS = """async([w,TOL,fora])=>{const S=D.SEC.includes(w)?1:0,P=D.P,vm=D.vm,F=D.AR
  const falta=D.faltaPivo(F.pivos); if(falta.length)erro('ficha sem',falta); const G=D.MODELO[w]&&D.MODELO[w].g; if(!G&&!fora)erro('modelo do Blender não carregou');
  const nos={};v.r.traverse(o=>{if(o.name.startsWith('pivot_')){if(nos[o.name])erro('pivô repetido',o.name);nos[o.name]=o}}); for(const k of D.PIVOS)if(!nos['pivot_'+k])erro('cena sem pivot_'+k); O.pivos=Object.keys(nos).length;
  for(const n in D.PECAS){const[g,k]=D.PECAS[n],m=v.partes[g]; if(!fora&&!!v.d.geo[g]!==!!(G&&G[g]))erro('peça',g,'só existe em um dos modelos'); if(!m)continue; if(m.parent!==nos['pivot_'+k])erro('malha',g,'fora de pivot_'+k); if(G&&m.geometry!==G[g])erro('malha',g,'não é a do Blender')}
+ // as regras não leem a ficha: o que as duas dizem do ciclo e da recarga tem que bater
+ if(!fora){if(!!F.ciclo!==!!W.ciclo)erro('ciclo: a ficha e W discordam');const abre=!!(v.tri.k||v.tri.c);if(abre!==!!W.abre)erro('abre: a trilha de recarga e W discordam')}
  // 2. mira: o olho no pivô, e a linha até a massa no eixo da câmera; com cada mira que a arma aceita. A respiração só conta na de ferro: nas lentes o retículo está no infinito
  const graus=(no,z)=>{const p=V(0,0,z).applyMatrix4(no.matrixWorld);return Math.atan2(Math.hypot(p.x,p.y),-p.z)*180/Math.PI}; O.mira=0;O.base=0;
  for(const mi of S?['ferro']:D.MIRAS_DE[w]){if(!S){P.cls.m=mi;D.view(w,mi)} const u=vm.cur,no=u.piv.iron_sight; D.mouse.r=1; passo(100); if(P.ads!==1)erro('não chegou a mirar com',mi); let frente=-.01; if(mi==='ferro'){const g=F.maquina?0:v.d.geo.iron;g.computeBoundingBox();frente=g.boundingBox.min.z+.007-F.pivos.iron_sight.em[2]}
@@ -47,7 +49,7 @@ async def main(ids):
             print('esperava 15 armas, há', len(T))
             mal += 1
         soltas = (
-            [await p.evaluate(FORA, open(f).read()) for f in sorted(glob.glob(RAIZ + '/blender/receitas/*.js'))]
+            [await p.evaluate(FORA, open(f).read()) for f in sorted(glob.glob(RAIZ + '/blender/receitas/*.ts'))]
             if not ids
             else []
         )

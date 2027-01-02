@@ -1,22 +1,24 @@
 // HUD da partida.
-import {$, clamp, damp, esc, PI, TAU, V3} from '../nucleo/util.js';
-import {A, G, keys, mouse, P} from '../nucleo/estado.js';
+import {$, esc} from '../nucleo/dom.js';
+import {clamp, damp, PI, TAU, V3} from '../nucleo/util.ts';
+import {A, G, keys, mouse, P} from '../regras/estado.ts';
+import {CANHOES, GRAN, W} from '../regras/armas.ts';
+import {HX, HZ} from '../regras/medidas.ts';
+import {ray} from '../regras/colisao.ts';
+import {rayActors} from '../regras/raios.ts';
+import {custo, SER} from '../regras/series.ts';
+import {arma} from '../regras/arma-na-mao.ts';
+import {mirP} from '../regras/mira.ts';
+import {classes, opt, serOrd} from '../regras/escolhas.ts';
+import {barragem} from '../regras/barragem.ts';
 import {camera} from '../render/cena.js';
-import {GRAN, W} from '../armas/dados.js';
-import {ARSENAL} from '../armas/ficha.js';
-import {HX, HZ} from '../mundo/medidas.js';
-import {ray} from '../mundo/colisao.js';
+import {ARSENAL} from '../armas/ficha.ts';
 import {mapImg} from '../mundo/mapa.js';
 import {snd} from '../audio/toca.js';
-import {rayActors} from '../atores/tiro.js';
-import {custo, SER} from '../series/dados.js';
 import {vm} from '../jogador/vm.js';
-import {arma} from '../jogador/vista.js';
-import {mirP} from '../jogador/mira.js';
 import {icon} from './icones.js';
 import {ICO} from './fotos.js';
 import {tabela} from './placar.js';
-import {classes, opt, serOrd} from './opcoes.js';
 
 const txt = (e, v) => {
   if (e._v !== v) {
@@ -36,7 +38,10 @@ const MED = {
 };
 
 let sf = 0;
-const alias = {zepW: 'zepelim', sentW: 'sentinela'};
+const alias = {zepW: 'zepelim', sentW: 'sentinela'},
+  nomeDa = (causa, senao) =>
+    (W[causa] || CANHOES[causa] || GRAN[causa] || SER[causa] || {nome: causa === 'valvula' ? 'Steam Valve' : senao})
+      .nome;
 
 // Retículo de quadril: cada família de arma tem o seu desenho, que a ficha escolhe em reticulo. g: abertura da dispersão em pixels; ln, arc, dot: linhas, arco e ponto.
 const RETICULO = {
@@ -175,7 +180,7 @@ export const hud = {
     if ((a && a.isP) || v.isP) d.className = 'eu';
     d.innerHTML =
       (a && a !== v ? n(a) : '') +
-      `<img alt="${esc((W[wid] || GRAN[wid] || SER[wid] || {nome: 'Kill'}).nome)}" src="${ICO[alias[wid] || wid] || ICO.barril}">` +
+      `<img alt="${esc(nomeDa(wid, 'Kill'))}" src="${ICO[alias[wid] || wid] || ICO.barril}">` +
       (hd
         ? '<svg width="17" height="17" viewBox="0 0 40 40" fill="#ff5236"><path d="' +
           MED.head +
@@ -214,7 +219,7 @@ export const hud = {
     this.tq = 5;
     const w = ray(c.x, c.y, c.z, f.x, f.y, f.z, 150),
       d = rayActors(c, f, w, 0).t;
-    txt(b, `${vm.amp.toFixed(vm.amp % 1 > 0.06 && vm.amp % 1 < 0.94 ? 1 : 0)}×`);
+    txt(b, `${P.amp.toFixed(P.amp % 1 > 0.06 && P.amp % 1 < 0.94 ? 1 : 0)}×`);
     txt(t, `${Math.round(d)} m`);
     i.style.setProperty('--v', P.fol * 100 + '%');
     e.classList.toggle('of', !!P.ofeg);
@@ -228,11 +233,11 @@ export const hud = {
     txt($('m-vol'), t > 0 ? `Back in ${Math.ceil(t)}` : 'Click or press Space to return');
   },
   morte(src, wid) {
-    const w = W[wid] || GRAN[wid] || SER[wid] || {nome: 'Pressure Barrel'};
+    const nome = nomeDa(wid, 'Pressure Barrel');
     txt($('m-por'), src && src !== P ? 'You were dismantled by' : 'You dismantled yourself');
-    txt($('m-nome'), src && src !== P ? src.nome : w.nome);
+    txt($('m-nome'), src && src !== P ? src.nome : nome);
     $('m-arma').src = ICO[alias[wid] || wid] || ICO.barril;
-    $('m-arma').alt = w.nome;
+    $('m-arma').alt = nome;
     $('pts').innerHTML = $('aviso').innerHTML = $('medalha').innerHTML = '';
     this.pl = [];
     this.cls();
@@ -243,11 +248,11 @@ export const hud = {
       .map((c, i) => `<button data-c="${i}" aria-pressed="${i === opt.cls}">${i + 1}. ${esc(c.nome)}</button>`)
       .join('');
   },
-  // Mapa da barragem: enquanto está aberto, stepPlayer deixa o mouse para cá. aoMarcar recebe os três pontos.
-  aoMarcar: null,
+  // Mapa da barragem: enquanto está aberto (P.mapa), o mouse move a mira daqui, e não a do jogador.
   mira(on) {
     if (on === !!this.mp) return;
     this.mp = on ? {x: 0, z: 0, L: []} : null;
+    P.mapa = on;
     $('alvos').hidden = !on;
     mouse.dx = mouse.dy = mouse.l = mouse.r = 0;
     if (on) {
@@ -277,13 +282,14 @@ export const hud = {
     if (m.L.length < 3) this.legMapa();
     else {
       P.pr.morteiro--;
-      this.aoMarcar(P, m.L);
+      barragem(P, m.L);
       this.mira(false);
       P.tr = 1;
     }
   },
   step(dt) {
     const jog = G.estado === 'jogo';
+    if (!P.alive) this.volta(P.tResp);
     for (const k of [0, 1]) {
       const e = $('p' + k);
       if (e._v !== undefined && e._v !== G.pts[k] + '' && G.pts[k]) {

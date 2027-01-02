@@ -1,5 +1,5 @@
 // Sons sintetizados, a reserva de quando falta gravação.
-import {rnd} from '../nucleo/util.js';
+import {rnd} from '../nucleo/acaso.ts';
 import {mesa} from './mesa.js';
 
 export function nz(t, dur, fr0, q, g, type, out, fr1) {

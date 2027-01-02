@@ -1,16 +1,14 @@
-// Coruja espiã.
+// Desenho da coruja espiã.
 import * as THREE from 'three';
-import {PI, rnd, TAU, V3} from '../nucleo/util.js';
-import {G} from '../nucleo/estado.js';
-import {Painter} from '../render/pintor.js';
-import {scene} from '../render/cena.js';
-import {snd} from '../audio/toca.js';
+import {PI} from '../nucleo/util.ts';
+import {G} from '../regras/estado.ts';
+import {Painter} from '../render/pintor.ts';
 import {TC} from '../atores/times.js';
 
-export class Coruja {
-  constructor(team) {
-    Object.assign(this, {team, alive: true, t: 25, a: rnd(TAU), pos: V3()});
-    const c = TC[team],
+export class VistaCoruja {
+  constructor(e) {
+    this.e = e;
+    const c = TC[e.team],
       p = new Painter();
     p.sph(0.3, 'brass', 0, 0, 0, 1, 1.25, 0.95)
       .sph(0.24, 'copper', 0, 0.42, -0.05)
@@ -43,24 +41,11 @@ export class Coruja {
       this.g.add(h);
       return [h, s];
     });
-    scene.add(this.g);
-    G.ent.push(this);
-    G.uav[team] = G.t + 25;
-    snd('apito', null, 0.3);
   }
-  step(dt) {
-    this.t -= dt;
-    if (this.t <= 0) {
-      this.alive = false;
-      scene.remove(this.g);
-      return;
-    }
-    this.a += dt * 0.55;
-    const r = 13,
-      y = 11.5 + Math.sin(G.t * 1.3) * 0.6 + Math.max(0, this.t - 23.5, 1.5 - this.t) * 8;
-    this.pos.set(Math.cos(this.a) * r, y, Math.sin(this.a) * r * 0.8);
-    this.g.position.copy(this.pos);
-    this.g.rotation.set(0, -this.a + PI, 0.3, 'YXZ');
+  passo() {
+    const {e, g} = this;
+    g.position.copy(e.pos);
+    g.rotation.set(0, -e.a + PI, 0.3, 'YXZ');
     for (const [w, s] of this.w) w.rotation.z = s * Math.sin(G.t * 9) * 0.55;
   }
 }

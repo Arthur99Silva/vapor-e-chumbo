@@ -1,8 +1,9 @@
 // Partículas: faíscas e vapor.
 import * as THREE from 'three';
-import {lerp, rnd, TAU} from '../nucleo/util.js';
+import {lerp, TAU} from '../nucleo/util.ts';
+import {rnd} from '../nucleo/acaso.ts';
 import {arteU} from '../render/arte.js';
-import {linCol} from '../render/pintor.js';
+import {linCol} from '../render/pintor.ts';
 import {scene} from '../render/cena.js';
 import {puffTex} from '../mundo/fumaca.js';
 

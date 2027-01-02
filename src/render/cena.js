@@ -1,8 +1,8 @@
 // Cena, céu, sol e as duas câmeras: a do mundo e a da arma em primeira pessoa.
 import * as THREE from 'three';
-import {$} from '../nucleo/util.js';
+import {$} from '../nucleo/dom.js';
+import {SUN} from '../regras/medidas.ts';
 import {HASH} from './ruido.js';
-import {FOGC, SUN} from '../mundo/medidas.js';
 import './nevoa.js';
 
 export const renderer = new THREE.WebGLRenderer({canvas: $('c'), antialias: true, powerPreference: 'high-performance'});
@@ -15,7 +15,7 @@ renderer.info.autoReset = false;
 export const scene = new THREE.Scene(),
   camera = new THREE.PerspectiveCamera(75, 1, 0.05, 420);
 
-scene.fog = new THREE.FogExp2(FOGC, 0.0105);
+scene.fog = new THREE.FogExp2(0x9c9384, 0.0105);
 camera.rotation.order = 'YXZ';
 camera.layers.enable(1);
 

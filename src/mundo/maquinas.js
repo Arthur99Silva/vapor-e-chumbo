@@ -1,12 +1,12 @@
 // Máquinas com movimento: pistões, caçamba e estandartes.
 import * as THREE from 'three';
-import {damp, PI, TAU} from '../nucleo/util.js';
+import {damp, PI, TAU} from '../nucleo/util.ts';
 import {semeia} from '../nucleo/sorteio.js';
+import {addCyl} from '../regras/colisao.ts';
 import {blot, cv, escorre, toTex} from '../render/textura.js';
 import {ligaLuz} from '../render/estilo.js';
-import {Painter} from '../render/pintor.js';
+import {Painter} from '../render/pintor.ts';
 import {scene, skyMat} from '../render/cena.js';
-import {addCyl} from './colisao.js';
 import {movers} from './pontos.js';
 import {prop} from './pecas.js';
 import {corrente} from './correntes.js';

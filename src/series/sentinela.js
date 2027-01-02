@@ -1,21 +1,9 @@
-// Torreta sentinela.
+// Desenho da torreta sentinela.
 import * as THREE from 'three';
-import {clamp, damp, rnd, TAU, V3, wrapA} from '../nucleo/util.js';
-import {G} from '../nucleo/estado.js';
-import {malha, Painter} from '../render/pintor.js';
-import {scene} from '../render/cena.js';
-import {gGeo} from '../armas/granadas.js';
-import {clear} from '../mundo/colisao.js';
-import {snd} from '../audio/toca.js';
-import {PA, spark} from '../efeitos/particulas.js';
-import {boomFx, gears} from '../efeitos/tiros.js';
-import {TC} from '../atores/times.js';
+import {TAU} from '../nucleo/util.ts';
+import {malha, Painter} from '../render/pintor.ts';
 import {cache} from '../atores/cache.js';
-import {dirOf, enemies} from '../atores/actor.js';
-import {rCyl} from '../atores/tiro.js';
-import {shoot} from '../atores/combate.js';
-import {ganha} from '../jogador/premios.js';
-import {hud} from '../ui/hud.js';
+import {TC} from '../atores/times.js';
 
 export const sentGeo = team =>
   cache('sent' + team, () => {
@@ -61,98 +49,22 @@ export const sentGeo = team =>
     return [b.build(), h.build(), s.build()];
   });
 
-export class Sentinela {
-  constructor(team, dono, p, yaw) {
-    Object.assign(this, {
-      team,
-      dono,
-      pos: p.clone(),
-      alive: true,
-      hp: 260,
-      t: 45,
-      vel: V3(),
-      cd: 0,
-      tS: 0,
-      tgt: null,
-      ry: yaw,
-      rp: 0,
-    });
+export class VistaSentinela {
+  constructor(e) {
+    this.e = e;
     const g = (this.g = new THREE.Group()),
-      [gb, gh, gs] = sentGeo(team);
+      [gb, gh, gs] = sentGeo(e.team);
     this.h = new THREE.Group();
     this.h.position.y = 0.88;
     this.b = malha(gs);
     this.b.position.y = 0.1;
     this.h.add(malha(gh), this.b);
     g.add(malha(gb), this.h);
-    g.position.copy(p);
-    scene.add(g);
-    G.ent.push(this);
-    snd('encaixe', p, 1);
-    spark(p.x, p.y + 0.4, p.z, 8, 3);
-    this.key = gGeo.k = (gGeo.k || 0) + 1;
+    g.position.copy(e.pos);
   }
-  chest(o = V3()) {
-    return o.set(this.pos.x, this.pos.y + 0.95, this.pos.z);
-  }
-  hitT(o, d) {
-    return rCyl(o, d, this.pos.x, this.pos.z, 0.32, this.pos.y, this.pos.y + 1.3);
-  }
-  hurt(d, src) {
-    this.hp -= d;
-    if (src && src.isP) hud.marca(false, this.hp <= 0);
-    if (this.hp <= 0 && this.alive) {
-      if (src && src.isP) ganha(50, 'Sentry destroyed');
-      this.fim();
-    }
-  }
-  fim() {
-    if (!this.alive) return;
-    this.alive = false;
-    const c = this.chest();
-    boomFx(c, 2.2);
-    gears(c, 14, 6);
-    scene.remove(this.g);
-  }
-  step(dt) {
-    this.t -= dt;
-    if (this.t <= 0) return this.fim();
-    this.cd -= dt;
-    this.tS -= dt;
-    const e = this.chest();
-    if (this.tS <= 0) {
-      this.tS = 0.16;
-      let bs = 32;
-      this.tgt = null;
-      for (const t of enemies(this.team)) {
-        if (t.cls.v === 'fuligem' && !t.mechOn) continue;
-        const d = t.pos.distanceTo(this.pos);
-        if (d < bs && clear(e, t.chest())) {
-          bs = d;
-          this.tgt = t;
-        }
-      }
-    }
-    const T = this.tgt;
-    if (T && T.alive) {
-      const c = T.chest(),
-        dx = c.x - e.x,
-        dz = c.z - e.z,
-        y = Math.atan2(-dx, -dz),
-        p = Math.atan2(c.y - e.y, Math.hypot(dx, dz)),
-        dy = wrapA(y - this.ry);
-      this.ry += clamp(dy, -4 * dt, 4 * dt);
-      this.rp = damp(this.rp, p, 8, dt);
-      this.b.rotation.z += dt * 22;
-      if (Math.abs(dy) < 0.12 && this.cd <= 0) {
-        this.cd = 0.11;
-        const d = dirOf(this.ry + rnd(-0.028, 0.028), this.rp + rnd(-0.02, 0.02)),
-          m = e.clone().addScaledVector(d, 0.75);
-        shoot(this.dono, 'sentW', m, d, m);
-        PA.emit(m.x, m.y, m.z, 0, 0, 0, 0.06, 0.4, 0.6, 0xffb050, 3);
-        snd('gat', m, 0.6);
-      }
-    } else this.ry += Math.sin(G.t * 0.8 + this.key) * dt * 0.7;
-    this.h.rotation.set(this.rp, this.ry, 0, 'YXZ');
+  passo(dt) {
+    const {e} = this;
+    if (e.tgt && e.tgt.alive) this.b.rotation.z += dt * 22;
+    this.h.rotation.set(e.rp, e.ry, 0, 'YXZ');
   }
 }

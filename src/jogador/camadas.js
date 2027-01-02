@@ -1,15 +1,17 @@
 // Camadas de movimento somadas: a pose da arma a cada quadro.
 import * as THREE from 'three';
-import {clamp, damp, lerp, PI, rnd, suave, TAU, V3} from '../nucleo/util.js';
-import {_m4, _qm, _up, _v1, _v2, _v3, EIXO_X} from '../nucleo/rascunho.js';
-import {G, mouse, P} from '../nucleo/estado.js';
+import {clamp, damp, lerp, PI, suave, TAU, V3} from '../nucleo/util.ts';
+import {rnd} from '../nucleo/acaso.ts';
+import {_m4, _qm, _up, _v1, _v2, _v3, EIXO_X} from '../nucleo/rascunho.ts';
+import {G, mouse, P} from '../regras/estado.ts';
+import {SUN} from '../regras/medidas.ts';
+import {ray} from '../regras/colisao.ts';
+import {arma, W0} from '../regras/arma-na-mao.ts';
 import {camera, vmCam} from '../render/cena.js';
 import {cubica, kf, tangente} from '../armas/quadros-chave.js';
 import {CARGA0, CARGA1, DEDO0, DEDOS, MANIVELA, POSE} from '../armas/trilhas.js';
 import {giroInv, tempoL} from '../armas/reticulas.js';
 import {luzS} from '../armas/luneta.js';
-import {SUN} from '../mundo/medidas.js';
-import {ray} from '../mundo/colisao.js';
 import {vm} from './vm.js';
 import {arrG, vmFlash, vmL, vmSun, wrG} from './vista.js';
 import {luzMao} from './luz.js';
@@ -190,7 +192,7 @@ function contexto(dt, w, a, mv) {
     T = trilha(v),
     rec = P.rl > 0;
   const SQ = !me && P.tro < 0 && P.sw > 0 && P.sw <= SUBIDA && !rec ? v.saq : null,
-    IN = vm.ins > 0 && !me ? v.insp : null;
+    IN = P.ins > 0 && !me ? v.insp : null;
   let des = 0;
   if (P.tro >= 0) des = suave(clamp((LARGADA - P.sw) / 0.16, 0, 1));
   else if (P.sw > 0) {
@@ -220,7 +222,7 @@ function contexto(dt, w, a, mv) {
     IN,
     SQ,
     EX: IN || SQ,
-    tx: IN ? vm.ins : SQ ? 1 - P.sw / SUBIDA : 0,
+    tx: IN ? P.ins : SQ ? 1 - P.sw / SUBIDA : 0,
     des,
     run,
     mv,
@@ -276,7 +278,7 @@ export const CAMADAS = {
   },
   // Passada em oito e respiração.
   passo(q, {f, ad, hip, run, B: b}) {
-    const t = vm.bob,
+    const t = P.bob,
       B = b * f.balanco.passo,
       rs = Math.cos(G.t * 1.1) * 0.004 * hip;
     por6(
@@ -328,15 +330,15 @@ export const CAMADAS = {
       S.z.vai(dt) * lerp(0.75, 0.34, ad),
       S.rx.vai(dt) * lerp(1, 0.55, ad),
       S.ry.vai(0, dt),
-      S.rz.vai(-P.inc * 1.5, dt),
+      S.rz.vai(-vm.inc * 1.5, dt),
     );
   },
   // Recarga, inspeção, saque, ciclo do ferrolho e manivela: trilhas da ficha, passadas por molas que dão peso (a arma vai um pouco além do ponto e assenta).
   acao(q, {v, V, w, ad, me, T, CI, tr, IN, SQ, tx, giro, dt}) {
-    if (!me) soma6(q, kf(IN ? IN.g : T.g, IN ? vm.ins : tr, _g));
-    if (vm.cic > 0 && CI) soma6(q, kf(CI.g, vm.cic, _g), lerp(1, 0.42, ad));
-    if (v.bob && vm.mn > 0) {
-      const k = vm.mn * lerp(1, 0.16, ad),
+    if (!me) soma6(q, kf(IN ? IN.g : T.g, IN ? P.ins : tr, _g));
+    if (P.cic > 0 && CI) soma6(q, kf(CI.g, P.cic, _g), lerp(1, 0.42, ad));
+    if (v.bob && P.mn > 0) {
+      const k = P.mn * lerp(1, 0.16, ad),
         c = Math.cos(giro),
         s = Math.sin(giro);
       _a6[0] = -0.02;
@@ -392,7 +394,7 @@ const MECANISMO = {
   ferrolho({V, N, CI}, bv) {
     let ro = Math.min(1, bv * 3),
       pu = Math.max(0, bv * 1.4 - 0.4);
-    if (vm.cic > 0) [ro, pu] = kf(CI.b, vm.cic, _b);
+    if (P.cic > 0) [ro, pu] = kf(CI.b, P.cic, _b);
     N.bolt.rotation.z = ro * 1.05;
     N.bolt.position.z = V.bolt.em[2] + pu * V.bolt.curso;
   },
@@ -402,7 +404,7 @@ const MECANISMO = {
   },
   // Cão que bate no tiro e tambor que gira uma câmara; na recarga ele abre no braço.
   tambor({V, N, T, IN, tr, dt}, bv, bc) {
-    const c = tr > 0 ? kf(T.c, tr, _c)[0] : IN && IN.c ? kf(IN.c, vm.ins, _c)[0] : 0,
+    const c = tr > 0 ? kf(T.c, tr, _c)[0] : IN && IN.c ? kf(IN.c, P.ins, _c)[0] : 0,
       gi = c * 1.42,
       [bx, by] = V.breech.em,
       [cx, cy, cz] = V.coil.em,
@@ -410,7 +412,7 @@ const MECANISMO = {
       ry = cy - by;
     N.breech.rotation.z = gi;
     N.coil.position.set(bx + rx * Math.cos(gi) - ry * Math.sin(gi), by + rx * Math.sin(gi) + ry * Math.cos(gi), cz);
-    N.coil.rotation.z = damp(N.coil.rotation.z, Math.round(vm.spin / 0.52) * 1.047, IN && vm.ins > 0.2 ? 1.6 : 18, dt);
+    N.coil.rotation.z = damp(N.coil.rotation.z, Math.round(vm.spin / 0.52) * 1.047, IN && P.ins > 0.2 ? 1.6 : 18, dt);
     N.bolt.rotation.x = 0.75 * bc;
   },
   // Cães expostos: caem no tiro e ficam caídos até a recarga armar de novo.
@@ -426,7 +428,7 @@ const MECANISMO = {
   },
   // A alavanca puxa a culatra, e a culatra arma o cão.
   alavanca({v, V, N, dt}, bv) {
-    const t = vm.cic;
+    const t = P.cic;
     N.bolt.rotation.x = bv * 1.02;
     N.breech.position.z = V.breech.em[2] + V.breech.curso * suave(clamp((bv - 0.1) / 0.86, 0, 1));
     if ((t > 0 && t < 0.12) || vm.bk > 0.6) v.ar = 0;
@@ -464,7 +466,7 @@ function pecasMoveis(c) {
   N.mag.visible = _m[6] > 0.5;
   // curso do ferrolho: a recarga manda, menos nas de cartucho avulso, em que ele só se move no fim; depois vêm o ciclo entre tiros, a inspeção e o saque
   let bv = rec && (!w.um || (P.rf === 2 && P.vz)) ? kf(T.b, tr, _b)[0] : 0;
-  if (vm.cic > 0 && CI && CI.b[0].length === 2) bv = kf(CI.b, vm.cic, _b)[0];
+  if (P.cic > 0 && CI && CI.b[0].length === 2) bv = kf(CI.b, P.cic, _b)[0];
   if (EX && EX.b) bv = kf(EX.b, tx, _b)[0];
   if (V.mag.prato) {
     const p = _v2.set(...V.mag.prato);
@@ -472,7 +474,7 @@ function pecasMoveis(c) {
     N.mag.position.add(_v3.copy(p).applyAxisAngle(_up, N.mag.rotation.y).multiplyScalar(-1).add(p));
   } // o prato gira em torno do próprio pino
   if (N.hinge) {
-    const k = tr > 0 ? kf(T.k, tr, _k)[0] : IN && IN.k ? kf(IN.k, vm.ins, _k)[0] : 0,
+    const k = tr > 0 ? kf(T.k, tr, _k)[0] : IN && IN.k ? kf(IN.k, P.ins, _k)[0] : 0,
       H = V.hinge.em;
     N.hinge.rotation.x = -V.hinge.abre * k;
     N.hinge.updateMatrix();
@@ -507,25 +509,31 @@ function pecasMoveis(c) {
 // As mãos seguem as âncoras das trilhas; os cotovelos ficam fixos no corpo.
 function maosNaArma(c) {
   const {v, w, T, CI, tr, IN, SQ, EX, rec, tx, dt} = c,
-    livre = P.sw <= 0 && !rec && P.tro < 0 && !P.sprint && P.mt <= 0 && P.gt <= 0 && !hud.mp,
+    livre = P.sw <= 0 && !rec && P.tro < 0 && !P.sprint && P.mt <= 0 && P.gt <= 0 && !P.mapa,
     dedo = mouse.l && livre;
   vm.ga = vm.s.gat.vai(dedo || vm.bk > 0.5 ? 1 : 0, dt);
   vm.ind = damp(vm.ind, dedo || P.ads > 0.25 || G.t - vm.tiro < 0.9 ? 0 : 1, dedo ? 40 : 11, dt); // dedo no gatilho só para atirar ou mirar; no resto do tempo fica esticado ao longo da armação
   vm.root.updateMatrix();
   _m4.copy(vm.root.matrix).invert();
-  const ci = vm.cic > 0 && CI,
+  const ci = P.cic > 0 && CI,
     X = rec ? null : EX,
     fo = rec ? 'rec' + (P.rf || 0) * !!w.um : IN ? 'ins' : SQ ? 'saq' : '',
     R = X || T,
     t = X ? tx : tr,
-    mn = v.bob && vm.mn > 0 && !rec;
-  poeMao(ci ? ci.r : R.r, ci ? vm.cic : t, v, 1, v.md, v.ad, ci ? 'cic' : fo, dt);
+    mn = v.bob && P.mn > 0 && !rec;
+  poeMao(ci ? ci.r : R.r, ci ? P.cic : t, v, 1, v.md, v.ad, ci ? 'cic' : fo, dt);
   const l = ci && ci.l;
-  poeMao(mn ? MANIVELA : l || R.l, mn ? vm.mn : l ? vm.cic : t, v, -1, v.me, v.ae, mn ? 'man' : l ? 'cic' : fo, dt);
+  poeMao(mn ? MANIVELA : l || R.l, mn ? P.mn : l ? P.cic : t, v, -1, v.me, v.ae, mn ? 'man' : l ? 'cic' : fo, dt);
   v.me.visible = v.ae.visible = P.gt <= 0;
 }
 
-export function poseArma(dt, w, a, mv) {
+let tSol = 0,
+  noSol = 1;
+
+export function poseArma(dt) {
+  const w = W0(),
+    a = arma(),
+    {mv} = P;
   vm.n++;
   vm.bk = Math.max(-1, vm.bk - dt * (w.rpm > 500 ? 15 : 7.5));
   vm.run = damp(vm.run, P.sprint && P.ground ? 1 : 0, 9, dt);
@@ -596,13 +604,13 @@ export function poseArma(dt, w, a, mv) {
   else wrG.visible = false;
   if (P.gt > 0) solto(arrG, ARREMESSO, 1 - P.gt / 0.78, -1);
   else arrG.visible = false;
-  P.sun = (P.sun || 0) - dt;
-  if (P.sun <= 0) {
-    P.sun = 0.2;
+  tSol -= dt;
+  if (tSol <= 0) {
+    tSol = 0.2;
     const e = camera.position;
-    P.lum = ray(e.x, e.y, e.z, SUN.x, SUN.y, SUN.z, 60) >= 59 ? 1 : 0.12;
+    noSol = ray(e.x, e.y, e.z, SUN.x, SUN.y, SUN.z, 60) >= 59 ? 1 : 0.12;
   }
-  vmSun.intensity = damp(vmSun.intensity, 3.1 * P.lum, 6, dt);
+  vmSun.intensity = damp(vmSun.intensity, 3.1 * noSol, 6, dt);
   vmSun.position.copy(SUN).applyQuaternion(camera.quaternion.clone().invert()).multiplyScalar(5);
   luzMao(dt);
 }

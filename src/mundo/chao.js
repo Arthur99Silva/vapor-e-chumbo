@@ -1,12 +1,12 @@
 // Poças, folhas e manchas no chão.
 import * as THREE from 'three';
-import {clamp, PI, TAU} from '../nucleo/util.js';
+import {clamp, PI, TAU} from '../nucleo/util.ts';
 import {semeia, sr} from '../nucleo/sorteio.js';
+import {HX, HZ} from '../regras/medidas.ts';
+import {COL} from '../regras/colisao.ts';
 import {blot, cv} from '../render/textura.js';
 import {ligaLuz} from '../render/estilo.js';
 import {scene} from '../render/cena.js';
-import {HX, HZ} from './medidas.js';
-import {COL} from './colisao.js';
 
 // Camada única sobre o piso: poças, óleo, sombras de contato e brita dos trilhos.
 export function groundLayer() {

@@ -1,15 +1,16 @@
 // Menu: classes, séries e opções.
-import {$, esc} from '../nucleo/util.js';
+import {$, esc} from '../nucleo/dom.js';
+import {GRAN, MIRA, MIRAS_DE, PRIM, SEC, VANT, W} from '../regras/armas.ts';
+import {SER} from '../regras/series.ts';
+import {classes, opt} from '../regras/escolhas.ts';
 import {qualidade} from '../render/imagem.js';
-import {GRAN, MIRA, MIRAS_DE, PRIM, SEC, VANT, W} from '../armas/dados.js';
 import {CORES, corRet} from '../armas/reticulas.js';
 import {mesa} from '../audio/mesa.js';
-import {SER} from '../series/dados.js';
 import {view} from '../jogador/vista.js';
 import {icon} from './icones.js';
 import {ICO} from './fotos.js';
 import {miniRet} from './mini-mira.js';
-import {classes, opt, salva} from './opcoes.js';
+import {salva} from './opcoes.js';
 
 const SLOTS = [
   ['p', 'Arma principal', W, PRIM],

@@ -1,10 +1,10 @@
 // Fotos das armas e dos equipamentos para o menu e o HUD.
 import * as THREE from 'three';
-import {V3} from '../nucleo/util.js';
+import {V3} from '../nucleo/util.ts';
+import {miraDe, PRIM, SEC} from '../regras/armas.ts';
 import {cv} from '../render/textura.js';
-import {Painter} from '../render/pintor.js';
-import {miraDe, PRIM, SEC} from '../armas/dados.js';
-import {gun, pecas} from '../armas/ficha.js';
+import {Painter} from '../render/pintor.ts';
+import {gun, pecas} from '../armas/monta-arma.js';
 import {optica} from '../armas/miras.js';
 import {grenadeGeo, wrench} from '../armas/granadas.js';
 import {IC} from './icones.js';

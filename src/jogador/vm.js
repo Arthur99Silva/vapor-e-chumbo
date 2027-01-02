@@ -1,27 +1,25 @@
 // Estado da arma em primeira pessoa: molas, recarga, arma na tela.
 import * as THREE from 'three';
-import {Mola, Tranco} from '../nucleo/molas.js';
+import {Mola, Tranco} from '../nucleo/molas.ts';
 
 export const vm = {
   views: {},
   cur: null,
   root: new THREE.Group(),
-  bob: 0,
   fl: 0,
   spin: 0,
   run: 0,
   bk: -1,
-  mn: 0,
-  amp: 1,
   tx: 0,
   ty: 0,
   dr: 1,
-  ins: 0,
-  cic: 0,
   ga: 0,
   ind: 1,
   n: 0,
   tiro: -9,
+  inc: 0,
+  fk: 1,
+  fv: 0,
   vf: 0,
   s: {
     x: new Mola(170, 17),
@@ -37,7 +35,6 @@ export const vm = {
     px: new Mola(90, 15),
     pz: new Mola(110, 16),
     cam: new Mola(150, 15),
-    dip: new Mola(190, 17),
     fov: new Mola(260, 21),
     nd: new Mola(150, 7),
     g0: new Mola(900, 37),
@@ -47,4 +44,4 @@ export const vm = {
     g4: new Mola(900, 37),
     g5: new Mola(900, 37),
   },
-}; // molas: x/y giro do mouse, z/rx/ry/rz/h coice, gat gatilho, q/qr queda (altura e cano), px/pz inércia do passo, cam rolagem, dip aterrissagem, nd ponteiro, g0..g5 peso da arma nas animações
+}; // molas: x/y giro do mouse, z/rx/ry/rz/h coice, gat gatilho, q/qr queda (altura e cano), px/pz inércia do passo, cam rolagem, nd ponteiro, g0..g5 peso da arma nas animações

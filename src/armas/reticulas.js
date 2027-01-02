@@ -1,6 +1,6 @@
 // Retículas desenhadas em canvas e o vidro das miras.
 import * as THREE from 'three';
-import {PI, TAU, V3} from '../nucleo/util.js';
+import {PI, TAU, V3} from '../nucleo/util.ts';
 import {cv} from '../render/textura.js';
 
 /* Cada retícula é um desenho em canvas: canal vermelho = traço gravado (escuro), canal verde = traço iluminado. */

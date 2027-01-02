@@ -1,82 +1,28 @@
-// Começo, pausa e fim da partida.
-import {$} from '../nucleo/util.js';
-import {A, G, keys, mouse, P, poeJogador} from '../nucleo/estado.js';
-import {scene} from '../render/cena.js';
+// Começo, pausa e fim da partida, na tela. Montar os times e zerar o placar é com regras/partida.ts.
+import {$} from '../nucleo/dom.js';
+import {opt} from '../regras/escolhas.ts';
+import {A, G, keys, mouse, P} from '../regras/estado.ts';
+import {fechaMapa} from '../regras/mapa-de-alvos.ts';
+import {montaPartida} from '../regras/partida.ts';
+import {corta} from '../render/entre-passos.js';
 import {maosVis} from '../armas/vista.js';
-import {resetBarrels} from '../mundo/barris.js';
-import {bellMesh} from '../mundo/relogio.js';
-import {VALV} from '../mundo/engrenagens.js';
-import {snd} from '../audio/toca.js';
 import {initAudio} from '../audio/motor.js';
-import {PA, PN} from '../efeitos/particulas.js';
-import {clearInst, POOL} from '../efeitos/tiros.js';
-import {Actor} from '../atores/actor.js';
-import {nasceBot, novoBot} from '../atores/bots.js';
-import {ondaM} from '../series/sino.js';
+import {snd} from '../audio/toca.js';
+import {prende} from './cursor.js';
 import {vm} from '../jogador/vm.js';
 import {arrG, vmFlash, vmL, wrG} from '../jogador/vista.js';
-import {nasceP} from '../jogador/nascimento.js';
-import {prende} from './cursor.js';
 import {hud} from '../ui/hud.js';
-import {tabela} from '../ui/placar.js';
-import {opt, salva} from '../ui/opcoes.js';
 import {menuUI} from '../ui/menu.js';
+import {salva} from '../ui/opcoes.js';
+import {tabela} from '../ui/placar.js';
 import {DEV} from '../dev/estado.js';
 
-const NA = ['Ambrose', 'Dorothea', 'Everett', 'Genevieve', 'Balthazar'],
-  NB = ['Tar', 'Anvil', 'Rivet', 'Ashes', 'Rust', 'Cinder'];
-
-export function comeca() {
+/** semente: repete uma partida; sem ela, cada uma é diferente. */
+export function comeca(semente = (Math.random() * 2 ** 32) >>> 0) {
   initAudio();
   DEV.limpa();
-  for (const a of A)
-    if (a.man) {
-      a.man.reset();
-      scene.remove(a.man.root);
-      if (a.man.tag) scene.remove(a.man.tag);
-    }
-  A.length = 0;
-  for (const e of G.ent) scene.remove(e.g);
-  for (const g of G.proj) scene.remove(g.m);
-  Object.assign(G, {
-    t: 0,
-    resta: 600,
-    pts: [0, 0],
-    lim: opt.lim,
-    dif: opt.dif,
-    uav: [0, 0],
-    ent: [],
-    proj: [],
-    nuvem: [],
-    minas: [],
-    shells: [],
-    sinais: [],
-    ts: 1,
-    first: false,
-    sino: null,
-    lastSp: null,
-    estado: 'jogo',
-    vf: null,
-    dev: false,
-  });
-  if (ondaM) ondaM.visible = false;
-  bellMesh.rotation.x = 0;
-  resetBarrels();
-  for (const v of VALV) {
-    v.t = 0;
-    v.pr = -99;
-  }
-  clearInst(POOL.prego.m);
-  PA.clear();
-  PN.clear();
-  clearInst(POOL.dc.m);
-  poeJogador(new Actor('You', 0, true));
-  P.pr = {};
-  P.xp = 0;
-  A.push(P);
-  nasceP(true);
-  for (const n of NA) nasceBot(novoBot(n, 0), true);
-  for (const n of NB) nasceBot(novoBot(n, 1), true);
+  montaPartida({lim: opt.lim, dif: opt.dif, semente});
+  corta();
   $('menu').hidden = $('fim').hidden = $('pausa').hidden = true;
   $('hud').hidden = false;
   $('feed').innerHTML = $('medalha').innerHTML = $('pts').innerHTML = '';
@@ -125,7 +71,7 @@ export function menu() {
 
 export function pausa() {
   if (G.estado !== 'jogo') return;
-  hud.mira(false);
+  fechaMapa();
   G.estado = 'pausa';
   $('pausa').hidden = false;
   for (const k in keys) keys[k] = 0;

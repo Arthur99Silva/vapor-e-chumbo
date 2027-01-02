@@ -1,7 +1,7 @@
 // Cartazes e placas: um atlas só, uma malha só.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {clamp, TAU} from '../nucleo/util.js';
+import {clamp, TAU} from '../nucleo/util.ts';
 import {semeia} from '../nucleo/sorteio.js';
 import {blot, cv, escorre, grain, toTex} from '../render/textura.js';
 import {ligaLuz} from '../render/estilo.js';

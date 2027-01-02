@@ -1,6 +1,6 @@
 // Correntes de elos, ganchos e engates dos vagões.
 import * as THREE from 'three';
-import {PI, TAU, V3} from '../nucleo/util.js';
+import {PI, TAU, V3} from '../nucleo/util.ts';
 import {prop} from './pecas.js';
 import {det} from './engrenagens.js';
 

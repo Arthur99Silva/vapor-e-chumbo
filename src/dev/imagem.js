@@ -1,7 +1,10 @@
 // Menu dev: clima, visões de depuração, colisão, rotas e medidor.
 import * as THREE from 'three';
-import {$, TAU} from '../nucleo/util.js';
-import {A, G} from '../nucleo/estado.js';
+import {$} from '../nucleo/dom.js';
+import {TAU} from '../nucleo/util.ts';
+import {A, G} from '../regras/estado.ts';
+import {COL} from '../regras/colisao.ts';
+import {NAV, OKN} from '../regras/navegacao.ts';
 import {luzU} from '../render/luz-dados.js';
 import {arteU} from '../render/arte.js';
 import {ligaLuz, ligaUni} from '../render/estilo.js';
@@ -10,8 +13,6 @@ import {CLIMA} from '../render/climas.js';
 import {ligaClima} from '../render/clima.js';
 import {luzAr} from '../render/luz.js';
 import {q} from '../render/qualidade.js';
-import {COL} from '../mundo/colisao.js';
-import {NAV, OKN} from '../mundo/navegacao.js';
 import {DEV} from './estado.js';
 import {mil} from './dados.js';
 

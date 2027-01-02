@@ -1,5 +1,5 @@
 // Luz do lugar aplicada à arma e às mãos.
-import {clamp} from '../nucleo/util.js';
+import {clamp} from '../nucleo/util.ts';
 import {camera} from '../render/cena.js';
 import {leLuz} from '../render/luz.js';
 import {_luz, luzM, vmHemi, vmLado} from './vista.js';

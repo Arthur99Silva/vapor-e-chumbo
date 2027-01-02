@@ -1,5 +1,5 @@
 // Estado do menu dev, lido pelo resto do jogo.
-import {V3} from '../nucleo/util.js';
+import {V3} from '../nucleo/util.ts';
 
 // F2 abre de qualquer tela. Só empurra o estado do jogo: nada daqui é salvo, e a partida deixa de valer experiência.
 export const DEV0 = {

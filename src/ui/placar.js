@@ -1,6 +1,6 @@
 // Tabela do placar.
-import {esc} from '../nucleo/util.js';
-import {A, G} from '../nucleo/estado.js';
+import {esc} from '../nucleo/dom.js';
+import {A, G} from '../regras/estado.ts';
 
 export function tabela(menu) {
   const C = menu ? ['Nome', 'Pontos', 'Abates', 'Mortes', 'Assist.'] : ['Name', 'Score', 'Kills', 'Deaths', 'Assists'];

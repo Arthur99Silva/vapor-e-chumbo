@@ -1,13 +1,13 @@
 // Soldados ciborgues: carga dos módulos e montagem de cada classe.
 import * as THREE from 'three';
-import {V3} from '../nucleo/util.js';
+import {V3} from '../nucleo/util.ts';
+import {opt} from '../regras/escolhas.ts';
 import {renderer} from '../render/cena.js';
 import {bytesDaImagem, carregaImg, compoeTex, leMalha, matAssado} from '../render/assado.js';
 import {TC} from './times.js';
 import {ESP_OSSO} from './esqueleto.js';
 import {leClipes} from './clipes.js';
 import {SOLD_H} from './dados-malhas.js';
-import {opt} from '../ui/opcoes.js';
 
 export const CICLASSE = {
   // braço direito, braço esquerdo, perna direita, perna esquerda: H humano, M mecânico; tom multiplica a pele dos braços

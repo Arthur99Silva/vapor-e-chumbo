@@ -1,6 +1,6 @@
 // Captura do ponteiro.
-import {$} from '../nucleo/util.js';
-import {G} from '../nucleo/estado.js';
+import {$} from '../nucleo/dom.js';
+import {G} from '../regras/estado.ts';
 import {hud} from '../ui/hud.js';
 import {DEV} from '../dev/estado.js';
 

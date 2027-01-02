@@ -1,8 +1,8 @@
 // Carruagem a vapor.
 import * as THREE from 'three';
-import {PI, TAU} from '../nucleo/util.js';
+import {PI, TAU} from '../nucleo/util.ts';
+import {addBox} from '../regras/colisao.ts';
 import {luz} from '../render/lampadas.js';
-import {addBox} from './colisao.js';
 import {glows, vents} from './pontos.js';
 import {prop} from './pecas.js';
 import {det} from './engrenagens.js';

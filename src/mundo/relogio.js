@@ -1,9 +1,9 @@
 // Torre do relógio.
 import * as THREE from 'three';
-import {TAU} from '../nucleo/util.js';
+import {TAU} from '../nucleo/util.ts';
 import {cv, toTex} from '../render/textura.js';
 import {matProp} from '../render/materiais.js';
-import {Painter} from '../render/pintor.js';
+import {Painter} from '../render/pintor.ts';
 import {scene} from '../render/cena.js';
 import {glows} from './pontos.js';
 import {prop, tb} from './pecas.js';

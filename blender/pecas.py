@@ -1,4 +1,4 @@
-# A biblioteca de componentes das armas (Forja, em src/armas/forja.js) usada de dentro do Blender: mesmos nomes, mesmos parâmetros, uma fonte só.
+# A biblioteca de componentes das armas (Forja, em src/armas/forja.ts) usada de dentro do Blender: mesmos nomes, mesmos parâmetros, uma fonte só.
 #   monta(peca, [('linha', .05), ('aneis', dict(em=[-.2], r=.02, e=.01)), ('manometro', dict(r=.016, em=[0, .1, 0]))], acabamento='latao')
 # Cada pedido passa uma vez pelo navegador dos testes, que desenha com a Forja e devolve as operações; a resposta fica guardada em out/.
 import os, json, hashlib, shutil, subprocess
@@ -13,7 +13,8 @@ def grava(pecas, acabamento='aco', gravura=0):
         sort_keys=True,
     )
     fonte = ''.join(
-        open(AQUI + '../' + a).read() for a in ('src/render/pintor.js', 'src/armas/forja.js', 'blender/grava.py')
+        open(AQUI + '../' + a).read()
+        for a in ('src/render/paleta.ts', 'src/render/pintor.ts', 'src/armas/forja.ts', 'blender/grava.py')
     )
     b = AQUI + 'out/pecas-' + hashlib.sha1((q + fonte).encode()).hexdigest()[:12]
     os.makedirs(AQUI + 'out', exist_ok=True)

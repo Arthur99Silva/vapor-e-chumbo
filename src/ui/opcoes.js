@@ -1,33 +1,15 @@
-// Opções e classes salvas no navegador.
-import {CLS_PADRAO, GRAN, miraDe, PRIM, SEC, VANT} from '../armas/dados.js';
+// Guarda e lê do navegador as opções e as classes.
+import {GRAN, miraDe, PRIM, SEC, VANT} from '../regras/armas.ts';
+import {classes, opt, OPT0} from '../regras/escolhas.ts';
+import {SER} from '../regras/series.ts';
 import {CORES, corRet} from '../armas/reticulas.js';
-import {SER} from '../series/dados.js';
 
-export const serOrd = () => [...opt.ser].sort((a, b) => SER[a].n - SER[b].n);
-
-const OPT0 = {
-  cls: 0,
-  ser: ['coruja', 'morteiro', 'zepelim'],
-  dif: 1,
-  lim: 50,
-  sens: 1,
-  fov: 78,
-  vol: 0.7,
-  q: 'auto',
-  sensM: 1,
-  alt: 0,
-  cor: 'brasa',
-  ass: '0',
-  xp: 0,
-};
-
-export let opt = {...OPT0};
-export const classes = CLS_PADRAO.map(c => ({...c}));
+const ONDE = 'vapor-chumbo';
 
 try {
-  const s = JSON.parse(localStorage.getItem('vapor-chumbo') || 'null');
+  const s = JSON.parse(localStorage.getItem(ONDE) || 'null');
   if (s) {
-    opt = {...OPT0, ...s.opt};
+    Object.assign(opt, OPT0, s.opt);
     opt.ser = (opt.ser || []).filter(k => SER[k]).slice(0, 3);
     s.classes.forEach((c, i) => {
       if (classes[i] && PRIM.includes(c.p) && SEC.includes(c.s) && GRAN[c.g] && VANT[c.v])
@@ -43,11 +25,10 @@ try {
 
 export const salva = () => {
   try {
-    localStorage.setItem('vapor-chumbo', JSON.stringify({opt, classes}));
+    localStorage.setItem(ONDE, JSON.stringify({opt, classes}));
   } catch {
     /* idem */
   }
 };
 
-for (const c of classes) c.m = miraDe(c.p, c.m);
 corRet.value.set(CORES[opt.cor]);

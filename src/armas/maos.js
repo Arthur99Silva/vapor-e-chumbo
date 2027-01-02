@@ -1,8 +1,8 @@
 // Mãos em primeira pessoa: a direita é de carne, a esquerda é mecânica.
 import * as THREE from 'three';
 import {bytesDaImagem, carregaImg, compoeTex, matAssado} from '../render/assado.js';
-import {TC} from '../atores/times.js';
 import {MAO_H} from './dados-malhas.js';
+import {TC} from '../atores/times.js';
 
 /* Mãos em primeira pessoa: a direita é de carne, com luva sem dedos; a esquerda é mecânica. Formas misturadas sobre a mão fechada: 0 aberta, 1 indicador fora do gatilho, 2 pinça, 3 concha. */
 export let matMao = null;

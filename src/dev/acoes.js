@@ -1,27 +1,29 @@
 // Menu dev: o que cada botão faz.
-import {clamp, PI, rnd, V3} from '../nucleo/util.js';
-import {A, G, keys, mouse, P} from '../nucleo/estado.js';
+import {clamp, PI, V3} from '../nucleo/util.ts';
+import {rnd} from '../nucleo/acaso.ts';
+import {A, G, keys, mouse, P} from '../regras/estado.ts';
+import {PRIM, SEC, W} from '../regras/armas.ts';
+import {ray} from '../regras/colisao.ts';
+import {barrels, resetBarrels} from '../regras/barris.ts';
+import {abreValvula, VALV} from '../regras/valvulas.ts';
+import {dirOf} from '../regras/ator.ts';
+import {hitBarrel, kill} from '../regras/combate.ts';
+import {nasceBot} from '../regras/automatos.ts';
+import {Sentinela} from '../regras/sentinela.ts';
+import {Zepelim} from '../regras/zepelim.ts';
+import {Coruja} from '../regras/coruja.ts';
+import {barragem} from '../regras/barragem.ts';
+import {badalada} from '../regras/sino.ts';
+import {arma} from '../regras/arma-na-mao.ts';
+import {recarrega, trocar} from '../regras/gatilho.ts';
+import {entrarColosso} from '../regras/colosso.ts';
+import {nasceP} from '../regras/nasce-jogador.ts';
+import {fimJogo} from '../regras/fim.ts';
+import {abreMapa} from '../regras/mapa-de-alvos.ts';
 import {camera} from '../render/cena.js';
-import {PRIM, SEC, W} from '../armas/dados.js';
-import {ray} from '../mundo/colisao.js';
-import {barrels, resetBarrels} from '../mundo/barris.js';
-import {VALV} from '../mundo/engrenagens.js';
-import {abreValvula} from '../mundo/valvulas.js';
 import {snd} from '../audio/toca.js';
 import {initAudio} from '../audio/motor.js';
-import {dirOf} from '../atores/actor.js';
-import {hitBarrel, kill} from '../atores/combate.js';
-import {nasceBot} from '../atores/bots.js';
-import {Sentinela} from '../series/sentinela.js';
-import {Zepelim} from '../series/zepelim.js';
-import {Coruja} from '../series/coruja.js';
-import {barragem} from '../series/barragem.js';
-import {badalada} from '../series/sino.js';
-import {arma} from '../jogador/vista.js';
-import {recarrega, trocar} from '../jogador/arma.js';
-import {entrarColosso} from '../jogador/colosso.js';
-import {nasceP} from '../jogador/nascimento.js';
-import {fimJogo} from '../partida/fim.js';
+import {comeca} from '../partida/partida.js';
 import {hud} from '../ui/hud.js';
 import {DEV, DEV0} from './estado.js';
 import {LUGARES, QUEDA} from './dados.js';
@@ -118,6 +120,11 @@ export const ACAO = {
     G.pts = [31, 50];
     DEV.fecha();
     fimJogo();
+  },
+  repete() {
+    comeca(G.semente);
+    G.dev = true;
+    DEV.ajustaBots();
   },
   valvulas() {
     VALV.forEach((v, i) => {
@@ -264,7 +271,7 @@ DEV.serie = (k, t) => {
     } else {
       P.pr.morteiro = (P.pr.morteiro || 0) + 1;
       DEV.fecha();
-      hud.mira(true);
+      abreMapa();
     }
   }
 };
@@ -295,7 +302,7 @@ export const APOS = {
   anim: () => {
     for (const a of DEV.L) {
       a.ta = QUEDA[DEV.anim] !== undefined ? 0.3 : 0;
-      a.arr = 0;
+      a.man.arr = 0;
       if (a.man.cai) a.man.dress();
     }
   },

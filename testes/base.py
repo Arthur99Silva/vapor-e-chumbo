@@ -21,6 +21,7 @@ import json  # noqa: F401
 import mimetypes
 import os
 import re  # noqa: F401
+import subprocess
 import sys
 
 from playwright.async_api import async_playwright  # noqa: F401
@@ -37,7 +38,13 @@ ARGS_CHROME = [
     '--ignore-gpu-blocklist',
     '--no-sandbox',
 ]
-TIPO = {'.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.html': 'text/html'}
+TIPO = {
+    '.js': 'text/javascript',
+    '.ts': 'text/javascript',
+    '.json': 'application/json',
+    '.css': 'text/css',
+    '.html': 'text/html',
+}
 MAPA = json.dumps(
     {
         'imports': {
@@ -56,14 +63,14 @@ FONTES = (
 )
 # JavaScript: onde em src/ esta peça foi pedida, ['mundo/patio.js', linha, coluna], pulando o Pintor e os arquivos em pula
 ONDE = r"""const onde=(...pula)=>{const n=Error.stackTraceLimit;Error.stackTraceLimit=14;const s=new Error().stack;Error.stackTraceLimit=n;
- return [...s.matchAll(/\/src\/([\w./-]+):(\d+):(\d+)/g)].map(m=>[m[1],+m[2],+m[3]]).find(q=>!['render/pintor.js',...pula].includes(q[0]))||null};"""
+ return [...s.matchAll(/\/src\/([\w./-]+):(\d+):(\d+)/g)].map(m=>[m[1],+m[2],+m[3]]).find(q=>!['render/pintor.ts',...pula].includes(q[0]))||null};"""
 ERROS = []
 PAGINA = {'antes': '', 'troca': {}}
 
 
 def modulos():
     """Os módulos do jogo, com os que inicio.js importa na frente e na mesma ordem, para a carga ser a do jogo."""
-    todos = sorted(os.path.relpath(f, RAIZ + '/src') for f in glob.glob(RAIZ + '/src/**/*.js', recursive=True))
+    todos = sorted(os.path.relpath(f, RAIZ + '/src') for f in glob.glob(RAIZ + '/src/**/*.[jt]s', recursive=True))
     with open(RAIZ + '/src/inicio.js', encoding='utf-8') as f:
         frente = re.findall(r"^import (?:\{[^}]*\} from )?'\./([^']+)';", f.read(), re.M)
     return frente + [m for m in todos if m not in frente and m != 'inicio.js']
@@ -93,8 +100,27 @@ def pagina():
     entrada = '<script type="module" src="/src/inicio.js"></script>'
     assert h.count(entrada) == 1
     return h.replace(
-        entrada, f'<script type="importmap">{MAPA}</script><script type="module" src="/porta.js"></script>'
+        entrada,
+        "<script>addEventListener('error',()=>{window.PAROU=document.getElementById('jogar').disabled})</script>"
+        f'<script type="importmap">{MAPA}</script><script type="module" src="/porta.js"></script>',
     )
+
+
+# TypeScript vira JavaScript sem os tipos, com cada linha e coluna no mesmo lugar: o erro continua apontando o código de verdade
+TIRA_TIPOS = """import {stripTypeScriptTypes as t} from 'node:module';import {readFileSync, globSync} from 'node:fs';
+console.log(JSON.stringify(Object.fromEntries(globSync('src/**/*.ts').map(f => ['/' + f, t(readFileSync(f, 'utf8'))]))));"""
+SEM_TIPOS = {}
+
+
+def javascript(caminho):
+    if not SEM_TIPOS:
+        r = subprocess.run(
+            ['node', '--no-warnings', '--input-type=module', '-e', TIRA_TIPOS], cwd=RAIZ, capture_output=True, text=True
+        )
+        if r.returncode:
+            sys.exit(r.stderr)
+        SEM_TIPOS.update(json.loads(r.stdout))
+    return SEM_TIPOS[caminho]
 
 
 def make(antes='', troca=None):
@@ -102,8 +128,11 @@ def make(antes='', troca=None):
 
 
 def texto(caminho):
-    with open(RAIZ + caminho, encoding='utf-8') as f:
-        s = f.read()
+    if caminho.endswith('.ts'):
+        s = javascript(caminho)
+    else:
+        with open(RAIZ + caminho, encoding='utf-8') as f:
+            s = f.read()
     for de, para in PAGINA['troca'].get(caminho.removeprefix('/src/'), []):
         assert s.count(de) == 1, f'{caminho}: {s.count(de)} vezes: {de}'
         s = s.replace(de, para)
@@ -164,8 +193,10 @@ async def page(pw, w=1280, h=720, **k):
     await p.route('**/*', route)
     await p.goto('http://g.local/')
     await p.wait_for_function(
-        "!document.getElementById('jogar').disabled||/não conseguiu/.test(document.getElementById('jogar').textContent)",
+        "window.PAROU||!document.getElementById('jogar').disabled||/não conseguiu/.test(document.getElementById('jogar').textContent)",
     )
+    if await p.evaluate('!!window.PAROU'):
+        sys.exit('o jogo não carregou')
     return b, p
 
 

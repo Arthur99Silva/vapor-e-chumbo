@@ -1,8 +1,8 @@
 // Vista de cima usada no radar e no mapa da barragem.
-import {TAU} from '../nucleo/util.js';
+import {TAU} from '../nucleo/util.ts';
+import {HX, HZ} from '../regras/medidas.ts';
+import {COL} from '../regras/colisao.ts';
 import {cv} from '../render/textura.js';
-import {HX, HZ} from './medidas.js';
-import {COL} from './colisao.js';
 
 // Vista de cima usada no radar e no mapa da barragem.
 export let mapImg;

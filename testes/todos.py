@@ -10,6 +10,8 @@ TESTES = {
     'construido': [],  # o build abre e joga
     'contrato': [],  # armas: pivôs, mira alinhada, recarga completa
     'partidas': ['1'],  # uma partida inteira entre autômatos
+    'passo_fixo': [],  # mesma partida e movimento liso em qualquer tela
+    'mapa': [],  # as colisões dos testes de regras são as do jogo
     'pausa_e_revanche': [],
     'dev_teclado': [],
     'dev_abas': [],  # cada aba do menu dev, aberta pelo botão do menu

@@ -1,15 +1,17 @@
 // Man: a animação de um soldado, do passo à queda.
 import * as THREE from 'three';
-import {clamp, damp, lerp, PI, rnd, suave, V3, wrapA} from '../nucleo/util.js';
-import {Mola} from '../nucleo/molas.js';
-import {_e, _q} from '../nucleo/rascunho.js';
-import {G, P} from '../nucleo/estado.js';
+import {clamp, damp, lerp, PI, suave, V3, wrapA} from '../nucleo/util.ts';
+import {rnd} from '../nucleo/acaso.ts';
+import {Mola} from '../nucleo/molas.ts';
+import {_e, _q} from '../nucleo/rascunho.ts';
+import {G, P} from '../regras/estado.ts';
+import {W} from '../regras/armas.ts';
+import {HIT, ray} from '../regras/colisao.ts';
+import {dirOf} from '../regras/ator.ts';
 import {matMan} from '../render/materiais.js';
 import {camera, scene} from '../render/cena.js';
-import {W} from '../armas/dados.js';
 import {POSE, qE} from '../armas/trilhas.js';
 import {qPunho} from '../armas/vista.js';
-import {HIT, ray} from '../mundo/colisao.js';
 import {snd} from '../audio/toca.js';
 import {PN, steam} from '../efeitos/particulas.js';
 import {gears} from '../efeitos/tiros.js';
@@ -32,11 +34,10 @@ import {
   rumoQ,
   VA,
 } from './corpo.js';
-import {Mistura} from './clipes.js';
 import {CICLASSE, corpoGeo, SOLD} from './soldados.js';
 import {armaPerto, armaTP, baixa, TP} from './armas3p.js';
 import {labelSprite} from './rotulo.js';
-import {dirOf} from './actor.js';
+import {Mistura} from './clipes.js';
 import {vm} from '../jogador/vm.js';
 import {DEV} from '../dev/estado.js';
 
@@ -117,6 +118,7 @@ export class Man {
       ol: 0,
       yw: this.a.yaw,
       rec: 0,
+      arr: 0,
       rw: 0,
       rq: 0,
       rt: 0,
@@ -143,7 +145,6 @@ export class Man {
     this.hat = a.cls.hat;
     this.id = id;
     this.d = d;
-    a.arr = 0;
     this.reset();
     this.nivel();
     this.larg = CICLASSE[this.hat].k;
@@ -326,12 +327,12 @@ export class Man {
       re.soma(CL[this.recT], this.rq, 1);
       re.fim();
     } else this.rq = 0;
-    if (a.arr > 0) {
-      a.arr += dt / 0.62;
-      this.tq = lerp(0.36, 1, Math.min(1, a.arr));
-      if (a.arr >= 1) a.arr = 0;
+    if (this.arr > 0) {
+      this.arr += dt / 0.62;
+      this.tq = lerp(0.36, 1, Math.min(1, this.arr));
+      if (this.arr >= 1) this.arr = 0;
     }
-    this.tw = damp(this.tw, a.arr > 0 && a.arr < 0.93 ? 1 : 0, a.arr > 0 ? 17 : 12, dt);
+    this.tw = damp(this.tw, this.arr > 0 && this.arr < 0.93 ? 1 : 0, this.arr > 0 ? 17 : 12, dt);
     const tw = this.tw > 0.01 ? this.tw : 0;
     // 4. inclinação pela aceleração (curva, arranque, freada), olhar que antecipa a curva, mola da queda
     const ix = (vx - this.vx) / dt,

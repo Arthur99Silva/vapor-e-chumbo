@@ -5,15 +5,17 @@
   "description": "FPS steampunk de navegador",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "vite --open",
     "build": "vite build",
     "preview": "vite preview --open",
-    "lint": "eslint . && prettier --check .",
+    "lint": "eslint . && tsc && prettier --check .",
     "format": "prettier --write .",
-    "test": "npm run lint && npm run build && python3 testes/todos.py"
+    "tipos": "tsc",
+    "regras": "node --no-warnings --test 'testes/regras/*.test.ts'",
+    "test": "npm run lint && npm run regras && npm run build && python3 testes/todos.py"
   },
   "dependencies": {
     "three": "0.170.0"
@@ -22,9 +24,13 @@
     "@eslint/js": "^10.0.1",
     "@fontsource/league-gothic": "^6.0.2",
     "@fontsource/libre-franklin": "^6.0.3",
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.170.0",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
     "vite": "^8.4.6"
   }
 }

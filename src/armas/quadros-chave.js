@@ -1,5 +1,5 @@
 // Quadros-chave e as curvas que passam por eles.
-import {clamp} from '../nucleo/util.js';
+import {clamp} from '../nucleo/util.ts';
 
 // Curva que passa por todos os quadros sem parar neles: cúbica com tangente contínua que nunca ultrapassa o ponto (PCHIP).
 export const tangente = (t0, t1, t2, v0, v1, v2) => {

@@ -1,5 +1,5 @@
 // Lugares, animações e câmeras prontas do menu dev.
-import {PI} from '../nucleo/util.js';
+import {PI} from '../nucleo/util.ts';
 
 export const LUGARES = {
   patio: {nome: 'Pátio, no sol', p: [-7, 13.2], yaw: PI / 2, dist: 1.05},

@@ -6,7 +6,7 @@ from base import *
 from PIL import Image, ImageDraw
 
 PREP = """()=>{window.requestAnimationFrame=()=>0; D.comeca(); D.G.estado='jogo'; document.getElementById('hud').style.visibility='hidden'; D.vm.root.traverse(o=>o.layers.disableAll()); const C=D.camera;
- window.poe=o=>{const b=D.A[o.t?8:2]; for(const a of D.A)if(!a.isP){a.pos.set(36,0,22);a.alive=true;if(a!==b){a.man.reset();a.man.step(.01)}} const q=window.q={o,b,t:0,x:o.x??24.4,z:o.z??-19.2}; b.alive=true;b.cls={...b.cls,hat:o.h||'pith'};b.wid=o.w||'rifle';b.pos.set(q.x,o.y||0,q.z);b.vel.set(0,0,0);b.yaw=o.yaw??1.57;b.pitch=0;b.rl=b.arr=0;b.cr=!!o.cr;b.sprint=!!o.sp;b.vis=!!o.vis;b.ground=true;b.hp=100;b.tHurt=-9;b.man.dress();b.man.esteira=o.solto?null:b.vel;b.man.t0=(o.t0||0)-D.G.t; return 1};
+ window.poe=o=>{const b=D.A[o.t?8:2]; for(const a of D.A)if(!a.isP){a.pos.set(36,0,22);a.alive=true;if(a!==b){a.man.reset();a.man.step(.01)}} const q=window.q={o,b,t:0,x:o.x??24.4,z:o.z??-19.2}; b.alive=true;b.cls={...b.cls,hat:o.h||'pith'};b.wid=o.w||'rifle';b.pos.set(q.x,o.y||0,q.z);b.vel.set(0,0,0);b.yaw=o.yaw??1.57;b.pitch=0;b.rl=b.man.arr=0;b.cr=!!o.cr;b.sprint=!!o.sp;b.vis=!!o.vis;b.ground=true;b.hp=100;b.tHurt=-9;b.man.dress();b.man.esteira=o.solto?null:b.vel;b.man.t0=(o.t0||0)-D.G.t; return 1};
  window.anda=n=>{const {o,b}=q,dt=1/60; for(let i=0;i<n;i++){q.t+=dt; const t=q.t; if(o.ev)(new Function('b','t','q','D',o.ev))(b,t,q,D); const c=Math.cos(b.yaw),s=Math.sin(b.yaw),f=q.f??o.v??0,r=q.r??o.r??0; q.vf=(q.vf||0)+(f-(q.vf||0))*(1-Math.exp(-10*dt)); q.vr=(q.vr||0)+(r-(q.vr||0))*(1-Math.exp(-10*dt)); if(b.alive)b.vel.set(-s*q.vf+c*q.vr,b.vel.y,-c*q.vf-s*q.vr); if(o.solto&&b.alive){b.pos.x+=b.vel.x*dt;b.pos.z+=b.vel.z*dt} b.man.step(dt); D.ambiente(dt,D.G.t); D.stepFx(dt); D.G.t+=dt; if(window.cada)cada()} return 1};
  window.ve=o=>{const b=q.b,k=b.man.root.position,a=(o.cam??1.57),r=o.d||3.5,h=o.ch??1.25; C.position.set(k.x+Math.sin(a)*r,b.pos.y+h,k.z+Math.cos(a)*r); C.lookAt(k.x+(o.ax||0),b.pos.y+(o.ay??.9),k.z+(o.az||0)); C.fov=o.fov||40; C.updateProjectionMatrix(); if(b.man.tag)b.man.tag.visible=false; D.desenha(); return 1}}"""
 S = 3.14
@@ -94,7 +94,7 @@ G = {
             d=2.6,
             ay=1.15,
         ),
-        cena('arremesso', q=10, p=4, ev='if(!q.k){q.k=1;b.arr=.0001}', **QT),
+        cena('arremesso', q=10, p=4, ev='if(!q.k){q.k=1;b.man.arr=.0001}', **QT),
         cena(
             'tiro e golpe',
             q=10,

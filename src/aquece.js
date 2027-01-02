@@ -1,16 +1,16 @@
 // Compila os shaders antes da partida, para não travar no primeiro tiro.
+import {CLS_PADRAO, GRAN, MIRAS_DE, PRIM, SEC} from './regras/armas.ts';
+import {Actor} from './regras/ator.ts';
 import {matMan} from './render/materiais.js';
-import {malha} from './render/pintor.js';
+import {malha} from './render/pintor.ts';
 import {scene} from './render/cena.js';
 import {desenha} from './render/imagem.js';
-import {CLS_PADRAO, GRAN, MIRAS_DE, PRIM, SEC} from './armas/dados.js';
 import {luzS, renderLuneta} from './armas/luneta.js';
 import {grenadeGeo} from './armas/granadas.js';
 import {CICLASSE, corpoGeo} from './atores/soldados.js';
 import {armaPerto, armaTP} from './atores/armas3p.js';
 import {labelSprite} from './atores/rotulo.js';
 import {Man} from './atores/man.js';
-import {Actor} from './atores/actor.js';
 import {sentGeo} from './series/sentinela.js';
 import {zepGeo} from './series/zepelim.js';
 import {vm} from './jogador/vm.js';
@@ -58,7 +58,6 @@ export function aquece() {
   vmFlash.scale.setScalar(0.001);
   luzS.on.value = 1;
   desenha();
-  vm.amp = 4;
   renderLuneta(vm.views['agulha|luneta']);
   wrG.visible = arrG.visible = vmFlash.visible = false;
   s.visible = false;

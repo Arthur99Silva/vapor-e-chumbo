@@ -1,13 +1,13 @@
 // Monta o mundo inteiro e anima o que se move nele.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {PI} from '../nucleo/util.js';
+import {PI} from '../nucleo/util.ts';
+import {HX, HZ} from '../regras/medidas.ts';
 import {blot, tex, toTex} from '../render/textura.js';
 import {worldMat} from '../render/materiais.js';
 import {scene, sky, skyMat} from '../render/cena.js';
 import {makeEnv} from '../render/ambiente.js';
 import {carregaLuz, empacota} from '../render/luz.js';
-import {HX, HZ} from './medidas.js';
 import {texBrick, texCobble, texFacade, texIron, texRoof, texWood} from './texturas.js';
 import {movers, spinners} from './pontos.js';
 import {TILE, WB} from './pecas.js';

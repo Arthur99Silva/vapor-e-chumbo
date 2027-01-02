@@ -1,16 +1,18 @@
 // Teclado, mouse e botões dos menus.
-import {$, clamp} from './nucleo/util.js';
-import {G, keys, mouse, P} from './nucleo/estado.js';
-import {HX, HZ} from './mundo/medidas.js';
+import {$} from './nucleo/dom.js';
+import {clamp} from './nucleo/util.ts';
+import {G, keys, mouse, P} from './regras/estado.ts';
+import {HX, HZ} from './regras/medidas.ts';
+import {trocar} from './regras/gatilho.ts';
+import {usaSerie} from './regras/usa-serie.ts';
+import {classes, opt} from './regras/escolhas.ts';
 import {mesa} from './audio/mesa.js';
 import {snd} from './audio/toca.js';
-import {vm} from './jogador/vm.js';
-import {trocar} from './jogador/arma.js';
-import {usaSerie} from './jogador/usa-serie.js';
 import {comeca, menu, pausa, volta} from './partida/partida.js';
 import {prende, solto} from './partida/cursor.js';
+import {vm} from './jogador/vm.js';
 import {hud} from './ui/hud.js';
-import {classes, opt, salva} from './ui/opcoes.js';
+import {salva} from './ui/opcoes.js';
 import {DEV} from './dev/estado.js';
 
 document.addEventListener('pointerlockchange', () => {

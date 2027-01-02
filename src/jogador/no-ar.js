@@ -1,5 +1,5 @@
 // Arma girando sozinha: menu e menu dev.
-import {clamp, PI, V3} from '../nucleo/util.js';
+import {clamp, PI, V3} from '../nucleo/util.ts';
 import {vmCam} from '../render/cena.js';
 import {maosVis} from '../armas/vista.js';
 import {vm} from './vm.js';

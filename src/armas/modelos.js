@@ -1,10 +1,10 @@
 // Armas remodeladas no Blender, baixadas quando entram em uso.
 import * as THREE from 'three';
-import {P} from '../nucleo/estado.js';
+import {P} from '../regras/estado.ts';
+import {opt} from '../regras/escolhas.ts';
 import {bytesDaImagem, carregaImg, compoeTex, matAssado} from '../render/assado.js';
 import {ARMA_H} from './dados-malhas.js';
 import {vm} from '../jogador/vm.js';
-import {opt} from '../ui/opcoes.js';
 import {DEV} from '../dev/estado.js';
 
 /* Armas remodeladas: cada uma tem malha e texturas próprias, baixadas quando a arma entra em uso. Até chegarem, vale o modelo simples. */

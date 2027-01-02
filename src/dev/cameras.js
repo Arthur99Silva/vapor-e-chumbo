@@ -1,13 +1,14 @@
 // Menu dev: câmera do jogador, livre e da vitrine.
-import {clamp, damp} from '../nucleo/util.js';
-import {mouse, P} from '../nucleo/estado.js';
+import {clamp, damp} from '../nucleo/util.ts';
+import {mouse, P} from '../regras/estado.ts';
+import {dirOf} from '../regras/ator.ts';
+import {opt} from '../regras/escolhas.ts';
+import {fechaMapa} from '../regras/mapa-de-alvos.ts';
 import {camera} from '../render/cena.js';
-import {dirOf} from '../atores/actor.js';
 import {vm} from '../jogador/vm.js';
 import {arrG, vmFlash, vmL, wrG} from '../jogador/vista.js';
 import {armaNoAr} from '../jogador/no-ar.js';
 import {hud} from '../ui/hud.js';
-import {opt} from '../ui/opcoes.js';
 import {DEV} from './estado.js';
 import {LUGARES} from './dados.js';
 
@@ -24,7 +25,7 @@ DEV.camera = m => {
     DEV.mirando = 0;
     mouse.r = mouse.l = 0;
     P.ads = 0;
-    hud.mira(false);
+    fechaMapa();
     hud.tele(false);
   }
   if (m === 'livre') {
@@ -113,6 +114,13 @@ DEV.poe = () => {
     camera.fov = fv;
     camera.updateProjectionMatrix();
   }
+};
+
+// A cada quadro, por cima do meio do caminho: a câmera livre e a da vitrine não esperam o passo da partida.
+DEV.porCima = () => {
+  if (DEV.cam === 'jogador' && !DEV.noAr && !DEV.semArma) return;
+  if (DEV.noAr) vm.root.matrixAutoUpdate = true;
+  DEV.poe();
 };
 
 DEV.tempo = dt => {

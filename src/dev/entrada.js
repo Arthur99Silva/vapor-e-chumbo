@@ -1,6 +1,7 @@
 // Menu dev: abrir, fechar, teclado e mouse.
-import {$, clamp} from '../nucleo/util.js';
-import {G, keys, mouse} from '../nucleo/estado.js';
+import {$} from '../nucleo/dom.js';
+import {clamp} from '../nucleo/util.ts';
+import {G, keys, mouse} from '../regras/estado.ts';
 import {camera} from '../render/cena.js';
 import {comeca} from '../partida/partida.js';
 import {prende, solto} from '../partida/cursor.js';

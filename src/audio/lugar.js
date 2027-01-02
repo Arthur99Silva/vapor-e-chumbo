@@ -1,14 +1,15 @@
 // Som do lugar: máquinas em loop, eco e a posição de quem ouve.
-import {pick, rnd, TAU, V3} from '../nucleo/util.js';
-import {G, P} from '../nucleo/estado.js';
+import {pick, rnd} from '../nucleo/acaso.ts';
+import {TAU, V3} from '../nucleo/util.ts';
+import {G, P} from '../regras/estado.ts';
+import {W} from '../regras/armas.ts';
 import {arteU} from '../render/arte.js';
 import {camera} from '../render/cena.js';
-import {W} from '../armas/dados.js';
 import {grelhas} from '../mundo/pontos.js';
-import {SONS} from './sons.js';
 import {BUF, mesa, somCarga} from './mesa.js';
 import {nz, osc} from './sintese.js';
 import {poe, snd} from './toca.js';
+import {SONS} from './sons.js';
 import {DEV} from '../dev/estado.js';
 
 /* Cenário: fundo do pátio e máquinas em loop, cada uma no seu lugar do mapa. [som, x, y, z, alcance, volume] */

@@ -6,9 +6,9 @@ from base import *
 from PIL import Image, ImageDraw
 
 PREP = """()=>{window.requestAnimationFrame=()=>0; D.comeca(); D.G.estado='jogo'; document.getElementById('hud').style.visibility='hidden'; for(const a of D.A)if(!a.isP){a.tS=1e9;a.wait=1e9;a.path=null;a.pos.set(38,0,24)}
- window.passo=n=>{for(let i=0;i<n;i++){D.simula(1/60);D.stepFx(1/60);D.ambiente(1/60,D.G.t)}return [D.P.rl,D.P.sw,D.vm.ins]};
- window.arma=async o=>{const P=D.P,k=D.keys; for(const q in k)k[q]=0; D.mouse.l=D.mouse.r=0; await D.modeloArma(o.w); const m=D.MODELO[o.w]; if(m&&m.p)await m.p; await D.modeloArma('miras'); await D.MODELO.miras.p; const s=D.SEC.includes(o.w)?1:0; P.arm[s]={id:o.w,mag:D.W[o.w].pente,res:D.W[o.w].res}; P.cur=s; P.wid=o.w; if(!s){P.cls.p=o.w;P.cls.m=D.MIRAS_DE[o.w][0]} Object.assign(P,{rl:0,rf:0,sw:0,tro:-1,ads:0,cd:0,mt:0,gt:0,yaw:-1.62,pitch:.02}); D.vm.ins=0; P.pos.set(-24,0,14.8); P.vel.set(0,0,0); D.view(o.w,P.cls.m); if(s)D.view(o.w,'ferro'); passo(40); P.pos.set(-24,0,14.8);
-  if(o.m==='rec'){P.arm[s].mag=0;D.recarrega()} if(o.m==='tat'){P.arm[s].mag=2;D.recarrega()} if(o.m==='ins')D.vm.ins=.0001; if(o.m==='saq')P.sw=.42; if(o.m==='tiro')D.mouse.l=1; if(o.m==='mira'){D.mouse.r=1;passo(30);D.mouse.l=1} if(o.m==='anda')k.KeyW=1; if(o.m==='corre'){k.KeyW=1;k.ShiftLeft=1} if(o.m==='lado')k.KeyD=1; if(o.m==='cai'){P.pos.y=1.6;P.ground=false} return 1}}"""
+ window.passo=n=>{for(let i=0;i<n;i++){D.olha(1);D.simula(1/60);D.stepFx(1/60);D.ambiente(1/60,D.G.t)}return [D.P.rl,D.P.sw,D.P.ins]};
+ window.arma=async o=>{const P=D.P,k=D.keys; for(const q in k)k[q]=0; D.mouse.l=D.mouse.r=0; await D.modeloArma(o.w); const m=D.MODELO[o.w]; if(m&&m.p)await m.p; await D.modeloArma('miras'); await D.MODELO.miras.p; const s=D.SEC.includes(o.w)?1:0; P.arm[s]={id:o.w,mag:D.W[o.w].pente,res:D.W[o.w].res,cg:1}; P.cur=s; P.wid=o.w; if(!s){P.cls.p=o.w;P.cls.m=D.MIRAS_DE[o.w][0]} Object.assign(P,{rl:0,rf:0,sw:0,tro:-1,ads:0,cd:0,mt:0,gt:0,yaw:-1.62,pitch:.02}); D.P.ins=0; P.pos.set(-24,0,14.8); P.vel.set(0,0,0); D.view(o.w,P.cls.m); if(s)D.view(o.w,'ferro'); passo(40); P.pos.set(-24,0,14.8);
+  if(o.m==='rec'){P.arm[s].mag=0;D.recarrega()} if(o.m==='tat'){P.arm[s].mag=2;D.recarrega()} if(o.m==='ins')D.P.ins=.0001; if(o.m==='saq')P.sw=.42; if(o.m==='tiro')D.mouse.l=1; if(o.m==='mira'){D.mouse.r=1;passo(30);D.mouse.l=1} if(o.m==='anda')k.KeyW=1; if(o.m==='corre'){k.KeyW=1;k.ShiftLeft=1} if(o.m==='lado')k.KeyD=1; if(o.m==='cai'){P.pos.y=1.6;P.ground=false} return 1}}"""
 Q = dict(
     rec=(12, 0),
     tat=(10, 0),

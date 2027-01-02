@@ -1,6 +1,7 @@
 // Vida do pátio a cada quadro: vapor, ponteiros e relâmpago.
-import {rnd, TAU} from '../nucleo/util.js';
-import {G} from '../nucleo/estado.js';
+import {rnd} from '../nucleo/acaso.ts';
+import {TAU} from '../nucleo/util.ts';
+import {G} from '../regras/estado.ts';
 import {camera} from '../render/cena.js';
 import {climaV} from '../render/clima.js';
 import {quadros} from '../render/imagem.js';
