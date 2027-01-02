@@ -1,0 +1,43 @@
+name: Conferir
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: conferir-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build # para se algum módulo importar em círculo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jogo
+          path: jogo
+          retention-days: 5
+      - run: pip install -r testes/requirements.txt
+      - run: ruff format --check . # formatação dos scripts em Python
+      - run: python3 testes/todos.py # o Chrome já vem na máquina do GitHub
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: imagens-dos-testes
+          path: testes/saida
+          retention-days: 5

@@ -5,8 +5,8 @@ from base import *
 import numpy as np
 
 COLA = """
-{const A=Painter.prototype.add,T=Painter.prototype.tube,M=Painter.prototype.limb,Z=window.Z={p:[],fim:[]};let quem=null;
- const meu=P=>{try{return P===prop?1:P===det?2:0}catch(e){return P.__mapa||0}};
+const {Painter,V3,prop,det}=D;{const A=Painter.prototype.add,T=Painter.prototype.tube,M=Painter.prototype.limb,Z=window.Z={p:[],fim:[]};
+ const meu=P=>P===prop?1:P===det?2:0;
  Painter.prototype.add=function(g,s,...r){const o=A.call(this,g,s,...r),k=meu(this);if(k){const q=this.g[this.g.length-1];Z.p.push(q);q.__n=Z.p.length-1}return o};
  const fins=(P,a,b,r0,r1,t)=>{if(!meu(P))return;const n=Z.p.length-1,f=v=>V3(...v).applyMatrix4(P.m);a=a.map(f);b=b.map(f);Z.fim.push([n,t,r0,...a[0].toArray(),...a[1].toArray()],[n,t,r1,...b[0].toArray(),...b[1].toArray()])};
  Painter.prototype.tube=function(p,r,...k){const o=T.call(this,p,r,...k),n=p.length;fins(this,[p[0],p[1]],[p[n-1],p[n-2]],r,r,0);return o};
@@ -21,15 +21,7 @@ JS = """async()=>{const S=D.scene;S.updateMatrixWorld(true);const T=[],I=[];cons
 
 
 async def coleta():
-    make()
-    f = L + '/saida/test.html'
-    h = open(f).read()
-    a = '\nclass Painter {'
-    i = h.index(a)
-    j = h.index('\n}\n', i) + 3
-    h = h[:j] + COLA + h[j:]
-    h = h.replace('window.D={', 'window.D={spinners,', 1)
-    open(f, 'w').write(h)
+    make(COLA)
     async with async_playwright() as pw:
         b, p = await page(pw, 320, 200)
         o = {}
@@ -157,6 +149,7 @@ async def main(so):
             f'{"NO AR" if e.min() > r + 0.012 else "SÓ ENCOSTA"}  {"tubo" if tipo == 0 else "haste"} de raio {r:.3f} termina em {np.round(p, 2)}; o eixo passa a {e.min() * 100:.0f} cm do mais próximo'
         )
     print(ruim, 'encontros ruins')
+    sys.exit(ruim > 0)
 
 
 if __name__ == '__main__':

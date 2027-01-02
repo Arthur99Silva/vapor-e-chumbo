@@ -6,7 +6,9 @@ from ossos import refina
 AQUI = os.path.dirname(os.path.abspath(__file__)) + '/'
 RAIZ = os.path.dirname(AQUI[:-1]) + '/'
 O = AQUI + 'out/'
-G = RAIZ + 'jogo/'
+G = RAIZ + 'publico/'
+sys.path.insert(0, RAIZ + 'ferramentas')
+import dados
 
 
 def solda(d, pel=False):
@@ -206,11 +208,7 @@ def maos():
                 d16(U[:, c])
         d16(I)
     png(b''.join(B), G + 'maos.png')
-    pj = RAIZ + 'src/48-soldados.js'
-    s = open(pj).read()
-    i = s.index('const MAO_H =')
-    j = s.index('\n', i)
-    open(pj, 'w').write(s[:i] + 'const MAO_H = ' + json.dumps(H, separators=(', ', ': ')) + ';' + s[j:])
+    dados.troca('armas', maos=H)
     cor, n, orm, m, ao, s, u8, q, sv = texturas('maos', None)
     h, w = cor.shape[:2]
     cor = (
@@ -252,11 +250,7 @@ def anima():
             B.append(b.astype(np.uint8).tobytes())
             p += len(B[-1])
     png(b''.join(B), G + 'animacoes.png')
-    pj = RAIZ + 'src/48-soldados.js'
-    s = open(pj).read()
-    i = s.index('const ANIMA_H =')
-    j = s.index('\n', i)
-    open(pj, 'w').write(s[:i] + 'const ANIMA_H = ' + json.dumps(H, separators=(', ', ': ')) + ';' + s[j:])
+    dados.troca('soldados', clipes=H)
 
 
 def arma(id, qual=1):
@@ -305,15 +299,7 @@ def arma(id, qual=1):
                 d16(U[:, c])
         d16(I)
     png(b''.join(B), G + f'arma-{id}.png')
-    pj = O + 'armas_h.json'
-    T = json.load(open(pj)) if os.path.exists(pj) else {}
-    T[id] = H
-    json.dump(T, open(pj, 'w'))
-    pj = RAIZ + 'src/48-soldados.js'
-    s = open(pj).read()
-    i = s.index('const ARMA_H =')
-    j = s.index('\n', i)
-    open(pj, 'w').write(s[:i] + 'const ARMA_H = ' + json.dumps(T, separators=(', ', ': ')) + ';' + s[j:])
+    dados.troca('armas', malhas={**dados.le('armas')['malhas'], id: H})
     L = lambda n: np.load(O + f'arma_{id}_{n}.npy').astype(np.float32)
     np.save(O + f'arma_{id}_masc.npy', np.zeros_like(L('orm')).astype(np.float16))
     br = L('orm')[..., 0].copy()
@@ -339,7 +325,7 @@ def brasa(
     return np.where(cor[..., 2] > cor[..., 0] * 1.6, br * k, br) if k else br
 
 
-ORD = open(RAIZ + 'src/48-soldados.js').read().split("ord: '")[1].split("'")[0].split()
+ORD = dados.le('armas')['atlas']
 NG = int(np.ceil(len(ORD) ** 0.5))  # ordem e lado da grade do atlas
 
 
@@ -429,20 +415,7 @@ if __name__ == '__main__':
         png(b, G + 'soldados.png')
         J = json.load(open(O + 'juntas.json'))
         open(O + 'cab.json', 'w').write(json.dumps(H, separators=(',', ':')))
-        p = RAIZ + 'src/48-soldados.js'
-        s = open(p).read()
-        i = s.index('const SOLD_H =')
-        j = s.index('\n', i)
-        s = (
-            s[:i]
-            + 'const SOLD_H = '
-            + json.dumps(H, separators=(', ', ': '))
-            + ', JUN = '
-            + json.dumps(J, separators=(', ', ': '))
-            + ';'
-            + s[j:]
-        )
-        open(p, 'w').write(s)
+        dados.troca('soldados', malhas=H, juntas=J)
     if qual != 'malha':
         cor, n, orm, m, ao, s, u8, q, sv = texturas('soldados', (4096, 2048, 'soldado'))
         W, H = 4096, 2048

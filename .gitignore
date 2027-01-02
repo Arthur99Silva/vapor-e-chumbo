@@ -3,6 +3,8 @@ node_modules/
 __pycache__/
 .venv/
 /blender/makehuman
+# resultado do build (npm run build)
+/jogo/
 # saídas intermediárias (refeitas pelos scripts)
 /blender/out
 /blender/*.png

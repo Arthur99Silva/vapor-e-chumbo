@@ -1,4 +1,4 @@
-# Refaz as armas no Blender a partir do que grava.py anotou das fichas do jogo (src/21-*.js): mesmas medidas e encaixes, peças usinadas de verdade.
+# Refaz as armas no Blender a partir do que grava.py anotou das fichas do jogo (src/armas/fichas/): mesmas medidas e encaixes, peças usinadas de verdade.
 #   python armas.py todas | rifle smg ...   assa em 2048 (out/arma_<id>*)        python armas.py miras       as miras acopláveis
 #   python armas.py teste rifle             512 px, rápido                        python armas.py ver rifle   foto montada, sem assar
 #   python armas.py blend rifle             out/arma_rifle.blend e .glb com a malha do jogo nos pivôs pivot_*, para abrir e conferir

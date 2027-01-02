@@ -1,9 +1,9 @@
 # Traz uma arma de base externa (.glb, .gltf ou .blend) para o padrão do Vaporized. Uma receita em Python diz o que é o quê; veja receitas/exemplo.py.
-#   python importa.py receitas/exemplo.py           lê a base, confere o contrato, escreve out/base_<id>.pkl e, ao lado da receita, a ficha 21-<id>.js
+#   python importa.py receitas/exemplo.py           lê a base, confere o contrato, escreve out/base_<id>.pkl e, ao lado da receita, a ficha <id>.js
 #   python importa.py receitas/exemplo.py foto      e fotografa o resultado em a_<id>.png
 #   python importa.py lista base.glb                mostra os objetos e materiais da base, com medidas, para escrever a receita
 # O que acontece: escala, orientação e origem vão para o padrão do jogo; os materiais da base são jogados fora e trocados pela paleta; as sub-malhas que se movem
-# vão cada uma para o seu pivô; e componentes da biblioteca (pecas.py) entram por cima. Daí em diante vale o caminho de qualquer arma: ficha em src/, grava.py, armas.py, empacota.py.
+# vão cada uma para o seu pivô; e componentes da biblioteca (pecas.py) entram por cima. Daí em diante vale o caminho de qualquer arma: ficha em src/armas/fichas/, grava.py, armas.py, empacota.py.
 import sys, os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -222,7 +222,7 @@ def escreve(arq, r, d, leve):
     }
     piv = {k: (v['em'] if set(v) == {'em'} else v) for k, v in d['piv'].items() if k != 'root'}
     s = (
-        f"// Gerada por blender/importa.py a partir de {os.path.basename(arq)}. Revise, copie para src/21-{id}.js e siga \"Arma nova\" no README.\nficha({js(id)}, {{\n  base: 1,\n  pivos: {{\n"
+        f"// Gerada por blender/importa.py a partir de {os.path.basename(arq)}. Revise, copie para src/armas/fichas/{id}.js e siga \"Arma nova\" no README.\nimport {{ficha}} from '../ficha.js';\n\nficha({js(id)}, {{\n  base: 1,\n  pivos: {{\n"
         + ',\n'.join(f'    {k}: {js(v)}' for k, v in piv.items())
         + '\n  },\n'
         + ''.join(f'  {k}: {js(v)},\n' for k, v in campos.items() if v)
@@ -230,7 +230,7 @@ def escreve(arq, r, d, leve):
         + '\n'.join(L)
         + '\n  }\n});\n'
     )
-    a = os.path.join(os.path.dirname(os.path.abspath(arq)), f'21-{id}.js')
+    a = os.path.join(os.path.dirname(os.path.abspath(arq)), f'{id}.js')
     open(a, 'w').write(s)
     log('ficha em', os.path.relpath(a))
 

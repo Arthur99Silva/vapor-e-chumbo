@@ -3,10 +3,12 @@
 #   python3 vazados.py 400        quantos pontos do mapa usar (padrão 150)
 # Desenha o mapa duas vezes de cada ponto onde dá para andar, uma com a frente e outra com o avesso das superfícies, e acusa os pixels em que o avesso está na frente.
 from base import *
-import glob
 
 LIM = 60  # pixels de uma só peça, a 256×160, somando todas as vistas: abaixo disso é fresta de quina que ninguém nota
-ANOTA = "\n{const a=Painter.prototype.add;window.PECAS_V=[];Painter.prototype.add=function(...q){const e=Error.stackTraceLimit;Error.stackTraceLimit=14;const p=new Error().stack;Error.stackTraceLimit=e;const g=q[0],r=a.apply(this,q);g.computeBoundingBox();PECAS_V.push([g.boundingBox.min.toArray(),g.boundingBox.max.toArray(),[...p.matchAll(/:(\\d+):\\d+\\)?$/gm)].map(m=>+m[1]),g.type,String(q[1])]);return r}}\n"
+ANOTA = (
+    ONDE
+    + "const a=D.Painter.prototype.add;window.PECAS_V=[];D.Painter.prototype.add=function(...q){const p=onde(),g=q[0],r=a.apply(this,q);g.computeBoundingBox();PECAS_V.push([g.boundingBox.min.toArray(),g.boundingBox.max.toArray(),p,g.type,String(q[1])]);return r}"
+)
 JS = """async n=>{window.requestAnimationFrame=()=>0;D.comeca();D.G.estado='jogo';D.DEV.bots='fora';D.DEV.ajustaBots();D.simula(1/60);const T=D.THREE,W=256,H=160,alvo=()=>new T.WebGLRenderTarget(W,H,{type:T.FloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter}),rt=[alvo(),alvo()];
  const mat=[T.FrontSide,T.BackSide].map(s=>new T.ShaderMaterial({side:s,vertexShader:`varying vec3 w;void main(){vec4 p=vec4(position,1.);
 #ifdef USE_INSTANCING
@@ -22,32 +24,19 @@ JS = """async n=>{window.requestAnimationFrame=()=>0;D.comeca();D.G.estado='jogo
  D.scene.overrideMaterial=null;D.renderer.setRenderTarget(null);for(const o of fora)o.visible=true;return [[...C].map(([p,o])=>[p==='?'?null:[p[2],p[3],p[4]],o.n,o.c,o.v]),N.length]}"""
 
 
-def linhas():  # linha do arquivo montado -> arquivo e linha em src/
-    h = open(L + '/saida/test.html').read().split('\n')
-    D = {}
-    for f in sorted(glob.glob(RAIZ + '/src/*.js')):
-        t = open(f).read().rstrip('\n').split('\n')
-        i = next(k for k in range(len(h)) if h[k] == t[0] and h[k + 1 : k + 4] == t[1:4])
-        for j in range(len(t)):
-            D[i + j + 1] = (os.path.basename(f), j + 1)
-    return D
-
-
 async def main(n):
-    make()
-    f = L + '/saida/test.html'
-    h = open(f).read()
-    i = h.rindex('\nwindow.D={')
-    open(f, 'w').write(h[:i] + ANOTA + h[i:])
-    M = linhas()
+    make(ANOTA)
     async with async_playwright() as pw:
         b, p = await page(pw, 320, 200)
         R, N = await p.evaluate(JS, n)
         await b.close()
     G = {}
     for p, k, c, v in R:
-        q = [M[l] for l in (p[0][1:] if p else []) if l in M and M[l][0] != '10-base.js']
-        t = (q[0] if q else ('?', 0), p[1].replace('Geometry', '') if p else '?', p[2] if p else '?')
+        t = (
+            tuple(p[0][:2]) if p and p[0] else ('?', 0),
+            p[1].replace('Geometry', '') if p else '?',
+            p[2] if p else '?',
+        )
         g = G.setdefault(t, [0, 0, 0, c, v])
         g[0] += k
         g[1] += 1

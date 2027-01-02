@@ -2,4 +2,7 @@
 *.webp binary
 *.png binary
 *.pkl binary
-jogo/index.html linguist-generated=true
+*.ogg binary
+*.glb binary
+*.blend binary
+src/dados/*.json linguist-generated=true

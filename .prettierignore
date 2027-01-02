@@ -1,0 +1,9 @@
+# resultado do build e arquivos gerados
+jogo/
+publico/
+src/dados/
+blender/
+luz/
+sons/
+testes/saida/
+package-lock.json

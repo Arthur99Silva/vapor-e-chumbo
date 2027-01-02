@@ -1,85 +1,162 @@
-import asyncio, sys, os, re, json
-from playwright.async_api import async_playwright
+"""Abre o jogo no Chrome para os testes, sem servidor e sem internet.
+
+Os arquivos saem direto do disco e o jogo roda dos módulos de src/, um a um, como no `npm run dev`. Por isso um erro
+aponta o arquivo e a linha de verdade. O resultado do build tem um teste só dele, construido.py.
+
+    make(antes, troca)    prepara a página
+        antes             JavaScript que roda com os módulos já carregados e antes de o mundo ser montado
+        troca             {'mundo/pecas.js': [(texto, texto novo), ...]}, para anotar o que um módulo faz por dentro
+    page(pw, w, h)        abre e espera o botão de iniciar
+
+Na página, D tem tudo o que os módulos exportam, sempre com o valor do momento: D.P, D.G, D.simula()...
+Erro de JavaScript na página faz o teste terminar com falha.
+
+JOGO=/outra/copia python3 custo.py    roda o mesmo teste em outra cópia do repositório, para comparar
+"""
+
+import asyncio  # noqa: F401  (os testes usam o que este arquivo importa)
+import atexit
+import glob
+import json  # noqa: F401
+import mimetypes
+import os
+import re  # noqa: F401
+import sys
+
+from playwright.async_api import async_playwright  # noqa: F401
 
 L = os.path.dirname(os.path.abspath(__file__))
-RAIZ = os.path.dirname(L)
-os.chdir(L)
-os.makedirs('saida', exist_ok=True)
-os.chdir('saida')
+RAIZ = os.path.abspath(os.environ.get('JOGO', os.path.dirname(L)))
+os.makedirs(L + '/saida', exist_ok=True)
+os.chdir(L + '/saida')  # as imagens dos testes ficam aqui
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
-
-
-def make():
-    V = os.environ.get('VELHO')
-    h = open(V if V else RAIZ + '/jogo/index.html').read()
-    dbg = "\nwindow.D={THREE,tracado,get vmHemi(){return vmHemi},get vmSun(){return vmSun},get vmLado(){return vmLado},get AC(){return AC},get master(){return master},get voices(){return voices},get lacos(){return lacos},get giroL(){return giroL},get ambB(){return ambB},ecoS,SONS,BUF,SFX,LACOS,somCarga,carregaSons,initAudio,snd,ouvido,climaSom,DEV,vePedacos,CL,QUEDAS,ray,moveBody,MODELO,modeloArma,Painter,Forja,montaGun,OPTICA,PECAS,PIVOS,PIVOS_EXTRA,faltaPivo,ARSENAL,ACABAMENTO,ficha,CAMADAS,RECARGA,optica,grenadeGeo,GRAN,comAlias,AL_MIRA,getAl:()=>ALIAS,getEn:()=>ENFEITE,getMo:()=>MOSTRADOR,STY,SOLD,corpoGeo,Man,CLS_PADRAO,sombraPes,finalP:()=>finalP,LMR,LUZES,assinatura,GRADE,E_MAX,CHAO_K,luzU,leLuz,WB,SUN,hemi,get lmH(){return lmH},VALV,abreValvula,PRIM,SEC,acende,fogoChao,ENG,pedacos,MIRA,MIRAS_DE,luzS,vmCam,mirP,recarrega,G,shoot,get wrG(){return wrG},get arrG(){return arrG},lunCam,POOL,MIRAS_DE,A,get P(){return P},opt,classes,W,simula,stepFx,ambiente,desenha,hud,camera,renderer,scene,vm,NAV,OKN,COL,Sentinela,Zepelim,Coruja,barragem,badalada,entrarColosso,comeca,encerra,hurt,kill,explode,lanca,view,CARGA0,CARGA1,mouse,keys,usaSerie,V3,nasceP,get q(){return q},get composer(){return composer},quadro,findPath,nearNode,vmScene,qualidade,menuUI,trocar,ICO};\n"
-    if V:
-        dbg = re.sub(r'(?<=[{,])(DEV|MODELO|modeloArma|SOLD|corpoGeo),', '', dbg)
-    if 'const ARSENAL' not in h:
-        dbg = dbg.replace(
-            'Forja,montaGun,OPTICA,PECAS,PIVOS,PIVOS_EXTRA,faltaPivo,ARSENAL,ACABAMENTO,ficha,CAMADAS,RECARGA,',
-            'montaGun,OPTICA,PECAS,GUN,',
-        )  # versões de antes das fichas de arma
-    if 'const QUEDAS' not in h:
-        dbg = dbg.replace('CL,QUEDAS,', '')
-    if 'tracado' not in h:
-        dbg = dbg.replace('THREE,tracado,', 'THREE,').replace('get vmLado(){return vmLado},', '')
-    if 'const SONS' not in h:
-        dbg = re.sub(r'get AC.*?climaSom,', '', dbg)  # versões de antes dos arquivos de som
-    i = h.rindex('</script>')
-    h = h[:i] + dbg + h[i:]
-    open(L + '/saida/test.html', 'w').write(h)
-
-
-FONT = (
-    "@font-face{font-family:'League Gothic';src:url(http://f.local/league-gothic/files/league-gothic-latin-400-normal.woff2)}"
-    + "".join(
-        "@font-face{font-family:'Libre Franklin';font-weight:%d;src:url(http://f.local/libre-franklin/files/libre-franklin-latin-%d-normal.woff2)}"
-        % (w, w)
-        for w in (500, 600, 700)
+ARGS_CHROME = [
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--ignore-gpu-blocklist',
+    '--no-sandbox',
+]
+TIPO = {'.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.html': 'text/html'}
+MAPA = json.dumps(
+    {
+        'imports': {
+            'three': '/node_modules/three/build/three.module.js',
+            'three/addons/': '/node_modules/three/examples/jsm/',
+        }
+    }
+)
+FONTES = (
+    "@font-face{font-family:'League Gothic';src:url(http://g.local/node_modules/@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2)}"
+    + ''.join(
+        "@font-face{font-family:'Libre Franklin';font-weight:%d;src:url(http://g.local/node_modules/@fontsource/libre-franklin/files/libre-franklin-latin-%d-normal.woff2)}"
+        % (p, p)
+        for p in (500, 600, 700)
     )
 )
+# JavaScript: onde em src/ esta peça foi pedida, ['mundo/patio.js', linha, coluna], pulando o Pintor e os arquivos em pula
+ONDE = r"""const onde=(...pula)=>{const n=Error.stackTraceLimit;Error.stackTraceLimit=14;const s=new Error().stack;Error.stackTraceLimit=n;
+ return [...s.matchAll(/\/src\/([\w./-]+):(\d+):(\d+)/g)].map(m=>[m[1],+m[2],+m[3]]).find(q=>!['render/pintor.js',...pula].includes(q[0]))||null};"""
+ERROS = []
+PAGINA = {'antes': '', 'troca': {}}
+
+
+def modulos():
+    """Os módulos do jogo, com os que inicio.js importa na frente e na mesma ordem, para a carga ser a do jogo."""
+    todos = sorted(os.path.relpath(f, RAIZ + '/src') for f in glob.glob(RAIZ + '/src/**/*.js', recursive=True))
+    with open(RAIZ + '/src/inicio.js', encoding='utf-8') as f:
+        frente = re.findall(r"^import (?:\{[^}]*\} from )?'\./([^']+)';", f.read(), re.M)
+    return frente + [m for m in todos if m not in frente and m != 'inicio.js']
+
+
+def porta():
+    """O módulo de entrada dos testes: junta os módulos em D, roda o gancho e só então liga o jogo."""
+    nomes = modulos()
+    return '\n'.join(
+        [
+            "import * as THREE from 'three';",
+            *(f"import * as m{i} from '/src/{n}';" for i, n in enumerate(nomes)),
+            'const D = (window.D = {THREE});',
+            f'for (const m of [{", ".join(f"m{i}" for i in range(len(nomes)))}])',
+            '  for (const k of Object.keys(m)) Object.defineProperty(D, k, {get: () => m[k], enumerable: true});',
+            '{',
+            PAGINA['antes'],
+            '}',
+            "await import('/src/inicio.js');",
+        ]
+    )
+
+
+def pagina():
+    with open(RAIZ + '/index.html', encoding='utf-8') as f:
+        h = f.read()
+    entrada = '<script type="module" src="/src/inicio.js"></script>'
+    assert h.count(entrada) == 1
+    return h.replace(
+        entrada, f'<script type="importmap">{MAPA}</script><script type="module" src="/porta.js"></script>'
+    )
+
+
+def make(antes='', troca=None):
+    PAGINA.update(antes=antes, troca=troca or {})
+
+
+def texto(caminho):
+    with open(RAIZ + caminho, encoding='utf-8') as f:
+        s = f.read()
+    for de, para in PAGINA['troca'].get(caminho.removeprefix('/src/'), []):
+        assert s.count(de) == 1, f'{caminho}: {s.count(de)} vezes: {de}'
+        s = s.replace(de, para)
+    return s
 
 
 async def route(r):
-    u = r.request.url
-    if 'jsdelivr' in u:
-        p = L + '/node_modules/three/' + u.split('three@0.170.0/')[1]
-        return await r.fulfill(path=p, content_type='text/javascript', headers={'access-control-allow-origin': '*'})
-    if 'fonts.googleapis' in u:
-        return await r.fulfill(body=FONT, content_type='text/css')
-    if 'f.local' in u:
-        return await r.fulfill(
-            path=L + '/node_modules/@fontsource/' + u.split('f.local/')[1], headers={'access-control-allow-origin': '*'}
-        )
-    if '/sons/' in u:
-        p = RAIZ + '/jogo/sons/' + u.split('/')[-1]
-        return await (r.fulfill(path=p, content_type='audio/ogg') if os.path.exists(p) else r.fulfill(status=404))
-    if u.startswith('http://g.local/') and u.rsplit('.', 1)[-1] in ('png', 'webp'):
-        p = RAIZ + '/jogo/' + u.split('/')[-1]
-        return await (
-            r.fulfill(path=p) if os.path.exists(p) else r.fulfill(status=404)
-        )  # arma nova ainda sem assar: o jogo usa a malha simples
-    if u.startswith('http://g.local'):
-        return await r.fulfill(path=L + '/saida/test.html', content_type='text/html')
-    await r.abort()
+    u = r.request.url.split('?')[0]
+    if 'fonts.googleapis.com' in u:
+        return await r.fulfill(body=FONTES, content_type='text/css')
+    if not u.startswith('http://g.local/'):
+        return await r.abort()
+    c = u.removeprefix('http://g.local')
+    if c == '/':
+        return await r.fulfill(body=pagina(), content_type='text/html')
+    if c == '/porta.js':
+        return await r.fulfill(body=porta(), content_type='text/javascript')
+    ext = os.path.splitext(c)[1]
+    if c.startswith('/src/'):
+        return await r.fulfill(body=texto(c), content_type=TIPO[ext])
+    f = RAIZ + c if c.startswith('/node_modules/') else RAIZ + '/publico' + c
+    if not os.path.isfile(f):  # arma nova ainda sem assar: o jogo usa a malha simples
+        return await r.fulfill(status=404)
+    await r.fulfill(path=f, content_type=TIPO.get(ext) or mimetypes.guess_type(f)[0] or 'application/octet-stream')
+
+
+def erro(tipo, t):
+    print(tipo, t[:900])
+    ERROS.append(t)
+
+
+def ouve(p):
+    """Mostra o que a página reclama. Exceção e console.error contam como falha; arquivo que falta, não: alguns testes tiram de propósito."""
+
+    def console(m):
+        if m.type == 'error' and 'Failed to load resource' not in m.text:
+            erro('ERRO', m.text)
+        elif m.type in ('error', 'warning'):
+            print('C', m.type, m.text[:500])
+
+    p.on('console', console)
+    p.on('pageerror', lambda e: erro('ERRO', str(e)))
+
+
+async def abre(pw, **k):
+    return await pw.chromium.launch(executable_path=CHROME, args=ARGS_CHROME + k.pop('args', []), **k)
 
 
 async def page(pw, w=1280, h=720, **k):
-    b = await pw.chromium.launch(
-        executable_path=CHROME,
-        args=[
-            '--use-gl=angle',
-            '--use-angle=swiftshader',
-            '--enable-unsafe-swiftshader',
-            '--ignore-gpu-blocklist',
-            '--no-sandbox',
-        ],
-    )
+    b = await abre(pw)
     c = await b.new_context(viewport={'width': w, 'height': h}, **k)
     p = await c.new_page()
-    p.on('console', lambda m: print('C', m.type, m.text[:500]) if m.type in ('error', 'warning') else None)
-    p.on('pageerror', lambda e: print('ERR', str(e)[:900]))
+    ouve(p)
     await p.route('**/*', route)
     await p.goto('http://g.local/')
     await p.wait_for_function(
@@ -87,3 +164,11 @@ async def page(pw, w=1280, h=720, **k):
         timeout=180000,
     )
     return b, p
+
+
+@atexit.register
+def _fim():
+    if ERROS:
+        print(f'{len(ERROS)} erro(s) na página')
+        sys.stdout.flush()
+        os._exit(1)

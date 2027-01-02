@@ -1,11 +1,13 @@
-import numpy as np, json, re, os
+import numpy as np, json, os, sys
 from PIL import Image
 
 J = json.load(open('cena.json'))
 EM = 14.0
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
-D = RAIZ + '/jogo/'
+D = RAIZ + '/publico/'
+sys.path.insert(0, RAIZ + '/ferramentas')
+import dados
 
 
 def tom(e):  # abre as sombras e segura o claro perto das lâmpadas, sem mudar a cor
@@ -36,7 +38,4 @@ for k in range(4):
         out[(k * 3 + (j >> 2)) * NZ : (k * 3 + (j >> 2) + 1) * NZ, (j & 3) * NX : ((j & 3) + 1) * NX] = v[:, j]
 Image.fromarray(np.round(out * 255).astype(np.uint8)).save(D + 'luz-ar.png', optimize=True)
 print('ar', os.path.getsize(D + 'luz-ar.png') // 1024, 'KB')
-p = RAIZ + '/src/28-luz.js'
-s = open(p).read()
-s = re.sub(r'const LUZ_H = -?\d+;', f"const LUZ_H = {J['h']};", s)
-open(p, 'w').write(s)
+dados.grava('luz', {'assinatura': J['h']})

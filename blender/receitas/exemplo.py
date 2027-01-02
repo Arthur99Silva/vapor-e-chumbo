@@ -15,7 +15,7 @@ RECEITA = dict(
     comprimento=0.86,  # para onde o cano e o topo apontam na base aberta no Blender; tamanho final, da soleira à boca
     punho=('Grip', (0.5, 0.92, 0.35)),  # o ponto que vira a origem: alto do cabo, logo atrás do gatilho
     descarta=['Scope_*'],  # objetos da base que não entram
-    # Os materiais originais são ignorados. Objeto, ou Objeto/Material -> nome da paleta (STY, em src/10-base.js). Vale a primeira regra que servir.
+    # Os materiais originais são ignorados. Objeto, ou Objeto/Material -> nome da paleta (STY, em src/render/paleta.js). Vale a primeira regra que servir.
     acabamento='latao',
     materiais={
         'Receiver': 'brass',
@@ -75,4 +75,4 @@ RECEITA = dict(
         timbre=1,
         reticulo='quadro',
     ),
-)  # o resto da ficha; campos em src/19-ficha.js
+)  # o resto da ficha; campos em src/armas/ficha.js

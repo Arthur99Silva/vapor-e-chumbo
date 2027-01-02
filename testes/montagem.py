@@ -9,18 +9,22 @@ import numpy as np
 
 if sys.argv[1:2] != ['conta']:
     from base import *
+else:
+    ONDE = ''
 PK = sys.argv[2] if sys.argv[1:2] == ['conta'] else os.path.join(tempfile.gettempdir(), 'montagem.pkl')
-COLA = """
-{const X=Painter.prototype,Z=window.Z={p:[],fim:[],tb:[],np:0};Error.stackTraceLimit=14;
- const pil=()=>new Error().stack.split('\\n').slice(2).map(l=>{const m=l.match(/test\\.html:(\\d+):(\\d+)|(\\d+):(\\d+)\\)?$/);return m?[+(m[1]||m[3]),+(m[2]||m[4])]:null}).filter(x=>x);
- const A=X.add;X.add=function(g,s,...r){const o=A.call(this,g,s,...r);const q=this.g[this.g.length-1];if(this.__w===undefined)this.__w=Z.np++;Z.p.push({g:q,w:this.__w,s:pil()});return o};
+COLA = (
+    ONDE
+    + """const {Painter,V3}=D;
+{const X=Painter.prototype,Z=window.Z={p:[],fim:[],tb:[],np:0};
+ const A=X.add;X.add=function(g,s,...r){const o=A.call(this,g,s,...r);const q=this.g[this.g.length-1];if(this.__w===undefined)this.__w=Z.np++;Z.p.push({g:q,w:this.__w,s:onde()});return o};
  const fins=(P,t,a,b,r0,r1,M)=>{const n=Z.p.length-1,f=v=>V3(...v).applyMatrix4(P.m);a=a.map(f);b=b.map(f);Z.fim.push([n,t,r0,...a[0].toArray(),...a[1].toArray()],[n,t,r1,...b[0].toArray(),...b[1].toArray()])};
  const T=X.tube;X.tube=function(p,r,...k){const o=T.call(this,p,r,...k),n=p.length;fins(this,0,[p[0],p[1]],[p[n-1],p[n-2]],r,r);return o};
  const L=X.limb;X.limb=function(a,b,r1,r2,...k){const o=L.call(this,a,b,r1,r2,...k);fins(this,1,[a,b],[b,a],r1,r2);return o};
  const C=X.cyl;X.cyl=function(r1,r2,h,s,x=0,y=0,z=0,ax='y',...k){const o=C.call(this,r1,r2,h,s,x,y,z,ax,...k);if(h>4*Math.max(r1,r2)){const d=ax==='x'?[h/2,0,0]:ax==='z'?[0,0,h/2]:[0,h/2,0],a=[x-d[0],y-d[1],z-d[2]],b=[x+d[0],y+d[1],z+d[2]];fins(this,2,[a,b],[b,a],r2,r1)}return o};
  const B=X.build;X.build=function(){const g=B.call(this);g.userData.w=this.__w;return g};
- window.__tb=f=>function(m,x0,y0,z0,x1,y1,z1,...k){Z.tb.push([x0,y0,z0,x1,y1,z1,pil()]);return f(m,x0,y0,z0,x1,y1,z1,...k)};}
+ window.__tb=(...b)=>Z.tb.push([...b,onde('mundo/pecas.js')]);}
 """
+)
 JS = """async()=>{const S=D.scene;S.updateMatrixWorld(true);const T=[],H=[];const put=(g,M,o)=>{const p=g.attributes.position,x=g.index,n=x?x.count:p.count,a=new Float32Array(n*3),v=D.V3();for(let i=0;i<n;i++){v.fromBufferAttribute(p,x?x.getX(i):i);if(M)v.applyMatrix4(M);a[i*3]=v.x;a[i*3+1]=v.y;a[i*3+2]=v.z}T.push(a);H.push({...o,n:n/3})};
  const E=[];for(const t of [0,1]){const n0=S.children.length;new D.Sentinela(t,D.P,D.V3(200+t*9,0,200),0);new D.Zepelim(t);new D.Coruja(t);for(const o of S.children.slice(n0)){o.traverse(m=>{m.userData.ent=E.length});E.push(1)}} S.updateMatrixWorld(true); for(const k in D.GRAN)D.grenadeGeo(k);
  const OT=[];for(const id of [...D.PRIM,...D.SEC]){const d=D.montaGun(id),ms=D.SEC.includes(id)?['ferro']:D.MIRAS_DE[id];for(const m of ms){if(m==='ferro')continue;const q=D.optica(m);OT.push([id,m,d.piv.rail.em]);put(d.geo.body,null,{t:'corpoArma',w:id,i:m});const M=new (d.geo.body.boundingSphere.center.constructor)();const g=q.geo.clone();g.translate(0,d.piv.rail.em[0],d.piv.rail.em[1]);put(g,null,{t:'mira',w:id,i:m})}}
@@ -34,26 +38,17 @@ JS = """async()=>{const S=D.scene;S.updateMatrixWorld(true);const T=[],H=[];cons
 
 
 async def coleta():
-    make()
-    f = L + '/saida/test.html'
-    h = open(f).read()
-    a = '\nclass Painter {'
-    i = h.index(a)
-    j = h.index('\n}\n', i) + 3
-    h = h[:j] + COLA.strip('\n') + '\n' + h[j:]
-    i = h.index('\nfunction crate(')
-    h = h[:i] + '\ntb = window.__tb(tb);' + h[i:]
-    h = h.replace('window.D={', 'window.D={optica,prop,det,cartL,glows,vents,get juntas(){return juntas},', 1)
-    open(f, 'w').write(h)
-    # linha do html -> arquivo e linha do fonte
-    src = {}
-    for n in sorted(os.listdir(RAIZ + '/src')):
-        for k, l in enumerate(open(RAIZ + '/src/' + n).read().split('\n')):
-            if len(l) > 12:
-                src.setdefault(l, (n, k + 1))
-    HL = h.split('\n')
-    i = HL.index('class Painter {')
-    fim = next(k for k in range(i, len(HL)) if HL[k] == '}')
+    make(
+        COLA,
+        {
+            'mundo/pecas.js': [
+                (
+                    '  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);',
+                    '  window.__tb(x0, y0, z0, x1, y1, z1);\n  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);',
+                )
+            ]
+        },
+    )
     async with async_playwright() as pw:
         b, p = await page(pw, 320, 200)
         o = {}
@@ -66,7 +61,7 @@ async def coleta():
         R = await p.evaluate(JS)
         await b.close()
     T = np.concatenate([np.frombuffer(o[k], np.float32) for k in sorted(o, key=int)]).reshape(-1, 3, 3)
-    pickle.dump(dict(T=T, R=R, HL=HL, pt=(i + 1, fim + 1), src=src), open(PK, 'wb'))
+    pickle.dump(dict(T=T, R=R, src={m: open(RAIZ + '/src/' + m).read().split('\n') for m in modulos()}), open(PK, 'wb'))
 
 
 def conta():
@@ -82,13 +77,7 @@ def conta():
     TOL = 0.012
 
     def onde(s):
-        for l, c in s or []:
-            if D['pt'][0] <= l <= D['pt'][1] + 45:
-                continue
-            L = D['HL'][l - 1]
-            f = D['src'].get(L, ('?', l))
-            return f[0][:14] + ':' + str(f[1]), L[max(0, c - 1) : c + 95]
-        return '?', ''
+        return (f'{s[0]}:{s[1]}', D['src'][s[0]][s[1] - 1].strip()[:95]) if s else ('?', '')
 
     P = []
     o = 0
@@ -278,13 +267,13 @@ def conta():
         T_ = float(max(hi - lo))
         nome = onde(P[ix[0]]['s'])
         tol = max(0.0009, min(0.012, T_ * 0.004))
-        if nome[0].startswith(('18-', '19-', '20-', '21-', '22-')) and T_ < 2 and '60' not in nome[0]:
+        if nome[0].startswith('armas/') and T_ < 2:
             tol = 0.0012
         G, _ = grupos(ix, tol)
         n += 1
         if len(G) > 1:
             g = sorted(G.values(), key=len, reverse=True)
-            if nome[0].startswith(('18-', '19-', '20-', '21-', '22-')):
+            if nome[0].startswith('armas/'):
                 continue  # as armas já têm o encaixe.py
             for x in g[1:]:
                 l = np.min([P[k]['lo'] for k in x], 0)

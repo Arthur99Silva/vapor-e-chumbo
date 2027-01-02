@@ -1,0 +1,512 @@
+#hud {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  font-weight: 600;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 9px rgba(0, 0, 0, 0.6);
+}
+#hud > * {
+  position: absolute;
+}
+#topo {
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 132px 88px 132px;
+  align-items: center;
+}
+#topo div {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 5px;
+}
+#topo .l {
+  justify-content: flex-end;
+}
+#topo .m {
+  justify-content: center;
+}
+#topo b {
+  font: 400 42px/1 var(--t);
+}
+#topo .m b {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+#topo small {
+  font-size: 14px;
+}
+#topo .l small {
+  color: var(--ali);
+}
+#topo .r small {
+  color: var(--ini);
+  order: 2;
+}
+#topo div:not(.m)::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.22);
+}
+#topo i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--ali);
+  width: var(--v);
+  z-index: 1;
+}
+#topo .r i {
+  background: var(--ini);
+  right: auto;
+  left: 0;
+}
+#radar {
+  top: 18px;
+  left: 18px;
+  width: 158px;
+  height: 158px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(232, 230, 225, 0.3),
+    0 2px 12px rgba(0, 0, 0, 0.4);
+  opacity: 0.92;
+}
+#radar canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#feed {
+  top: 18px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  font-size: 14.5px;
+}
+#feed div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 1px 0;
+  transition: opacity 0.4s;
+}
+#feed img {
+  height: 17px;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
+#feed .eu {
+  background: rgba(20, 23, 26, 0.72);
+  padding: 2px 9px;
+  margin-right: -9px;
+}
+.ta {
+  color: var(--ali);
+}
+.ti {
+  color: var(--ini);
+}
+#vida {
+  left: 20px;
+  bottom: 20px;
+  width: 232px;
+}
+#vida .tubo {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.2);
+  position: relative;
+}
+#vida .tubo i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--v);
+  background: var(--ink);
+  transition: width 0.15s;
+}
+#vida.mal .tubo i {
+  background: var(--ini);
+}
+#vida.mal #v-n {
+  color: var(--ini);
+}
+#vida .n {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 15px;
+  margin-bottom: 5px;
+}
+#v-n {
+  font: 400 38px/1 var(--t);
+}
+#arma {
+  right: 22px;
+  bottom: 20px;
+  width: 150px;
+  text-align: right;
+}
+#arma .q {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 9px;
+  margin-bottom: 5px;
+}
+#arma .q b {
+  font: 400 66px/0.86 var(--t);
+}
+#arma .q span {
+  font: 400 28px/1 var(--t);
+  color: #c6cacb;
+}
+#arma i {
+  display: block;
+  height: 5px;
+  background: linear-gradient(90deg, var(--ouro) var(--v), rgba(255, 255, 255, 0.2) 0);
+  transform: scaleX(-1);
+}
+#arma.mal .q b {
+  color: var(--ini);
+}
+#arma.mal i {
+  background: linear-gradient(90deg, var(--ini) var(--v), rgba(255, 255, 255, 0.2) 0);
+}
+#nomearma {
+  right: 22px;
+  bottom: 98px;
+  text-align: right;
+  font-size: 15px;
+  line-height: 1.35;
+}
+#nomearma span {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #c6cacb;
+}
+#st {
+  right: 22px;
+  bottom: 168px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  align-items: flex-end;
+}
+#st div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+}
+#st .ic {
+  width: 40px;
+  height: 40px;
+  background: rgba(20, 23, 26, 0.62);
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+}
+#st svg {
+  width: 28px;
+  height: 28px;
+  opacity: 0.6;
+}
+#st .ok .ic {
+  background: var(--ouro);
+}
+#st .ok svg {
+  --i: var(--bg);
+  --f: var(--ouro);
+  opacity: 1;
+}
+#st .pips {
+  display: flex;
+  gap: 3px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+#st .pips i {
+  width: 8px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.26);
+}
+#st .pips .on {
+  background: var(--ouro);
+}
+#st .k {
+  background: var(--ouro);
+  color: var(--bg);
+  padding: 1px 7px;
+  text-shadow: none;
+  border-radius: 2px;
+}
+#mira {
+  left: 50%;
+  top: 50%;
+  width: 260px;
+  height: 260px;
+  margin: -130px;
+}
+#marca {
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px;
+  opacity: 0;
+}
+#marca.k line {
+  stroke: var(--ini);
+  stroke-width: 4;
+}
+#pts {
+  left: 50%;
+  top: calc(50% + 46px);
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+#alvo {
+  left: 50%;
+  top: calc(50% + 22px);
+  transform: translateX(-50%);
+  font-size: 14px;
+  color: var(--ini);
+}
+#aviso {
+  left: 50%;
+  top: 20%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: min(92vw, 640px);
+}
+#aviso b {
+  font: 400 clamp(34px, 4.4vw, 54px)/1 var(--t);
+  display: block;
+  margin-bottom: 5px;
+}
+#aviso span {
+  font-size: 16px;
+}
+#aviso.on {
+  animation: sobe 0.3s;
+}
+#medalha {
+  left: 50%;
+  top: 31%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+}
+#medalha div {
+  width: 92px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.2;
+  animation: sobe 0.25s;
+}
+#medalha svg {
+  width: 50px;
+  height: 50px;
+  display: block;
+  margin: 0 auto 5px;
+}
+@keyframes sobe {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+#dirs i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+#dirs {
+  left: 50%;
+  top: 50%;
+}
+#dirs i::before {
+  content: '';
+  position: absolute;
+  left: -52px;
+  top: -158px;
+  width: 104px;
+  height: 26px;
+  border-top: 6px solid var(--ini);
+  border-radius: 50%;
+  opacity: 0.85;
+}
+#dor {
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 44%, rgba(80, 14, 8, 0.5) 80%, rgba(14, 4, 3, 0.9) 100%);
+}
+#clarao {
+  inset: 0;
+  background: #f4f1ea;
+  opacity: 0;
+}
+#tele {
+  left: 50%;
+  bottom: 11vh;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(20, 23, 26, 0.82);
+  text-shadow: none;
+  padding: 5px 14px;
+  font-size: 15px;
+  border-radius: 2px;
+}
+#tele[hidden] {
+  display: none;
+}
+#tele b {
+  font: 400 24px/1 var(--t);
+}
+#tele i {
+  display: block;
+  width: 92px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.22);
+}
+#tele i::before {
+  content: '';
+  display: block;
+  height: 100%;
+  width: var(--v);
+  background: var(--ink);
+}
+#tele.of i::before {
+  background: var(--ini);
+}
+#topo b.pula {
+  animation: pula 0.35s;
+}
+@keyframes pula {
+  40% {
+    transform: scale(1.25);
+  }
+}
+#st .ok .ic {
+  animation: pronta 1.8s infinite;
+}
+@keyframes pronta {
+  50% {
+    background: #f2cb7c;
+    box-shadow: 0 0 0 4px rgba(219, 168, 76, 0.3);
+  }
+}
+#recarga.pisca {
+  animation: pisca 0.8s infinite;
+}
+@keyframes pisca {
+  50% {
+    opacity: 0.4;
+  }
+}
+#cabine.entra {
+  animation: cab 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes cab {
+  from {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+#cabine {
+  inset: 0;
+  border: clamp(16px, 3.4vh, 34px) solid #1b1f22;
+  box-shadow:
+    inset 0 0 90px 30px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 2px #3a4145;
+}
+#cabine::before,
+#cabine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  background: linear-gradient(90deg, #0f1113, #33393d 45%, #15181a);
+}
+#cabine::before {
+  left: 18%;
+  transform: skewX(-9deg);
+}
+#cabine::after {
+  right: 18%;
+  transform: skewX(9deg);
+}
+#recarga {
+  left: 50%;
+  top: calc(50% + 74px);
+  transform: translateX(-50%);
+  font-size: 15px;
+}
+@media (max-width: 820px), (max-height: 520px) {
+  #radar {
+    width: 112px;
+    height: 112px;
+    top: 8px;
+    left: 8px;
+  }
+  #topo {
+    grid-template-columns: 80px 64px 80px;
+    top: 6px;
+  }
+  #topo b {
+    font-size: 28px;
+  }
+  #topo .m b {
+    font-size: 20px;
+  }
+  #topo small {
+    display: none;
+  }
+  #feed {
+    top: 52px;
+    font-size: 13px;
+    right: 10px;
+  }
+  #nomearma {
+    display: none;
+  }
+  #arma .q b {
+    font-size: 44px;
+  }
+  #st {
+    bottom: 96px;
+    right: 12px;
+  }
+  #st .tx {
+    display: none;
+  }
+  #vida {
+    width: 150px;
+    left: 10px;
+    bottom: 10px;
+  }
+  #feed div:nth-child(n + 4) {
+    display: none;
+  }
+}

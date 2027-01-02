@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Vaporized</title>
+    <meta
+      name="claude:search"
+      content="Vaporized, a steampunk first-person shooter in the browser: six-against-six team deathmatch against half-human, half-machine soldiers in a foundry yard with a steam engine, gear trains, steam valves, a locomotive and a clock tower. The player picks or edits one of six classes with fifteen weapons, detachable sights, grenades and perks, and earns killstreaks such as a clockwork owl, mortars, a war zeppelin and a steam colossus. Has a dev menu (F2): test room, model viewer, free camera. Also: FPS, arcade military shooter, TDM, cyborg, jogo de tiro."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Libre+Franklin:wght@500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="/src/estilo/base.css" />
+    <link rel="stylesheet" href="/src/estilo/menu.css" />
+    <link rel="stylesheet" href="/src/estilo/hud.css" />
+    <link rel="stylesheet" href="/src/estilo/telas.css" />
+    <link rel="stylesheet" href="/src/estilo/dev.css" />
+  </head>
+  <body>
+    <canvas id="c" tabindex="-1"></canvas>
+
+    <!-- ───────────── Menu ───────────── -->
+    <main id="menu">
+      <header>
+        <h1>Vaporized</h1>
+        <p>Mata-mata em equipe no Boiler Yard, seis contra seis. Monte a classe e entre.</p>
+      </header>
+      <section id="painel" class="plate">
+        <div id="abas" role="tablist">
+          <button role="tab" id="tab-classes" aria-selected="true" data-a="classes">Classes</button>
+          <button role="tab" id="tab-partida" aria-selected="false" data-a="partida">Partida</button>
+          <button role="tab" id="tab-teclas" aria-selected="false" data-a="controles">Controles</button>
+          <button role="tab" id="tab-dev" aria-selected="false" data-a="dev">Dev</button>
+        </div>
+        <div class="aba" id="aba-classes">
+          <div id="lista"></div>
+          <div id="slots"></div>
+          <div id="barras"></div>
+          <h2>Séries de abates (escolha três)</h2>
+          <div class="series" id="series"></div>
+        </div>
+        <div class="aba" id="aba-partida" hidden>
+          <div class="opt">
+            <label for="o-dif">Inimigos</label
+            ><select id="o-dif">
+              <option value="0">Aprendizes</option>
+              <option value="1">Oficiais</option>
+              <option value="2">Veteranos</option>
+            </select>
+          </div>
+          <div class="opt">
+            <label for="o-lim">Abates para vencer</label
+            ><select id="o-lim">
+              <option>30</option>
+              <option>50</option>
+              <option>75</option>
+            </select>
+          </div>
+          <div class="opt">
+            <label for="o-sens">Sensibilidade do mouse</label
+            ><input id="o-sens" type="range" min="0.2" max="3" step="0.05" />
+          </div>
+          <div class="opt">
+            <label for="o-sensm">Sensibilidade ao mirar</label
+            ><input id="o-sensm" type="range" min="0.3" max="2" step="0.05" />
+          </div>
+          <div class="opt">
+            <label for="o-alt">Botão de mirar</label
+            ><select id="o-alt">
+              <option value="0">Segurar</option>
+              <option value="1">Alternar</option>
+            </select>
+          </div>
+          <div class="opt">
+            <label for="o-cor">Cor da retícula</label
+            ><select id="o-cor">
+              <option value="brasa">Brasa</option>
+              <option value="ciano">Ciano</option>
+              <option value="verde">Verde</option>
+              <option value="ambar">Âmbar</option>
+            </select>
+          </div>
+          <div class="opt">
+            <label for="o-ass">Assistência de mira</label
+            ><select id="o-ass">
+              <option value="0">Desligada</option>
+              <option value="1">Ligada</option>
+            </select>
+          </div>
+          <div class="opt">
+            <label for="o-fov">Campo de visão</label><input id="o-fov" type="range" min="60" max="100" step="1" />
+          </div>
+          <div class="opt">
+            <label for="o-vol">Volume</label><input id="o-vol" type="range" min="0" max="1" step="0.05" />
+          </div>
+          <div class="opt">
+            <label for="o-q">Qualidade gráfica</label
+            ><select id="o-q">
+              <option value="auto">Automática</option>
+              <option value="0">Baixa</option>
+              <option value="1">Média</option>
+              <option value="2">Alta</option>
+            </select>
+          </div>
+        </div>
+        <div class="aba" id="aba-dev" hidden>
+          <p style="margin: 0 0 16px">
+            A sala de testes é uma partida sem fim em que você é invencível e os inimigos não atiram. Nela dá para
+            experimentar cada arma, ver os soldados de perto, acionar as séries e mudar a luz, o tempo e a câmera.
+          </p>
+          <button class="go" id="b-dev">Abrir sala de testes</button>
+          <p style="margin: 16px 0 0; color: var(--mut)">
+            Durante uma partida, F2 abre e fecha o mesmo menu. A partida deixa de somar experiência.
+          </p>
+        </div>
+        <div class="aba" id="aba-controles" hidden>
+          <dl id="teclas">
+            <dt>W A S D</dt>
+            <dd>Andar</dd>
+            <dt>Shift</dt>
+            <dd>Correr</dd>
+            <dt>Espaço</dt>
+            <dd>Pular</dd>
+            <dt>C</dt>
+            <dd>Agachar. Correndo, desliza</dd>
+            <dt>Botão esquerdo</dt>
+            <dd>Atirar</dd>
+            <dt>Botão direito</dt>
+            <dd>Mirar</dd>
+            <dt>Shift mirando</dt>
+            <dd>Prender a respiração na luneta</dd>
+            <dt>Roda mirando</dt>
+            <dd>Mudar a ampliação da luneta (ou tecla Z)</dd>
+            <dt>R</dt>
+            <dd>Recarregar. Com bala no pente é mais rápido</dd>
+            <dt>F</dt>
+            <dd>Inspecionar a arma</dd>
+            <dt>1, 2 ou roda</dt>
+            <dd>Trocar de arma</dd>
+            <dt>V</dt>
+            <dd>Golpe com a chave inglesa</dd>
+            <dt>G</dt>
+            <dd>Granada ou mina</dd>
+            <dt>3, 4, 5</dt>
+            <dd>Acionar série de abates</dd>
+            <dt>Tab</dt>
+            <dd>Placar</dd>
+            <dt>Esc</dt>
+            <dd>Pausar</dd>
+            <dt>F2</dt>
+            <dd>Menu dev</dd>
+          </dl>
+          <h2>No pátio</h2>
+          <p style="margin: 0 0 8px">
+            Atire nas válvulas de volante vermelho (Steam): elas soltam um jato por 7 segundos que queima os inimigos e
+            tapa a visão deles.
+          </p>
+          <p style="margin: 0">
+            Barris vermelhos explodem. A Stoker Shotgun e a Swallow Repeater carregam um cartucho por vez, e atirar
+            interrompe a recarga. O Magneto Rifle pede uma volta de manivela depois de cada tiro, e o tiro atravessa os
+            inimigos.
+          </p>
+        </div>
+      </section>
+      <div id="ficha"><b id="f-nome"></b><span id="f-tipo"></span></div>
+      <footer id="pe">
+        <button class="go" id="jogar" disabled>Acendendo a caldeira…</button>
+        <button class="go b" id="b-fs" hidden>Tela cheia</button>
+        <div id="patente"></div>
+      </footer>
+    </main>
+
+    <!-- ───────────── HUD ───────────── -->
+    <div id="hud" hidden>
+      <div id="dor"></div>
+      <div id="cabine" hidden></div>
+      <div id="clarao"></div>
+      <div id="topo">
+        <div class="l"><small>Guild</small><b id="p0">0</b><i></i></div>
+        <div class="m"><b id="tempo">10:00</b></div>
+        <div class="r"><small>Soot</small><b id="p1">0</b><i></i></div>
+      </div>
+      <div id="radar"><canvas width="316" height="316"></canvas></div>
+      <div id="feed"></div>
+      <canvas id="mira" width="520" height="520"></canvas>
+      <div id="tele" hidden><b></b><span></span><i></i></div>
+      <svg id="marca" viewBox="0 0 34 34">
+        <g stroke="#fff" stroke-width="3">
+          <line x1="3" y1="3" x2="11" y2="11" />
+          <line x1="31" y1="3" x2="23" y2="11" />
+          <line x1="3" y1="31" x2="11" y2="23" />
+          <line x1="31" y1="31" x2="23" y2="23" />
+        </g>
+      </svg>
+      <div id="alvo"></div>
+      <div id="pts"></div>
+      <div id="recarga"></div>
+      <div id="dirs"></div>
+      <div id="aviso"></div>
+      <div id="medalha"></div>
+      <div id="vida">
+        <div class="n"><span id="v-cls"></span><span id="v-n"></span></div>
+        <div class="tubo"><i></i></div>
+      </div>
+      <div id="nomearma"></div>
+      <div id="st"></div>
+      <div id="arma">
+        <div class="q"><b id="a-n"></b><span id="a-r"></span></div>
+        <i id="a-b"></i>
+      </div>
+    </div>
+
+    <!-- ───────────── Sobreposições ───────────── -->
+    <div id="morto" class="sobre" hidden>
+      <div class="cx">
+        <span id="m-por"></span><b class="g" id="m-nome"></b><img id="m-arma" alt="" />
+        <div id="m-vol"></div>
+        <div class="cl" id="m-cls"></div>
+      </div>
+    </div>
+    <div id="placar" class="sobre" hidden><div class="cx plate" id="pl-in"></div></div>
+    <div id="alvos" class="sobre" hidden>
+      <div class="cx plate">
+        <canvas width="1232" height="800"></canvas>
+        <p id="alvos-t"></p>
+      </div>
+    </div>
+    <div id="pausa" class="sobre" hidden>
+      <div class="cx plate">
+        <h2>Pausa</h2>
+        <button class="go" id="b-volta">Continuar</button><button class="go b" id="b-devp">Menu dev</button
+        ><button class="go b" id="b-sair">Sair para o menu</button>
+      </div>
+    </div>
+    <div id="fim" class="sobre" hidden>
+      <div class="cx plate">
+        <div class="to">
+          <h2 id="fi-t"></h2>
+          <p id="fi-s" style="margin: 8px 0 0"></p>
+        </div>
+        <div id="fi-pl"></div>
+        <div class="bt">
+          <button class="go" id="b-dnv">Jogar de novo</button><button class="go b" id="b-menu">Mudar classe</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ───────────── Menu dev ───────────── -->
+    <aside id="dev" aria-label="Menu dev" hidden>
+      <header>
+        <h1>Menu dev</h1>
+        <button id="dv-x">Voltar ao jogo (F2)</button>
+      </header>
+      <div id="dv-abas" role="tablist"></div>
+      <div id="dv-corpo"></div>
+      <footer id="dv-pe"></footer>
+    </aside>
+    <div id="devinfo" hidden></div>
+
+    <script>
+      // Se o código do jogo não chegar, avisa em vez de esperar para sempre.
+      window.__t = setTimeout(function () {
+        var b = document.getElementById('jogar');
+        if (b.disabled) b.textContent = 'O jogo não carregou. Recarregue a página';
+      }, 25000);
+    </script>
+    <script type="module" src="/src/inicio.js"></script>
+  </body>
+</html>

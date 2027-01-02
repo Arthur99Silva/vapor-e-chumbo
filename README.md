@@ -4,50 +4,64 @@ FPS steampunk de navegador: mata-mata em equipe, 6 contra 6, contra autômatos. 
 
 ## Rodar
 
-O jogo está pronto em `jogo/`. Ele carrega modelos, texturas e sons por `fetch`, então precisa de um servidor local; abrir o arquivo direto não funciona.
+Precisa do [Node](https://nodejs.org) 22 ou mais novo.
 
 ```sh
-cd jogo
-python3 -m http.server 8000
+npm install      # só na primeira vez
+npm run dev      # abre o jogo e recarrega a cada arquivo salvo
 ```
 
-Abra `http://localhost:8000` em um navegador de computador com WebGL 2. É preciso internet: o three.js vem do jsDelivr e as fontes vêm do Google Fonts.
+O navegador tem de ser de computador e ter WebGL 2. As fontes vêm do Google Fonts; sem internet, entram as do sistema. **F2** abre o menu dev em qualquer tela.
 
-**F2** abre o menu dev em qualquer tela.
+| Comando           | O que faz                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `npm run dev`     | Servidor de desenvolvimento                                                                  |
+| `npm run build`   | Gera o jogo pronto em `jogo/`, que roda em qualquer servidor de arquivos e de qualquer pasta |
+| `npm run preview` | Abre o que o build gerou                                                                     |
+| `npm run lint`    | ESLint e conferência da formatação                                                           |
+| `npm run format`  | Formata tudo com o Prettier; os scripts em Python, com `ruff format`                         |
+| `npm test`        | Lint, build e os testes que reprovam sozinhos (veja [Testar](#testar))                       |
 
-## Alterar
+`jogo/` não vai para o repositório. A cada push, o GitHub roda o mesmo que `npm test` e guarda o jogo pronto em Actions, no fim da página da execução.
 
-Edite os arquivos de `src/` e junte tudo em `jogo/index.html`:
+## Estrutura
 
-```sh
-sh build.sh
+```
+index.html      página, menus e HUD
+src/            o código, em módulos
+publico/        malhas, texturas e sons, copiados como estão para o build
+blender/        gera os soldados, as mãos e as armas
+luz/            calcula a luz do cenário
+sons/           monta os sons
+testes/         abrem o jogo no Chrome
+ferramentas/    o que os scripts acima têm em comum
 ```
 
-O script só concatena os arquivos em ordem numérica e confere a sintaxe com o Node. Não edite `jogo/index.html` à mão: ele é refeito a cada build.
+Em `src/`, cada pasta é um assunto e cada arquivo começa dizendo o que tem:
 
-| Arquivo | O que tem |
-|---|---|
-| `00-page.html` | Página, estilos, menus e HUD |
-| `10-base.js` | Utilidades, texturas procedurais, materiais e micro-acabamento (poças, umidade, ferrugem) |
-| `18-pecas.js` | `Forja`: biblioteca de componentes das armas (canos, miras, coronhas, tanques, parafusos, gatilhos...) |
-| `19-ficha.js` | Contrato de pivôs, campos da ficha de arma e montagem da geometria |
-| `19-trilhas.js` | Poses da mão e trilhas de recarga, inspeção e saque |
-| `20-armas.js` | Números de combate (`W`), miras, granadas, classes e séries |
-| `21-<arma>.js` | Uma ficha por arma: pivôs, forma e animação |
-| `22-vista.js` | Cena da arma em primeira pessoa, com os nós `pivot_*`, e ícones |
-| `25-miras.js` | Miras e lunetas |
-| `28-luz.js` | Luz pré-calculada nos shaders, arte estilizada (meia-Lambert, contorno, névoa de altura) e a separação entre luz do céu e de lâmpada usada no clima sombrio |
-| `30-mapa.js` | Cenário, colisão e malha de navegação |
-| `35-detalhes.js` | Válvulas, engrenagens e outros detalhes do mapa |
-| `40-efeitos.js` | Partículas e som: carga dos `.ogg`, áudio 3D, loops do cenário, eco e a síntese antiga de reserva |
-| `48-soldados.js` | Carga dos modelos, das mãos e das armas do Blender |
-| `49-anima.js` | Animação dos soldados: mistura de clipes, pés presos ao chão, mira, coice, reação ao tiro e mortes |
-| `50-atores.js` | Partida, atores, dano e comportamento dos autômatos |
-| `58-camadas.js` | Movimento da arma em primeira pessoa, em camadas somadas |
-| `60-series.js` | Jogador, câmera, cápsulas e séries de abates |
-| `70-hud.js` | Interface e opções salvas |
-| `75-dev.js` | Menu dev |
-| `80-jogo.js` | Climas (`CLIMAS`: sombrio e claro), imagem final, partida, entrada e laço principal |
+| Pasta      | O que tem                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------- |
+| `nucleo/`  | Utilidades, molas, sorteio com semente e o estado da partida (`G`, `A`, `P`)                                  |
+| `render/`  | Cena, materiais, `Painter`, luz pré-calculada, climas, arte estilizada e imagem final                         |
+| `mundo/`   | O pátio peça a peça, colisão, navegação, válvulas e engrenagens                                               |
+| `armas/`   | Números de combate (`dados.js`), `Forja`, contrato de pivôs, trilhas, miras e uma ficha por arma em `fichas/` |
+| `atores/`  | Soldados: malhas, clipes, `Man` (o corpo que se move), dano e inteligência                                    |
+| `jogador/` | Movimento, tiro, câmera e as camadas da arma em primeira pessoa                                               |
+| `series/`  | Séries de abates: coruja, sentinela, zepelim, barragem e sino                                                 |
+| `partida/` | Começo, pausa, fim e dificuldade                                                                              |
+| `efeitos/` | Partículas, traçantes, marcas, explosões e fogo                                                               |
+| `audio/`   | Mesa de som, áudio 3D, som do lugar e a síntese de reserva                                                    |
+| `ui/`      | HUD, menu, ícones e opções salvas                                                                             |
+| `dev/`     | Menu dev                                                                                                      |
+| `dados/`   | Tabelas em `.json` escritas pelos scripts de `blender/`, `luz/` e `sons/`; não edite à mão                    |
+| `estilo/`  | CSS                                                                                                           |
+
+O jogo começa em `src/inicio.js`, e o laço está em `src/laco.js`.
+
+**Regras dos módulos**
+
+- Nenhum módulo importa outro em círculo. Se acontecer, o build para e mostra o caminho. Quando duas partes precisam conversar nos dois sentidos, a de baixo oferece um gancho: as séries entram em `aoAbater`, de `atores/combate.js`, em vez de o combate chamar as séries.
+- Uma variável que muda só é escrita no módulo dela. Quem está de fora usa a função que ele oferece: `poeJogador`, `semeia`, `treme`, `trocaClima`.
 
 ## Refazer os modelos
 
@@ -57,55 +71,54 @@ O cabelo é maciço, sem fios: `blender/cabelo.py` monta uma calota lisa e mecha
 
 ```sh
 cd blender
-python3 grava.py           # anota em armas.json as peças e os pivôs das fichas src/21-*.js; rode depois do build
+python3 grava.py           # anota em armas.json as peças e os pivôs das fichas de src/armas/fichas/
 python encaixe.py          # acusa peça solta: o que não encosta em nada do resto da arma
 python armas.py todas      # as 15 armas; `teste rifle` assa em 512 px, `ver rifle` só fotografa, `blend rifle` grava .blend e .glb com os pivôs
 python armas.py miras
 python maos.py
 python assa.py             # os seis soldados
 python prova.py cab_top    # prova rápida de uma cabeça ou peça, antes do cálculo completo
-python3 empacota.py        # grava malhas e texturas em jogo/
+python3 empacota.py        # grava malhas e texturas em publico/ e os índices em src/dados/
 python assa.py so=cab_top,tronco && python3 empacota.py junta cab_top tronco   # refaz só alguns módulos, se a forma não mudou
 python3 empacota.py maos
 python3 empacota.py arma rifle smg   # e as demais
 python3 empacota.py armas3p          # armas na mão dos soldados
-sh ../build.sh
 ```
 
 Os cálculos levam cerca de uma hora e meia em dois núcleos. O empacotador usa numpy, Pillow e scipy.
 
 ## Armas
 
-Cada arma é uma ficha em `src/21-<arma>.js`, registrada com `ficha(id, {...})`. O resto do jogo não pergunta o nome da arma, e sim o que está na ficha. Os campos estão explicados no alto de `src/19-ficha.js`; os números de combate ficam à parte, em `W` (`src/20-armas.js`).
+Cada arma é uma ficha em `src/armas/fichas/<arma>.js`, registrada com `ficha(id, {...})`. O resto do jogo não pergunta o nome da arma, e sim o que está na ficha. Os campos estão explicados no alto de `src/armas/ficha.js`; os números de combate ficam à parte, em `W` (`src/armas/dados.js`).
 
 **Forma.** `forma({corpo, mira, pente...}, pivôs)` desenha com a `Forja`, em metros, com o punho na origem e o cano para −z. O Blender refaz as mesmas peças: `blender/usinagem.py` chanfra, aparafusa e esculpe a madeira, uma função por operação, e `armas.py` assa. Se `armas.json` não muda, não há o que assar de novo.
 
 **Pivôs.** Na cena e no Blender, as peças que se movem ficam penduradas em nós com nome fixo:
 
-| Pivô | O que é |
-|---|---|
-| `pivot_root` | Origem, na empunhadura |
-| `pivot_muzzle` | Boca do cano: clarão, fumaça, bala |
-| `pivot_iron_sight` | Ponto da linha de visada que fica no eixo da câmera ao mirar; `recuo` é a distância do olho |
-| `pivot_mag` | Pente, tambor ou cartucho; `pega` é onde a mão o segura |
-| `pivot_bolt` | Ferrolho, cão, alavanca ou manivela; `pega`, `curso` e `mao` |
-| `pivot_trigger` | Pino do gatilho |
-| `pivot_eject` | Saída da cápsula ou do vapor |
-| `pivot_hand_R`, `pivot_hand_L` | Apoio das mãos |
+| Pivô                                                                                     | O que é                                                                                                                 |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `pivot_root`                                                                             | Origem, na empunhadura                                                                                                  |
+| `pivot_muzzle`                                                                           | Boca do cano: clarão, fumaça, bala                                                                                      |
+| `pivot_iron_sight`                                                                       | Ponto da linha de visada que fica no eixo da câmera ao mirar; `recuo` é a distância do olho                             |
+| `pivot_mag`                                                                              | Pente, tambor ou cartucho; `pega` é onde a mão o segura                                                                 |
+| `pivot_bolt`                                                                             | Ferrolho, cão, alavanca ou manivela; `pega`, `curso` e `mao`                                                            |
+| `pivot_trigger`                                                                          | Pino do gatilho                                                                                                         |
+| `pivot_eject`                                                                            | Saída da cápsula ou do vapor                                                                                            |
+| `pivot_hand_R`, `pivot_hand_L`                                                           | Apoio das mãos                                                                                                          |
 | `pivot_coil`, `pivot_gauge`, `pivot_rail`, `pivot_hinge`, `pivot_breech`, `pivot_hammer` | Conforme a arma: peça rotativa, ponteiro, trilho de mira, dobradiça dos canos, culatra ou braço do tambor, cão separado |
 
 Para ver sem assar: `python3 testes/perfis.py rifle`, `python3 testes/visada.py` e `python3 testes/recargas.py rifle rec simples claro`.
 
 ### Arma nova, desenhada com a Forja
 
-1. Copie a ficha mais parecida para `src/21-<id>.js` e mude pivôs, `forma` e animação. Se faltar um pivô obrigatório, o console avisa.
-2. Em `src/20-armas.js`, acrescente a linha em `W` e o id em `PRIM` ou `SEC` e em `MIRAS_DE`. Em `src/48-soldados.js`, acrescente o id em `TP.ord`, antes de `miras`.
+1. Copie a ficha mais parecida para `src/armas/fichas/<id>.js`, acrescente a linha dela em `todas.js`, ao lado, e mude pivôs, `forma` e animação. Se faltar um pivô obrigatório, o console avisa.
+2. Em `src/armas/dados.js`, acrescente a linha em `W` e o id em `PRIM` ou `SEC` e em `MIRAS_DE`. Em `src/dados/armas.json`, acrescente o id em `atlas`, antes de `miras`: esta é a única linha de `dados/` que se escreve à mão.
 3. Gere e confira:
 
 ```sh
-sh build.sh && cd blender
+cd blender
 python3 grava.py && python encaixe.py <id> && python armas.py <id> && python armas.py miras
-python3 empacota.py arma <id> && python3 empacota.py armas3p && sh ../build.sh
+python3 empacota.py arma <id> && python3 empacota.py armas3p
 cd .. && python3 testes/contrato.py <id>
 ```
 
@@ -119,9 +132,9 @@ O importador acerta escala, orientação e origem, joga fora os materiais da bas
 cd blender
 python importa.py lista base.glb               # objetos, materiais e medidas da base
 cp receitas/exemplo.py receitas/<id>.py        # escreva a receita: frente, cima, comprimento, punho, materiais, pecas, pivos, enxertos
-python importa.py receitas/<id>.py foto        # confere o contrato, escreve receitas/21-<id>.js e a foto a_<id>.png
+python importa.py receitas/<id>.py foto        # confere o contrato, escreve receitas/<id>.js e a foto a_<id>.png
 python3 ../testes/contrato.py                  # testa também as fichas que estão em receitas/
-cp receitas/21-<id>.js ../src/                 # e siga do passo 2 acima
+cp receitas/<id>.js ../src/armas/fichas/       # acrescente a linha em todas.js e siga do passo 2 acima
 ```
 
 A base pode ser `.glb`, `.gltf` ou `.blend`. Arquivos com compressão Draco ou Meshopt não abrem no módulo `bpy` do pip: exporte sem compressão. Confira a licença da base antes de publicar.
@@ -134,17 +147,16 @@ A base pode ser `.glb`, `.gltf` ou `.blend`. Arquivos com compressão Draco ou M
 cd blender
 python anima.py                              # refaz os clipes, confere o contato dos pés e grava out/anima.blend
 python anima.py folha and_f cor_f morre_tras # desenha os quadros em boneco de palitos, em out/folha.png
-python3 empacota.py anima                    # grava jogo/animacoes.png
-sh ../build.sh
+python3 empacota.py anima                    # grava publico/animacoes.png e src/dados/soldados.json
 ```
 
 Uma marcha é uma linha de números: velocidade, passada, fração do ciclo com o pé no chão, direção, altura do pé, oscilação do quadril e inclinação do tronco. Uma morte é uma tabela de quadros-chave; o script levanta o corpo onde ele atravessaria o chão. `out/anima.blend` traz o esqueleto com todos os clipes como ações, para estudar no Blender. Editar ali não volta para o jogo: a fonte é o `anima.py`.
 
 No jogo, `Man.step` mistura os clipes pela velocidade real, acerta o ritmo do passo para ela, prende cada pé no ponto em que apoiou e soma por cima a mira, a inclinação da curva, o coice e a reação ao tiro. `Man.die` escolhe a queda pelo lado do golpe e pelo espaço livre em volta.
 
-**Primeira pessoa.** A pose da arma é a soma das camadas de `CAMADAS`, em `src/58-camadas.js`: `base` (quadril e mira), `postura` (corrida, guardar), `passo`, `giro` (atraso ao virar), `inercia` (arrancar, pular, cair), `coice` e `acao` (recarga, inspeção, saque). Cada uma escreve só no próprio vetor. Para olhar uma de cada vez, no console dos testes: `vm.mudas = new Set(['coice', 'passo'])`.
+**Primeira pessoa.** A pose da arma é a soma das camadas de `CAMADAS`, em `src/jogador/camadas.js`: `base` (quadril e mira), `postura` (corrida, guardar), `passo`, `giro` (atraso ao virar), `inercia` (arrancar, pular, cair), `coice` e `acao` (recarga, inspeção, saque). Cada uma escreve só no próprio vetor. Para olhar uma de cada vez, no console dos testes: `D.vm.mudas = new Set(['coice', 'passo'])`.
 
-A ficha dá o peso de cada arma: `recuo`, `mira.salto`, `balanco` e `mec`, que escolhe como o ferrolho se move. A recarga é `[tipo, opções]`, com as fábricas em `src/19-trilhas.js`; o que é só de uma arma, como a alavanca da Repeater, fica na ficha dela. Cada linha de uma trilha é um instante de 0 a 1, e a curva passa por todos sem parar neles. `fases` dá nome aos estágios (destrava, retira, insere, trava, arma, guarda), e o teste de contrato confere um por um. Nada disso muda combate: dano, cadência, dispersão e tempos estão em `W`.
+A ficha dá o peso de cada arma: `recuo`, `mira.salto`, `balanco` e `mec`, que escolhe como o ferrolho se move. A recarga é `[tipo, opções]`, com as fábricas em `src/armas/trilhas.js`; o que é só de uma arma, como a alavanca da Repeater, fica na ficha dela. Cada linha de uma trilha é um instante de 0 a 1, e a curva passa por todos sem parar neles. `fases` dá nome aos estágios (destrava, retira, insere, trava, arma, guarda), e o teste de contrato confere um por um. Nada disso muda combate: dano, cadência, dispersão e tempos estão em `W`.
 
 Os dedos têm quatro formas feitas em `blender/maos.py`: aberta, indicador fora do gatilho, pinça e concha.
 
@@ -160,43 +172,57 @@ Precisa de `g++` com OpenMP e dos testes instalados, porque a geometria é expor
 
 ## Refazer os sons
 
-Os 182 arquivos de `jogo/sons/` saem de um script. Ele baixa do GitHub gravações CC0 em versões fixas (armas de fogo reais, ferramentas, metal, máquinas), soma camadas de síntese física e grava em `.ogg`:
+Os 182 arquivos de `publico/sons/` saem de um script. Ele baixa do GitHub gravações CC0 em versões fixas (armas de fogo reais, ferramentas, metal, máquinas), soma camadas de síntese física e grava em `.ogg`:
 
 ```sh
 python3 sons/gera.py             # todos, em uns três minutos; na primeira vez baixa cerca de 300 MB em ~/.cache/vaporized-sons
 python3 sons/gera.py rifle boom  # só alguns
-sh build.sh
 ```
 
-Cada linha de `R` em `sons/gera.py` é um som: a receita de cada variação e o volume final em dB. O script também atualiza a tabela `SONS` em `src/40-efeitos.js`, que diz quantas variações existem e o ganho de cada som. Pede `git`, `ffmpeg` com libvorbis, numpy e scipy.
+Cada linha de `R` em `sons/gera.py` é um som: a receita de cada variação e o volume final em dB. O script também atualiza a tabela `src/dados/sons.json`, que diz quantas variações existem e o ganho de cada som. Pede `git`, `ffmpeg` com libvorbis, numpy e scipy.
 
-Para ouvir um por um, ou comparar com a síntese antiga: menu dev, aba **Som**. Para pôr uma gravação sua, troque o arquivo em `jogo/sons/` mantendo o nome.
+Para ouvir um por um, ou comparar com a síntese antiga: menu dev, aba **Som**. Para pôr uma gravação sua, troque o arquivo em `publico/sons/` mantendo o nome.
 
 ## Testar
 
-Os testes abrem o jogo no Chrome com o Playwright e gravam as imagens em `testes/saida/`.
+Os testes abrem o jogo no Chrome com o Playwright. Não precisam de servidor nem de build: a página roda os módulos de `src/` direto do disco, e um erro aponta o arquivo e a linha.
 
 ```sh
-cd testes && npm install && pip install playwright && cd ..
-python3 testes/contrato.py           # as 15 armas: pivôs, mira alinhada, recarga completa e volta ao repouso; sai com erro se falhar
-python3 testes/partidas.py           # quatro partidas completas
-python3 testes/dev_teclado.py        # teclado e mouse do menu dev
+pip install -r testes/requirements.txt   # uma vez, além do npm install
+npm run build && python3 testes/todos.py # os que reprovam sozinhos, uns quinze minutos
+```
+
+Reprovam sozinhos, e rodam no GitHub a cada push (`.github/workflows/conferir.yml`):
+
+| Teste                                                  | O que confere                                                          |
+| ------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `construido.py`                                        | O resultado do build abre, começa uma partida e anda                   |
+| `contrato.py`                                          | As 15 armas: pivôs, mira alinhada, recarga completa e volta ao repouso |
+| `partidas.py`                                          | Partidas inteiras entre autômatos, sem erro e sem ninguém fora do mapa |
+| `pausa_e_revanche.py`, `dev_teclado.py`, `dev_abas.py` | Jogar, pausar, acabar e jogar de novo; o menu dev inteiro              |
+| `encontros.py`                                         | Engrenagem que gira por dentro de outra peça e cano que termina no ar  |
+| `vazados.py`                                           | Teto, abajur ou cano que some quando visto por dentro                  |
+
+Qualquer teste falha se a página der erro de JavaScript. Os outros gravam imagens em `testes/saida/` ou imprimem medidas, para olhar:
+
+```sh
 python3 testes/rostos.py             # as seis cabeças de perto
 python3 testes/animacoes.py          # tiras das animações dos soldados; com `mede`, o deslize do pé no apoio
 python3 testes/recargas.py rifle rec ins saq   # tiras em primeira pessoa: recarga, inspeção, saque, tiro, corrida
 python3 testes/perfis.py rifle smg   # armas de lado, de cima e de trás
 python3 testes/visada.py             # mira de ferro de cada arma, como o jogador vê
 python3 testes/pulos.py              # quanto do pé entra no chão em pulos e quedas, a 60, 30 e 20 quadros
-python3 testes/lugares.py            # fotos de pontos fixos do mapa
-BPY=python python3 testes/montagem.py   # tudo o que está desencostado: cenário, máquinas e miras, com a linha do fonte; BPY é o Python que tem o bpy
-python3 testes/encontros.py          # engrenagem que gira por dentro de outra peça e cano que termina no ar
 python3 testes/quedas.py             # 400 mortes pelo mapa: quanto do corpo atravessa parede ou chão
+python3 testes/lugares.py            # fotos de pontos fixos do mapa
 python3 testes/cantos.py             # portas, túneis, becos e veículos do mapa
 python3 testes/arte.py cena cena.png # arte estilizada desligada e ligada, lado a lado (ou: rosto)
 python3 testes/coplanares.py         # faces sobrepostas, que piscam ao andar
-python3 testes/vazados.py            # cascas abertas: teto, abajur ou cano que some quando visto por dentro, com a linha do fonte; sai com erro se achar
+BPY=python python3 testes/montagem.py   # tudo o que está desencostado, com a linha do fonte; BPY é o Python que tem o bpy
 python3 testes/som.py                # sons: referências, decodificação, emenda dos loops e reserva
+python3 testes/custo.py              # tempo de carga e custo por quadro
 ```
+
+`JOGO=/outra/copia python3 testes/custo.py` roda o mesmo teste em outra cópia do repositório, para comparar duas versões.
 
 Se o Chrome não estiver em `/usr/bin/google-chrome`, informe o caminho na variável `CHROME`.
 

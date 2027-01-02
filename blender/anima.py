@@ -2,7 +2,7 @@
 
     python anima.py             refaz todos, confere o contato com o chão, grava out/animacoes.pkl e out/anima.blend
     python anima.py folha cor_f morre_tras   também desenha os quadros em boneco de palitos (out/folha.png)
-    python3 empacota.py anima && sh ../build.sh
+    python3 empacota.py anima
 
 Os alvos (quadril, pés, mãos, tronco, olhar, arma) são tabelas de quadros-chave; quem interpola é a curva do Blender (bezier automática), e pernas
 e braços saem por cinemática inversa, com a mesma conta que o jogo usa. A marcha é gerada: o apoio do pé anda para trás na velocidade exata do corpo,

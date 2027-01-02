@@ -1,0 +1,5 @@
+# para rodar os testes; os scripts de blender/, luz/ e sons/ pedem também scipy
+playwright
+numpy
+pillow
+ruff

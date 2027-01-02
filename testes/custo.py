@@ -1,4 +1,4 @@
-# Custo por quadro. Para comparar com outra versão: ANTIGO=/caminho/index.html python3 custo.py
+# Custo por quadro. Para comparar com outra versão: JOGO=/outra/copia python3 custo.py
 # Mede também a reserva sem os arquivos de luz.
 from base import *
 import base as T
@@ -25,15 +25,11 @@ async def um(nome, semluz=False):
 
 
 async def main():
-    await um('nova')
-    if os.environ.get('ANTIGO'):
-        os.environ['VELHO'] = os.environ['ANTIGO']
-        await um('antiga')
-        del os.environ['VELHO']
+    await um('jogo')
     R = T.route
 
     async def r2(r):
-        if 'luz-' in r.request.url:
+        if r.request.url.startswith('http://g.local/luz-'):
             return await r.fulfill(status=404, body='x')
         return await R(r)
 

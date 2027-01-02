@@ -1,0 +1,159 @@
+.sobre {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  padding: 16px;
+}
+#morto {
+  align-items: end;
+  padding-bottom: 10vh;
+  background: linear-gradient(0deg, rgba(12, 14, 16, 0.94), rgba(12, 14, 16, 0) 58%);
+}
+#morto .cx {
+  text-align: center;
+}
+#morto b.g {
+  font: 400 clamp(38px, 5vw, 64px)/1 var(--t);
+  display: block;
+  color: var(--ini);
+}
+#morto img {
+  height: 40px;
+  margin: 10px 0;
+}
+#morto .cl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  margin-top: 14px;
+  pointer-events: auto;
+}
+#morto .cl button {
+  min-height: 44px;
+  padding: 4px 14px;
+  font-weight: 600;
+}
+#placar {
+  background: rgba(12, 14, 16, 0.55);
+}
+#placar .cx {
+  width: min(780px, 96vw);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 10px 18px 16px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 15.5px;
+}
+th,
+td {
+  padding: 6px 10px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+th {
+  font-weight: 500;
+  color: var(--mut);
+  font-size: 14px;
+}
+tbody tr {
+  border-top: 1px solid #2b3134;
+}
+tr.eu td {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+}
+.eq {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 14px 10px 4px;
+  font: 400 32px/1 var(--t);
+}
+#pausa,
+#fim {
+  pointer-events: auto;
+  background: rgba(12, 14, 16, 0.72);
+  z-index: 18;
+}
+#pausa .cx {
+  padding: 28px 34px 32px;
+  display: grid;
+  gap: 8px;
+  min-width: min(360px, 92vw);
+}
+#pausa h2,
+#fim h2 {
+  font: 400 clamp(48px, 8vw, 92px)/0.95 var(--t);
+  margin: 0;
+}
+#pausa h2 {
+  margin-bottom: 14px;
+}
+#fim h2 {
+  font-size: clamp(40px, 7.4vh, 76px);
+}
+#fim .cx {
+  width: min(820px, 96vw);
+  max-height: 94vh;
+  overflow: auto;
+  padding: 24px 24px 16px;
+  touch-action: pan-y;
+}
+#fim .to {
+  margin: 0 10px 6px;
+}
+#fim .to p {
+  color: var(--mut);
+}
+#fim .bt {
+  display: flex;
+  gap: 8px;
+  padding: 16px 10px 10px;
+  flex-wrap: wrap;
+  position: sticky;
+  bottom: -16px;
+  background: var(--bg);
+}
+#fim td,
+#fim th {
+  padding-block: 3px;
+}
+#alvos {
+  z-index: 17;
+  background: rgba(12, 14, 16, 0.55);
+}
+#alvos .cx {
+  padding: 12px;
+}
+#alvos canvas {
+  display: block;
+  width: min(92vw, calc(78vh * 1.54), 980px);
+  height: auto;
+  background: #202427;
+}
+#alvos p {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 16px;
+}
+@media (max-width: 560px) {
+  th,
+  td {
+    padding: 5px 6px;
+  }
+  table {
+    font-size: 14px;
+  }
+}

@@ -1,6 +1,6 @@
 # Créditos dos sons
 
-Tudo o que entra em `jogo/sons/` é CC0 (domínio público) ou foi sintetizado por `sons/gera.py`. CC0 não exige crédito; ele fica aqui por gratidão e para dar para conferir a origem. A lista exata das gravações usadas está em `sons/USADOS.txt`.
+Tudo o que entra em `publico/sons/` é CC0 (domínio público) ou foi sintetizado por `sons/gera.py`. CC0 não exige crédito; ele fica aqui por gratidão e para dar para conferir a origem. A lista exata das gravações usadas está em `sons/USADOS.txt`.
 
 | Gravações | Autores | Onde são usadas | Licença |
 |---|---|---|---|

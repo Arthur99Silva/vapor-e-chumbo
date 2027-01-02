@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Monta todos os .ogg de jogo/sons/ a partir de gravações CC0 e de síntese física, e atualiza a tabela SONS em src/40-efeitos.js.
+"""Monta todos os .ogg de publico/sons/ a partir de gravações CC0 e de síntese física, e atualiza a tabela src/dados/sons.json.
 
     python3 sons/gera.py            refaz tudo
     python3 sons/gera.py rifle boom refaz só esses
@@ -17,7 +17,10 @@ import dsp
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
-SAI = RAIZ + '/jogo/sons'
+SAI = RAIZ + '/publico/sons'
+sys.path.insert(0, RAIZ + '/ferramentas')
+import dados  # noqa: E402
+
 CACHE = os.environ.get('SONS_FONTES', os.path.expanduser('~/.cache/vaporized-sons'))
 FONTES = {  # repositório: (versão fixa, pastas usadas)
     'armas': ('blkpanfa/sidekick-sounds', 'a3feb1228cb2613effffb58afd052ba2a63cc147', ['gun', 'LICENSE', 'README.md']),
@@ -1739,18 +1742,7 @@ def main(so):
         for i, x in enumerate(xs):
             grava(f'{nome}-{i + 1}', x, 5 if nome.startswith(('lp', 'eco')) is False else 3)
         print(f'{nome:18s} {len(xs)} variações, {len(xs[0]) / SR:.2f} s, ganho {g:.3f}')
-    p = RAIZ + '/src/40-efeitos.js'
-    s = open(p).read()
-    m = re.search(r'(const SONS = )\{(.*?)\};( // gerado por sons/gera\.py)', s, re.S)
-    if m:
-        v = (
-            dict((k, [int(n), float(g)]) for k, n, g in re.findall(r"'?([\w-]+)'?: \[(\d+), ([\d.]+)\]", m.group(2)))
-            if so
-            else {}
-        )
-        v.update(tab)
-        t = ', '.join(f"{k if k.isidentifier() else repr(k)}: [{n}, {g:g}]" for k, (n, g) in v.items())
-        open(p, 'w').write(s[: m.start()] + m.group(1) + '{' + t + '};' + m.group(3) + s[m.end() :])
+    dados.grava('sons', {**dados.le('sons'), **tab} if so else tab)
     if not so:  # nada sobrando na pasta
         ok = {f'{k}-{i + 1}.ogg' for k, (n, _) in tab.items() for i in range(n)}
         for a in set(os.listdir(SAI)) - ok:

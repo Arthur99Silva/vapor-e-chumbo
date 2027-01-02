@@ -1,3 +1,5 @@
+# Partidas completas aceleradas entre autômatos, com o jogador pilotado por um roteiro. Falha se der erro, se a partida não acabar ou se alguém sair do mapa.
+#   python3 partidas.py            quatro partidas            python3 partidas.py 1      uma só
 from base import *
 import time
 
@@ -20,9 +22,15 @@ async def main():
         await p.evaluate(
             "D.classes.forEach(c=>{c.p='magneto';c.m='prisma'}); window.KW={}; {const f=D.hud.feed.bind(D.hud); D.hud.feed=(s,v,w,h)=>{const k=(s?s.isP?'eu:':'bot:':'')+w; KW[k]=(KW[k]||0)+1; return f(s,v,w,h)}} D.q.n=0; window.requestAnimationFrame=()=>0"
         )
-        for play, difs in ((1, [0, 1, 2]), (1, [1])):
-            for r in await p.evaluate(SIM, {'play': play, 'difs': difs}):
-                print(json.dumps(r, ensure_ascii=False, indent=0))
+        L = [1] if '1' in sys.argv else [0, 1, 2, 1]
+        for dif in L:
+            (r,) = await p.evaluate(SIM, {'play': 1, 'difs': [dif]})
+            print(json.dumps(r, ensure_ascii=False, indent=0))
+            if r['errs'] or r['est'] == 'jogo' or r['fell']:
+                erro(
+                    'FALHA',
+                    f"dificuldade {dif}: {r['errs'] or ('a partida não acabou' if r['est'] == 'jogo' else str(r['fell']) + ' vezes alguém fora do mapa')}",
+                )
         print('POR ARMA', await p.evaluate('JSON.stringify(KW)'))
         await b.close()
 

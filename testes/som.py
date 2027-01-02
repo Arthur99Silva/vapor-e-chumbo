@@ -1,15 +1,14 @@
-# Confere os arquivos de jogo/sons: todos referenciados, todos existem, decodificam no navegador, loops sem emenda e reserva quando faltam.
+# Confere os arquivos de publico/sons: todos referenciados, todos existem, decodificam no navegador, loops sem emenda e reserva quando faltam.
 from base import *
 import glob
 
 
 async def main():
     make()
-    h = open(RAIZ + '/jogo/index.html').read()
-    m = re.search(r'const SONS = (\{.*?\});', h)
-    tab = {k: int(n) for k, n in re.findall(r"'?([\w-]+)'?: \[(\d+),", m[1])}
+    tab = {k: v[0] for k, v in json.load(open(RAIZ + '/src/dados/sons.json')).items()}
+    h = '\n'.join(open(RAIZ + '/src/' + m).read() for m in modulos())
     ref = {f'{k}-{i + 1}.ogg' for k, n in tab.items() for i in range(n)}
-    tem = {os.path.basename(f) for f in glob.glob(RAIZ + '/jogo/sons/*.ogg')}
+    tem = {os.path.basename(f) for f in glob.glob(RAIZ + '/publico/sons/*.ogg')}
     print('arquivos', len(tem), 'referenciados', len(ref), 'faltando', sorted(ref - tem), 'sobrando', sorted(tem - ref))
     usados = set(re.findall(r"snd\('([\w-]+)'", h)) | set(re.findall(r"som: '(\w+)', \w+:", h))
     print('pedidos pelo jogo sem gravação:', sorted(k for k in usados - {'gravado'} if k not in tab))
@@ -48,8 +47,8 @@ async def main():
             await p.wait_for_timeout(1500)
             print(
                 'sem arquivos' if falta else 'com arquivos',
-                await p.evaluate("""()=>{const r={ctx:D.AC.state,taxa:D.AC.sampleRate,prontos:D.somCarga.prontos,total:D.somCarga.total,falhas:D.somCarga.falhas.length,loops:D.lacos.length,ecos:Object.keys(D.ecoS).length};
-              const e=[];for(const k of Object.keys(D.SONS).concat(Object.keys(D.SFX)))for(const q of [null,D.V3(3,1,4),D.V3(30,1,20)])try{D.snd(k,q,.5)}catch(x){e.push(k+': '+x.message)} r.erros=e; r.vozes=D.voices; return JSON.stringify(r)}"""),
+                await p.evaluate("""()=>{const r={ctx:D.mesa.AC.state,taxa:D.mesa.AC.sampleRate,prontos:D.somCarga.prontos,total:D.somCarga.total,falhas:D.somCarga.falhas.length,loops:D.mesa.lacos.length,ecos:Object.keys(D.mesa.ecoS).length};
+              const e=[];for(const k of Object.keys(D.SONS).concat(Object.keys(D.SFX)))for(const q of [null,D.V3(3,1,4),D.V3(30,1,20)])try{D.snd(k,q,.5)}catch(x){e.push(k+': '+x.message)} r.erros=e; r.vozes=D.mesa.voices; return JSON.stringify(r)}"""),
             )
             if not falta:
                 print(
@@ -59,7 +58,7 @@ async def main():
                     ),
                 )
                 await p.wait_for_timeout(7000)
-                print('vozes soltas depois de 7 s:', await p.evaluate("D.voices"))
+                print('vozes soltas depois de 7 s:', await p.evaluate("D.mesa.voices"))
             await b.close()
 
 

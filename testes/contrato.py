@@ -7,7 +7,7 @@ TOL = dict(
     mira=0.15, base=1e-3, olho=0.001, repouso=1e-6, mao=0.0015
 )  # graus com respiração; graus só com a camada base; metros do olho ao pivô; repouso; metros da mão ao ponto que ela segura
 # registra só nesta página a ficha de uma arma que não está no jogo, com os números de combate da Mk. IV
-FORA = """t=>{let id;new Function('ficha',t)((i,f)=>{id=i;D.ficha(i,f)});D.W[id]={...D.W.rifle,nome:id};D.PRIM.push(id);D.MIRAS_DE[id]=['ferro','colimador'];return id}"""
+FORA = """t=>{let id;new Function('ficha',t.replace(/^import .*$/gm,''))((i,f)=>{id=i;D.ficha(i,f)});D.W[id]={...D.W.rifle,nome:id};D.PRIM.push(id);D.MIRAS_DE[id]=['ferro','colimador'];return id}"""
 JS = """async([w,TOL,fora])=>{const S=D.SEC.includes(w)?1:0,P=D.P,vm=D.vm,F=D.ARSENAL[w],W=D.W[w],E=[],O={},erro=(...a)=>E.push(a.join(' ')),V=D.V3; await arma({w,m:'x'}); if(!S){P.cls.m='ferro';D.view(w,'ferro')} passo(60); const v=vm.cur,r=vm.root;
  // 1. pivôs: na ficha, na cena e com a malha certa pendurada
  const falta=D.faltaPivo(F.pivos); if(falta.length)erro('ficha sem',falta); const G=D.MODELO[w]&&D.MODELO[w].g; if(!G&&!fora)erro('modelo do Blender não carregou');
@@ -47,7 +47,7 @@ async def main(ids):
             print('esperava 15 armas, há', len(T))
             mal += 1
         soltas = (
-            [await p.evaluate(FORA, open(f).read()) for f in sorted(glob.glob(RAIZ + '/blender/receitas/21-*.js'))]
+            [await p.evaluate(FORA, open(f).read()) for f in sorted(glob.glob(RAIZ + '/blender/receitas/*.js'))]
             if not ids
             else []
         )
