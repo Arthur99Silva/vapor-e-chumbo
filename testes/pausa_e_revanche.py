@@ -6,6 +6,7 @@ async def main():
     make()
     async with async_playwright() as pw:
         b, p = await page(pw, 640, 360)
+        await p.evaluate("()=>{D.opt.q='0';D.qualidade()}")  # aqui importa a sequência, não a imagem
         print(
             await p.evaluate(
                 "(()=>{let r={};D.scene.traverse(o=>{if(o.isMesh){const g=o.geometry,n=(g.index?g.index.count:g.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);r.t=(r.t||0)+n;r.n=(r.n||0)+1;if(n>20000)r[(o.material.map?'map':'')+n]=1}});return r})()"
