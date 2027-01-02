@@ -152,16 +152,19 @@ async def abre(pw, **k):
     return await pw.chromium.launch(executable_path=CHROME, args=ARGS_CHROME + k.pop('args', []), **k)
 
 
+LIMITE = 240000  # sem placa de vídeo, os primeiros quadros podem levar mais de um minuto numa máquina lenta
+
+
 async def page(pw, w=1280, h=720, **k):
     b = await abre(pw)
     c = await b.new_context(viewport={'width': w, 'height': h}, **k)
+    c.set_default_timeout(LIMITE)
     p = await c.new_page()
     ouve(p)
     await p.route('**/*', route)
     await p.goto('http://g.local/')
     await p.wait_for_function(
-        "!document.getElementById('jogar').disabled||/não/.test(document.getElementById('jogar').textContent)",
-        timeout=180000,
+        "!document.getElementById('jogar').disabled||/não conseguiu/.test(document.getElementById('jogar').textContent)",
     )
     return b, p
 

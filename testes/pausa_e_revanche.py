@@ -43,7 +43,7 @@ async def main():
         await p.wait_for_timeout(1200)
         print('volta', await p.evaluate(st))
         await p.evaluate("()=>{D.G.pts[0]=49;const v=D.A[8];v.alive=true;v.prot=0;D.hurt(v,999,D.P,'rifle',{})}")
-        await p.wait_for_function("D.G.estado==='fim'", timeout=60000)
+        await p.wait_for_function("D.G.estado==='fim'")
         await p.set_viewport_size({'width': 1100, 'height': 700})
         await p.wait_for_timeout(1500)
         await p.screenshot(path='s_r.png')

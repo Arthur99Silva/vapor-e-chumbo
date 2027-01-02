@@ -24,16 +24,19 @@ async def main():
     async with async_playwright() as pw:
         b = await abre(pw)
         p = await b.new_page(viewport={'width': 640, 'height': 360})
+        p.set_default_timeout(LIMITE)
+        # qualidade baixa: o que interessa é abrir e andar, não a imagem
+        await p.add_init_script("localStorage.setItem('vapor-chumbo','{\"opt\":{\"q\":\"0\"},\"classes\":[]}')")
         ouve(p)
         await p.route('**/*', serve)
         await p.goto('http://g.local/pasta/')  # numa subpasta: os caminhos do build têm de ser relativos
-        await p.wait_for_function("!document.getElementById('jogar').disabled", timeout=180000)
+        await p.wait_for_function("!document.getElementById('jogar').disabled")
         await p.click('#jogar')
-        await p.wait_for_function("!document.getElementById('hud').hidden", timeout=30000)
+        await p.wait_for_function("!document.getElementById('hud').hidden")
         # sem placa de vídeo os quadros são lentos e o relógio do jogo anda devagar: espera ele mudar duas vezes
         for _ in range(2):
             antes = await p.inner_text('#tempo')
-            await p.wait_for_function("t => document.getElementById('tempo').innerText !== t", arg=antes, timeout=90000)
+            await p.wait_for_function("t => document.getElementById('tempo').innerText !== t", arg=antes)
         await p.screenshot(path='construido.png')
         await b.close()
     print('build ok' if not ERROS else 'build com falha')

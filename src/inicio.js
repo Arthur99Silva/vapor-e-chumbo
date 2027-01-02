@@ -20,6 +20,8 @@ import './series/automatos.js';
 import './entrada.js';
 import './dev/todos.js';
 
+clearTimeout(window.__t); // o código chegou: daqui em diante o botão mostra o progresso, mesmo numa máquina lenta
+
 (async () => {
   const b = $('jogar'),
     tick = async k => {
@@ -51,13 +53,11 @@ import './dev/todos.js';
     qualidade();
     await tick(0.98);
     aquece();
-    clearTimeout(window.__t);
     b.textContent = 'Iniciar partida';
     b.disabled = false;
     requestAnimationFrame(quadro);
   } catch (e) {
     console.error(e);
-    clearTimeout(window.__t);
     b.textContent = 'Este navegador não conseguiu iniciar o WebGL';
   }
 })();

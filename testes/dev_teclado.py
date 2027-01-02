@@ -92,7 +92,7 @@ async def main():
         await c('[data-b=partida]')
         await c('[data-a=vence]')
         await p.evaluate('()=>{D.G.tf=.04}')
-        await p.wait_for_function("D.G.estado==='fim'", timeout=60000)
+        await p.wait_for_function("D.G.estado==='fim'")
         await e('vence', 500)
         print(await p.evaluate("document.getElementById('fi-s').textContent"))
         await p.keyboard.press('F2')
